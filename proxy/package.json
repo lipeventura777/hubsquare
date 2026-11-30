@@ -1,0 +1,17 @@
+{
+  "name": "hubsquare-curseforge-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Proxy do CurseForge do HubSquare (Cloudflare Workers). Guarda a chave da API como segredo.",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "tipos": "tsc --noEmit",
+    "publicar": "wrangler deploy",
+    "logs": "wrangler tail"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261127.1",
+    "typescript": "^5.9.0",
+    "wrangler": "^4.36.0"
+  }
+}

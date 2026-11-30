@@ -51,6 +51,7 @@ export function servirFundos(): void {
         }
       })
     } catch {
+      // arquivo que não existe (ou nome que o app não gerou): responde 404
       return new Response('', { status: 404 })
     }
   })

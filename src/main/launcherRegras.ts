@@ -224,6 +224,7 @@ export function servidorNoTopo(dat: Buffer | null, nome: string, ip: string): Bu
     try {
       entradas = lerEntradas(dat)
     } catch {
+      // servers.dat estragado: a lista recomeça só com o servidor do app
       entradas = []
     }
   }

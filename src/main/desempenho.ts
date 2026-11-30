@@ -165,6 +165,7 @@ async function contarMods(info: InfoServidor): Promise<number> {
   try {
     return (await readdir(join(info.pasta, extras))).filter((n) => /\.jar$/i.test(n)).length
   } catch {
+    // a pasta de mods ainda não existe: zero mods
     return 0
   }
 }

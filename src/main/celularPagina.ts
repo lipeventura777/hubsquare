@@ -186,6 +186,7 @@ async function api(caminho, corpo) {
     const j = await r.json().catch(() => ({}))
     return Object.assign({ status: r.status }, j)
   } catch {
+    // o app não respondeu (PC desligado ou rede fora): a página mostra "sem conexão"
     return { status: 0, erro: T.semConexao }
   }
 }

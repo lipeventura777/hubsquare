@@ -1137,6 +1137,12 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'downloadsNecessarios.faltamArquivosQuePrecisamSer':
     '{n} files still need to be downloaded from their official pages.',
   'downloadsNecessarios.downloadsPendentes': 'Pending downloads ({n})',
+  'downloadsNecessarios.arquivoDoCurseforge': 'CurseForge file',
+  'downloadsNecessarios.semDetalhes':
+    'No connection to CurseForge to look up the name of this file.',
+  'downloadsNecessarios.semConexaoAviso':
+    'No connection to CurseForge. The app keeps only the number of each file and looks up the name, size and page when needed. Check your internet and try again.',
+  'downloadsNecessarios.tentarDeNovo': 'Try again',
   'downloadsNecessarios.aguardando': 'Waiting',
   'downloadsNecessarios.detectadoConferindo': 'Found, checking…',
   'downloadsNecessarios.pronto': 'Ready',
@@ -2621,8 +2627,6 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'p.convites.conviteDoHubsquare': 'HubSquare invite',
   'p.convites.esseServidorNaoEstaMais': 'That server is no longer on the list.',
   'p.convites.escrevaUmRecadoDeAte': 'Write a message of up to 200 characters.',
-  'p.curseforge.paraUsarOCurseforgeCole':
-    'To use CurseForge, paste your API key in Options › Integrations.',
   'p.dadosComandos.aVersaoDesteServidorTem': "This server's version has an odd name.",
   'p.dadosComandos.aMojangNaoTemO':
     "Mojang doesn't have this version's server available to download.",
@@ -2738,6 +2742,8 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'p.diagnostico.deJogadoresOnline': '{online} of {max} players online.',
   'p.diagnostico.esseConsertoNaoExiste': "That fix doesn't exist.",
   'p.downloadsManuais.esseDownloadNaoEstaMais': 'That download is no longer on the list.',
+  'p.downloadsManuais.semConexaoParaOsDetalhes':
+    'Could not fetch the details of that file from CurseForge. Check your internet connection and try again.',
   'p.downloadsManuais.arquivoInvalido': 'Invalid file.',
   'p.downloadsManuais.naoAcheiEsseArquivoEscolha': "Couldn't find that file. Choose it again.",
   'p.downloadsManuais.esseNaoEOArquivo':
@@ -3774,6 +3780,11 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'relatar.issueAberta':
     'The issue opened in your browser already filled in. Check it and submit it.',
   'relatar.mostrarOArquivo': 'Show the file',
+  'linkExterno.titulo': 'Open link in your browser?',
+  'linkExterno.explicacao':
+    'This link goes to a site HubSquare does not know. It will open in your browser. Open it only if you trust it.',
+  'linkExterno.dominio': 'Site',
+  'linkExterno.abrir': 'Open',
   'relatar.corpoVersao': 'HubSquare version',
   'relatar.corpoWindows': 'Windows',
   'relatar.corpoIdioma': 'Language',
@@ -3808,5 +3819,33 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'telaAparencia.coresDoFundo': 'Match the background',
   'telaAparencia.coresOficiais': 'Official',
   'telaAparencia.coresLogoDica':
-    'When it matches the background, the logo changes color with the biome or the image and stays easy to read. The Windows icon, the tray and the installer always use the official colors.'
+    'When it matches the background, the logo changes color with the biome or the image and stays easy to read. The Windows icon, the tray and the installer always use the official colors.',
+  'p.modpacks.modSoDoJogadorNaoFoiParaOServidor':
+    'The mod {arquivo} only works for players ({motivo}). It was not copied to the server and stays in the player installation.',
+  'p.modpacks.motivoLista': '{nome} is on the client-only mod list',
+  'p.modpacks.motivoMarcado': 'the file itself says it is client-only, in {onde}',
+  'p.quarentena.modPostoDeLado':
+    'The mod {arquivo} crashed the server on start ({motivo}). It went to mods-desativados and the server will start again.',
+  'p.quarentena.motivoClasseDeCliente': 'it uses classes that only exist in the game',
+  'p.quarentena.motivoTravou': 'it shows up in the error that closed the server',
+  'p.quarentena.desligueParaDevolver': 'Turn the server off before giving the mod back.',
+  'p.quarentena.essaModNaoEstaMaisDeLado': 'This mod is no longer on the disabled list.',
+  'p.quarentena.oArquivoSumiuDaPasta': 'The file {arquivo} is no longer in mods-desativados.',
+  'p.quarentena.jaTemUmArquivoComEsseNome':
+    'There is already a file {arquivo} in the mods folder. Remove one of the two and try again.',
+  'p.quarentena.modDevolvido': 'The mod {arquivo} is back in the mods folder.',
+  'avisosDoServidor.modsDesativadosTitulo': 'Mods set aside',
+  'avisosDoServidor.modsDesativadosTexto':
+    'The server crashed on start because of these modpack mods, and HubSquare took them out of the mods folder. They stay in mods-desativados. Give one back only if you want to try again.',
+  'avisosDoServidor.devolver': 'Give back',
+  'avisosDoServidor.devolverArquivo': 'Give back {arquivo}',
+  'avisosDoServidor.desligueParaDevolver': 'Turn the server off to give this mod back',
+  'avisosDoServidor.onlineTexto':
+    'This server has online-mode=false. That way anyone can join without owning Minecraft and with any name.',
+  'avisosDoServidor.ligarVerificacao': 'Turn on account check',
+  'avisosDoServidor.naoVerDeNovo': 'Do not show again for this server',
+  'avisosDoServidor.fechar': 'Close',
+  'avisosDoServidor.verificacaoLigada': 'Account check is on.',
+  'avisosDoServidor.verificacaoLigadaReinicie':
+    'Account check is on. Restart the server for it to apply.'
 }

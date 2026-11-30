@@ -4,6 +4,7 @@ import { CORES_ETIQUETA, type CorEtiqueta, type InfoServidor } from '../shared/t
 import { gravarComSeguranca } from './config'
 import { ErroApp } from './erros'
 import { t } from '../shared/i18n'
+import { semDadosDaApi } from '../shared/dadosCurseForgeRegras'
 
 // Organização dos mods (Fase 25), na pasta do servidor: etiqueta e nota de cada mod, versões
 // travadas, a versão anterior de cada mod (para "voltar") e os perfis de mods.
@@ -28,6 +29,18 @@ export interface Organizacao {
   travamentoVisto: string | null
 }
 
+// Passo 37: o registro guardado de um mod do CurseForge fica só com os ids (e o nome do arquivo).
+export function limparAnteriores(a: Record<string, Anterior>): Record<string, Anterior> {
+  return Object.fromEntries(
+    Object.entries(a).map(([id, x]) => [
+      id,
+      x?.registro && typeof x.registro === 'object'
+        ? { ...x, registro: semDadosDaApi(x.registro as { fonte?: string }) }
+        : x
+    ])
+  )
+}
+
 export async function lerOrganizacao(info: InfoServidor): Promise<Organizacao> {
   try {
     const d = JSON.parse(await readFile(join(info.pasta, ARQUIVO), 'utf8'))
@@ -36,11 +49,13 @@ export async function lerOrganizacao(info: InfoServidor): Promise<Organizacao> {
       travados: Array.isArray(d.travados)
         ? d.travados.filter((x: unknown) => typeof x === 'string')
         : [],
-      anteriores: d.anteriores && typeof d.anteriores === 'object' ? d.anteriores : {},
+      anteriores:
+        d.anteriores && typeof d.anteriores === 'object' ? limparAnteriores(d.anteriores) : {},
       perfis: Array.isArray(d.perfis) ? d.perfis : [],
       travamentoVisto: typeof d.travamentoVisto === 'string' ? d.travamentoVisto : null
     }
   } catch {
+    // sem arquivo ou estragado: sem notas, versões travadas nem perfis
     return { notas: {}, travados: [], anteriores: {}, perfis: [], travamentoVisto: null }
   }
 }
@@ -51,6 +66,7 @@ export function editarOrganizacao<T>(info: InfoServidor, mudar: (o: Organizacao)
   const r = fila.then(async () => {
     const o = await lerOrganizacao(info)
     const valor = mudar(o)
+    o.anteriores = limparAnteriores(o.anteriores)
     await gravarComSeguranca(join(info.pasta, ARQUIVO), JSON.stringify(o, null, 2))
     return valor
   })

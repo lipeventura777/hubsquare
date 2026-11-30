@@ -46,6 +46,7 @@ import { removerArquivo } from './removidos'
 import { pedidosDaPagina, tamanhoValido } from '../shared/paginaRegras'
 import { t as tx } from '../shared/i18n'
 import { registrarErro } from './registroErros'
+import { semDadosDaApi } from '../shared/dadosCurseForgeRegras'
 
 // Aba Explorar da tela Mods (Fase 23): todos os tipos de conteúdo do Modrinth.
 // Mods e plugins do servidor seguem pelo mods.ts (Fase 16). Este arquivo cuida do resto:
@@ -84,11 +85,13 @@ export async function lerEstado(info: InfoServidor): Promise<EstadoExplorar> {
   try {
     const d = JSON.parse(await readFile(join(info.pasta, ARQUIVO), 'utf8'))
     return {
-      datapacks: Array.isArray(d.datapacks) ? d.datapacks : [],
+      // Passo 37: do CurseForge ficam só os ids e o nome do arquivo.
+      datapacks: Array.isArray(d.datapacks) ? d.datapacks.map(semDadosDaApi) : [],
       amigos: Array.isArray(d.amigos) ? d.amigos : [],
       resourcePack: d.resourcePack ?? null
     }
   } catch {
+    // sem arquivo ou estragado: nada instalado pelo Explorar
     return { datapacks: [], amigos: [], resourcePack: null }
   }
 }
@@ -100,6 +103,7 @@ function editar<T>(info: InfoServidor, mudar: (e: EstadoExplorar) => Promise<T>)
   const resultado = cadeia.then(async () => {
     const estado = await lerEstado(info)
     const valor = await mudar(estado)
+    estado.datapacks = estado.datapacks.map(semDadosDaApi)
     await gravarComSeguranca(join(info.pasta, ARQUIVO), JSON.stringify(estado, null, 2))
     return valor
   })
@@ -365,6 +369,7 @@ function ehHttps(url: string | null): url is string {
   try {
     return !!url && new URL(url).protocol === 'https:'
   } catch {
+    // texto que não é uma URL: não é https
     return false
   }
 }
@@ -595,7 +600,7 @@ export async function removerDatapack(info: InfoServidor, id: unknown): Promise<
     if (!existsSync(join(info.pasta, mundo, 'datapacks', d.arquivo))) continue
     agendado =
       (await removerArquivo(info, `${mundo}/datapacks/${d.arquivo}`, {
-        titulo: d.titulo,
+        titulo: d.titulo || d.arquivo.replace(/\.zip$/i, ''),
         categoria: 'datapack'
       })) || agendado
   }

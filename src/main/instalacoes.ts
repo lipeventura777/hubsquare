@@ -77,7 +77,9 @@ import { Cancelado, limitarProgresso } from './filaDownloads'
 import { apagarEmTrabalhador, hashEmTrabalhador } from './hashTrabalhador'
 import * as modrinth from './modrinth'
 import { sha1 } from './mods'
-import { lerGuardados, registrarPendencias } from './downloadsManuais'
+import { registrarPendencias, temCopiaDeDownloadManual } from './downloadsManuais'
+import { arquivosManuais } from './mods'
+import { manifestoParaDisco } from '../shared/dadosCurseForgeRegras'
 import { javaDaVersao } from './mojang'
 import { faltandoDo } from './modsQueFaltam'
 import { baixar, buscarJsonOpcional, type AoProgredir } from './rede'
@@ -590,6 +592,7 @@ async function lerRegistro(pasta: string): Promise<Record<string, string>> {
   try {
     return JSON.parse(await readFile(join(pasta, REGISTRO), 'utf8')) as Record<string, string>
   } catch {
+    // sem o registro: o app não sabe o que pôs na pasta e não remove nada
     return {}
   }
 }
@@ -760,6 +763,7 @@ async function lerManifesto(pasta: string, nome: string): Promise<Manifesto | nu
   try {
     return validarManifesto(JSON.parse(await readFile(join(pasta, nome), 'utf8')))
   } catch {
+    // manifesto ausente ou inválido: trata como se não houvesse
     return null
   }
 }
@@ -804,7 +808,7 @@ async function verificarUm(i: Salva): Promise<boolean> {
     const atual = await lerManifesto(i.pasta, DISPONIVEL)
     // Nunca volta para trás (ex.: o dono restaurou um backup antigo do convite).
     if (!atual || m!.versao >= atual.versao) {
-      await writeFile(join(i.pasta, DISPONIVEL), JSON.stringify(m, null, 2))
+      await writeFile(join(i.pasta, DISPONIVEL), JSON.stringify(manifestoParaDisco(m), null, 2))
     }
   }
   return ok
@@ -861,6 +865,7 @@ async function lerPedidoAmigo(pasta: string): Promise<PedidoAmigo | null> {
     const p = JSON.parse(await readFile(join(pasta, PEDIDO), 'utf8')) as PedidoAmigo
     return nickValido(p.nick) && normalizarUuid(p.uuid) ? p : null
   } catch {
+    // pedido ausente ou estragado: fica sem pedido guardado
     return null
   }
 }
@@ -976,7 +981,7 @@ export async function entrarComConvite(texto: unknown, pedido?: unknown): Promis
   const atual = await lerManifesto(pasta, DISPONIVEL)
   // Dono novo: a contagem de versões é outra (a dele começa do 1).
   if (!atual || atual.conviteId !== manifesto.conviteId || manifesto.versao >= atual.versao) {
-    await writeFile(join(pasta, DISPONIVEL), JSON.stringify(manifesto, null, 2))
+    await writeFile(join(pasta, DISPONIVEL), JSON.stringify(manifestoParaDisco(manifesto), null, 2))
   }
   const anterior = await lerPedidoAmigo(pasta)
   if (anterior?.uuid !== perfil.uuid || anterior.situacao === 'recusado') {
@@ -1072,7 +1077,10 @@ async function prepararConvite(
       fileSize: a.tamanho
     }))
     await aplicarConteudo(i.pasta, arquivos, [], null, aoProgredir)
-    await writeFile(join(i.pasta, APLICADO), JSON.stringify(disponivel, null, 2))
+    await writeFile(
+      join(i.pasta, APLICADO),
+      JSON.stringify(manifestoParaDisco(disponivel), null, 2)
+    )
   }
   // Mods do jogador (que o app não pôs) que o servidor proíbe: não deixa entrar com eles.
   const registro = await lerRegistro(i.pasta)
@@ -1382,7 +1390,8 @@ export async function exportarMrpack(
   janela: BrowserWindow | null
 ): Promise<string | null> {
   const i = await exigir(id)
-  if (!i.instaladaEm) throw new ErroApp(t('p.instalacoes.cliqueEmInstalarAntesDe'))
+  // Com o JOGAR ligado, quem já jogou tem a pasta montada (ultimoUso) mesmo sem o INSTALAR.
+  if (!i.instaladaEm && !i.ultimoUso) throw new ErroApp(t('p.instalacoes.cliqueEmInstalarAntesDe'))
   const opcoesDialogo = {
     title: t('p.instalacoes.salvarParaOModrinthApp'),
     defaultPath: join(app.getPath('downloads'), `${pastaDoNome(i.nome)}.mrpack`),
@@ -1412,10 +1421,10 @@ export async function exportarMrpack(
           .catch(() => ({}) as Record<string, modrinth.Versao>)
       : {}
     const arquivos: ArquivoIndice[] = []
-    const baixadosAMao = await lerGuardados()
+    const baixadosAMao = new Set((await arquivosManuais(await infoDaInstalacao(i.id))).keys())
     for (const l of locais) {
       // Fase D: baixado à mão pela página oficial: nunca vai numa exportação.
-      if (baixadosAMao[l.sha1]) continue
+      if (baixadosAMao.has(basename(l.path)) || temCopiaDeDownloadManual(l.sha1)) continue
       const v = (versoes as Record<string, modrinth.Versao>)[l.sha1]
       const a = v?.files.find((x) => x.hashes.sha1 === l.sha1)
       if (a && urlDoModrinth(a.url)) {
@@ -1603,7 +1612,9 @@ export async function migrarFundosDasInstalacoes(): Promise<void> {
             ? await guardarImagem(propria!)
             : (imagemPadrao ??= await guardarImagem(caminhoPadrao!))
         fundo = { tipo: 'imagem', imagem: nome, ajuste: AJUSTE_PADRAO }
-      } catch {
+      } catch (e) {
+        // a imagem do fundo antigo não deu para copiar: o nome vai para a lista dos que sumiram
+        registrarErro('instalacoes.ts', `guardar o fundo antigo da instalação ${i.id}`)(e)
         sumiram.push(i.nome)
       }
     }
@@ -1633,6 +1644,7 @@ async function modsSoDoJogadorDoPack(pasta: string): Promise<string[]> {
       .filter((f) => f.path?.startsWith('mods/') && f.env?.server === 'unsupported')
       .map((f) => f.path)
   } catch {
+    // pack sem índice legível: nenhum mod só do jogador conhecido
     return []
   }
 }
@@ -1692,6 +1704,7 @@ async function uuidsDoServidor(pasta: string): Promise<Map<string, string>> {
       lista.filter((u) => u.name && u.uuid).map((u) => [u.name!.toLowerCase(), u.uuid!])
     )
   } catch {
+    // sem usercache.json: os jogadores ficam sem o id da skin
     return new Map()
   }
 }
@@ -1886,6 +1899,7 @@ export async function diagnosticarInstalacao(id: unknown): Promise<LinhaDiagnost
           )
           return { resultado: 'ok', frase: t('p.instalacoes.estePcEstaNaInternet') }
         } catch {
+          // sem resposta da Mojang: vira a linha "falhou" do diagnóstico, logo abaixo
           return {
             resultado: 'falhou',
             frase: t('p.instalacoes.estePcEstaSemInternet')
@@ -1930,6 +1944,7 @@ export async function diagnosticarInstalacao(id: unknown): Promise<LinhaDiagnost
           if (!isIP(host)) await lookup((await resolverEndereco(endereco)).host)
           return { resultado: 'ok', frase: t('p.instalacoes.oEnderecoExiste', { endereco }) }
         } catch {
+          // o endereço não resolve: vira a linha "falhou" do diagnóstico, logo abaixo
           return {
             resultado: 'falhou',
             frase: t('p.instalacoes.oEnderecoNaoFoiEncontrado', { endereco })

@@ -81,6 +81,7 @@ export async function listarEntradas(info: InfoServidor): Promise<Entrada[]> {
   try {
     ids = (await readdir(raiz)).filter((n) => ID.test(n))
   } catch {
+    // a pasta de removidos ainda não existe: lista vazia
     return []
   }
   const lista: Entrada[] = []
@@ -145,6 +146,7 @@ export async function lerAgenda(info: InfoServidor): Promise<Agendado[]> {
     const d = JSON.parse(await readFile(join(info.pasta, AGENDA), 'utf8'))
     return Array.isArray(d) ? d.filter((a) => typeof a?.origem === 'string') : []
   } catch {
+    // sem agenda ou estragada: nada agendado para apagar
     return []
   }
 }

@@ -7,9 +7,11 @@ import { Readable } from 'stream'
 import { pipeline } from 'stream/promises'
 import type { ReadableStream as WebReadableStream } from 'stream/web'
 import { ErroApp, detalhar } from './erros'
+import { variavelDeTeste } from './ambienteDeTeste'
 import type { Progresso } from '../shared/tipos'
 import { t } from '../shared/i18n'
 import { classificarFalha, linhaDoLog, type FalhaDownload } from '../shared/redeRegras'
+import { urlDoDownloadViaProxy } from '../shared/proxyCurseForge'
 
 export type AoProgredir = (p: Progresso) => void
 
@@ -29,7 +31,7 @@ export interface Checksum {
 // vai para o servidor simulado, como <servidor>/<site>/<caminho>. As conferências de site
 // permitido continuam sendo feitas com a URL original.
 export function urlDeVerdade(url: string): string {
-  const simulado = process.env.HUBSQUARE_DOWNLOADS
+  const simulado = variavelDeTeste('HUBSQUARE_DOWNLOADS')
   if (!simulado) return url
   const u = new URL(url)
   return `${simulado}/${u.host}${u.pathname}${u.search}`
@@ -83,7 +85,9 @@ async function pedir(
 ): Promise<Response> {
   let resposta: Response
   try {
-    resposta = await fetch(urlDeVerdade(url), {
+    // Download da CDN do CurseForge: pelo proxy (a CDN exige a chave). As mensagens de erro e o log
+    // continuam com o endereço original.
+    resposta = await fetch(urlDeVerdade(urlDoDownloadViaProxy(url)), {
       ...extra,
       headers: {
         'User-Agent': userAgent(),

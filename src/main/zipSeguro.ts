@@ -216,6 +216,7 @@ export function versaoDoLevelDat(dados: Buffer): string | null {
     const nome = raiz.Data?.Version?.Name
     return typeof nome === 'string' ? nome : null
   } catch {
+    // level.dat sem versão legível: a tela sugere a mais nova
     return null
   }
 }

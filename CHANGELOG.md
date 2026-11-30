@@ -6,6 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-11-29
+
+### Added
+
+- Dashboard warning when a server you imported has `online-mode=false` (anyone can join, without a real Minecraft account). A button turns account checking back on, and you can hide the warning for that server.
+- Older modpacks that used to crash the server on first start now run. Mods that only matter for the player (for example some Forge 1.7.10 ones) stay in the game and are no longer copied to the server. If a mod still crashes the server the first time, the app sets it aside, starts again, and shows a "Mods set aside" card on the Dashboard with a **Give back** button.
+
+### Changed
+
+- Links to websites the app doesn't know now ask for confirmation, showing only the site's name, before opening in your browser. Known sites open right away.
+- CurseForge goes through a HubSquare server that keeps the official key, so the key is never inside the app. It still shows as "coming soon" and will turn on by itself when the key arrives, without a new version.
+- The app keeps less CurseForge data on your PC: only the ID numbers of projects and files. Names, versions and descriptions are fetched when you need them. CurseForge search results are no longer kept, and the next page is no longer loaded ahead of time.
+- Invites use a new format. Friends on 1.5.x need to update the app to use invites from a server running 1.6.0.
+- Errors the app used to ignore are now written to `erros.log` with where they happened. Your Windows user name is replaced in the paths.
+
+### Fixed
+
+- Dropping a file or a link on the window, outside the drop areas, no longer opens it inside the app.
+
 ## [1.5.2] - 2026-11-23
 
 ### Added

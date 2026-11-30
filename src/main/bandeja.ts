@@ -1,14 +1,18 @@
 import { Menu, Tray, nativeImage } from 'electron'
 // A logo em .ico (16 a 256 px): na bandeja o Windows usa a versão pequena de 16/32 px.
 import icone from '../../resources/hubsquare.ico?asset'
+import { variavelDeTeste } from './ambienteDeTeste'
 import { paraTela } from './erros'
 import { avisarTela, desligar, eventos, lerEstado, ligar } from './servidor'
-import { t } from '../shared/i18n'
+import { dicaDaBandeja, modeloDaBandeja, type AcaoBandeja } from '../shared/bandejaRegras'
 
 // Ícone na bandeja do Windows: o app continua rodando (e o servidor ligado) com a janela fechada.
-// O app nunca se registra para iniciar com o Windows.
+// O app nunca se registra para iniciar com o Windows. O que cada item mostra e faz está em
+// shared/bandejaRegras.ts; aqui só se liga cada ação à função do app.
 
 let bandeja: Tray | null = null
+let menuAtual: Menu | null = null
+let dicaAtual = ''
 // Remonta o menu e a dica (ex.: quando o idioma muda).
 export let atualizarBandeja = (): void => {}
 
@@ -20,48 +24,60 @@ export function criarBandeja(acoes: {
   bandeja = new Tray(nativeImage.createFromPath(icone))
   bandeja.on('double-click', acoes.abrir)
 
+  const executar = (acao: AcaoBandeja): void => {
+    if (acao === 'abrir') acoes.abrir()
+    else if (acao === 'relatar') acoes.relatar()
+    else if (acao === 'sair') acoes.sair()
+    else if (acao === 'desligarServidor') void desligar()
+    else {
+      ligar().catch((e) => {
+        // Mostra o erro na tela, com o "Ver detalhes" de sempre.
+        acoes.abrir()
+        avisarTela('servidor:estado', { estado: lerEstado(), erro: paraTela(e) })
+      })
+    }
+  }
+
   const atualizar = (): void => {
     const estado = lerEstado()
-    const itemServidor: Electron.MenuItemConstructorOptions =
-      estado === 'desligado'
-        ? {
-            label: t('p.bandeja.ligarServidor'),
-            click: () =>
-              ligar().catch((e) => {
-                // Mostra o erro na tela, com o "Ver detalhes" de sempre.
-                acoes.abrir()
-                avisarTela('servidor:estado', { estado: lerEstado(), erro: paraTela(e) })
-              })
-          }
-        : estado === 'ligado'
-          ? { label: t('p.bandeja.desligarServidor'), click: () => void desligar() }
+    dicaAtual = dicaDaBandeja(estado)
+    bandeja?.setToolTip(dicaAtual)
+    menuAtual = Menu.buildFromTemplate(
+      modeloDaBandeja(estado).map((item): Electron.MenuItemConstructorOptions =>
+        item.tipo === 'separador'
+          ? { type: 'separator' }
           : {
-              label: estado === 'ligando' ? t('p.bandeja.ligando') : t('p.bandeja.desligando'),
-              enabled: false
+              label: item.rotulo,
+              enabled: item.habilitado,
+              ...(item.acao && { click: () => executar(item.acao!) })
             }
-
-    bandeja?.setToolTip(
-      t('p.bandeja.hubsquareServidor', {
-        v:
-          estado === 'ligado'
-            ? t('p.bandeja.ligado')
-            : estado === 'desligado'
-              ? t('p.bandeja.desligado')
-              : estado
-      })
+      )
     )
-    bandeja?.setContextMenu(
-      Menu.buildFromTemplate([
-        { label: t('p.bandeja.abrir'), click: acoes.abrir },
-        itemServidor,
-        { type: 'separator' },
-        { label: t('p.bandeja.relatarProblema'), click: acoes.relatar },
-        { label: t('p.bandeja.sair'), click: acoes.sair }
-      ])
-    )
+    bandeja?.setContextMenu(menuAtual)
   }
 
   atualizarBandeja = atualizar
   atualizar()
   eventos.on('estado', atualizar)
+
+  // Só nos testes (a variável não vale no app instalado): o teste não clica no ícone da bandeja,
+  // então chama o mesmo menu pelo processo principal: lista os itens e clica em um pelo texto.
+  if (variavelDeTeste('HUBSQUARE_DADOS')) {
+    ;(globalThis as Record<string, unknown>).__bandejaTeste = {
+      dica: () => dicaAtual,
+      itens: () =>
+        (menuAtual?.items ?? []).map((i) => ({
+          rotulo: i.label,
+          habilitado: i.enabled,
+          tipo: i.type
+        })),
+      clicar: (rotulo: string) => {
+        const item = menuAtual?.items.find((i) => i.label === rotulo)
+        if (!item) throw new Error(`sem item "${rotulo}" no menu da bandeja`)
+        if (!item.enabled) return false
+        item.click()
+        return true
+      }
+    }
+  }
 }

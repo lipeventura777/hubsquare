@@ -343,6 +343,7 @@ export async function listarAtalhos(): Promise<Atalho[]> {
       ? d.flatMap((a) => (a && typeof a === 'object' ? [a as Atalho] : []))
       : PADRAO()
   } catch {
+    // o arquivo de atalhos sumiu ou estragou: volta aos atalhos padrão
     return PADRAO()
   }
 }
@@ -397,6 +398,7 @@ export async function lerHistoricoConsole(): Promise<HistoricoConsole> {
       Array.isArray(x) ? x.filter((s): s is string => typeof s === 'string') : []
     return { historico: lista(d.historico), favoritos: lista(d.favoritos) }
   } catch {
+    // sem histórico guardado ou estragado: começa vazio
     return { historico: [], favoritos: [] }
   }
 }

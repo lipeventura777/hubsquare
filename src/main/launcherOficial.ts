@@ -6,6 +6,7 @@ import { join } from 'path'
 import { promisify } from 'util'
 import { gravarComSeguranca, lerTexto } from './config'
 import { detalhar, ErroApp } from './erros'
+import { variavelDeTeste } from './ambienteDeTeste'
 import { erroDaMigracao, perfisCorrigidos, perfisParaCorrigir, raizDocumentos } from './migracao'
 import { trocarCaminho } from '../shared/migracaoRegras'
 import {
@@ -60,7 +61,7 @@ export async function detectarLauncher(): Promise<Launcher | null> {
   const exes = exesClassicos()
   // Testes (HUBSQUARE_DADOS): só o "clássico" de Program Files do ambiente do teste, nunca o
   // launcher instalado no PC.
-  if (process.env.HUBSQUARE_DADOS)
+  if (variavelDeTeste('HUBSQUARE_DADOS'))
     return escolherLauncher(
       [],
       exes.filter((e) => existsSync(e))
@@ -111,6 +112,7 @@ export async function launcherAberto(): Promise<boolean> {
     })
     return stdout.split(/\r?\n/).some((l) => /^"(MinecraftLauncher|Minecraft)\.exe"/i.test(l))
   } catch {
+    // o tasklist não respondeu: conta como launcher fechado
     return false
   }
 }

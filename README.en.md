@@ -73,7 +73,9 @@ HubSquare is a free Windows app with two areas. **ServSquare** creates, sets up 
 
 ### Check the file
 
-The installer is not digitally signed yet. Signing is on the way, through SignPath Foundation's free program for open-source projects (see the [code signing policy](CODE_SIGNING_POLICY.md)). Until then, it's worth checking the file before you install it:
+The installer is not digitally signed yet. Signing is on the way, through SignPath Foundation's free program for open-source projects (see the [code signing policy](CODE_SIGNING_POLICY.md)).
+
+Because of that, Windows may show the blue "Windows protected your PC" screen (SmartScreen) when you open the installer. It does this with new programs that have no signature and not many downloads yet. If you downloaded the file from this page, click **More info** and then **Run anyway**. Before that, it's worth checking the file:
 
 - **With SHA-256:** in PowerShell, in the folder where you downloaded the file, run the command below and compare the result with the line for the same file in the release's `SHA256SUMS.txt`. If it's different, don't install it; download it again.
 
@@ -113,7 +115,7 @@ To keep everyone's mods the same, use **Connection › Invites › Invite friend
 ## Privacy
 
 - No account of its own, no ads, no usage analytics and no telemetry.
-- The app only talks to the official service behind each feature (Mojang, PaperMC, Modrinth, Adoptium, GitHub and others), listed in [PRIVACY.md](PRIVACY.md).
+- The app only talks to the official service behind each feature (Mojang, PaperMC, Modrinth, Adoptium, GitHub and others). The full list is in the [privacy policy](PRIVACY.md).
 - The phone dashboard is off by default, protected by a PIN, and only answers on your local network, Radmin VPN and Tailscale. It is never open to the internet.
 - The error report stays on your Desktop; the app never sends anything on its own.
 
@@ -158,14 +160,14 @@ No. Install the new version over it. On first launch, the app moves `%APPDATA%\S
 <details>
 <summary>What about CurseForge?</summary>
 
-It shows as "coming soon". Mods, plugins and modpacks currently come from Modrinth and Hangar.
+It shows as "coming soon". Mods, plugins and modpacks currently come from Modrinth and Hangar. CurseForge turns on by itself when the app's official key arrives, without needing a new version. The key stays on a HubSquare server and never inside the app.
 </details>
 
 
 ## Roadmap
 
 - Digitally signed installer (SignPath Foundation).
-- CurseForge in Browse, with the app's official key.
+- CurseForge in Browse, as soon as the official key arrives.
 - A Microsoft Store version, after testing the MSIX package.
 - A full `server.properties` editor.
 

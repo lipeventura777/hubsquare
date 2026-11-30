@@ -49,3 +49,47 @@ export function causaProvavel(texto: string): string | null {
   }
   return null
 }
+
+// ---------- Qual mod de overrides travou o servidor (passo 41) ----------
+
+export interface ModCandidato {
+  arquivo: string // ex.: "mods/Resource Loader.jar"
+  pacotes: string[] // pastas com classes dentro do .jar, escritas com ponto (ex.: "lumien.resourceloader")
+}
+
+export interface ModApontado {
+  arquivo: string
+  motivo: 'classeDeCliente' | 'travou'
+  linha: string // a linha do console que explica o erro
+}
+
+const CLASSE_DE_CLIENTE =
+  /(?:NoClassDefFoundError|ClassNotFoundException)\b.*net[./]minecraft[./]client/
+
+// Lê o console de uma tentativa de ligar e acha o primeiro mod candidato que aparece na pilha de
+// chamadas ("at lumien.resourceloader.ResourceLoader.preInit(...)"). Só devolve quando uma classe
+// da pilha é de um dos candidatos: sem isso o app não mexe em nada.
+export function modApontado(linhas: string[], candidatos: ModCandidato[]): ModApontado | null {
+  let achado: ModCandidato | null = null
+  for (const l of linhas) {
+    const m = /\bat ((?:[\w$-]+\.)+[\w$<>-]+)\(/.exec(l)
+    if (!m) continue
+    const classe = m[1].slice(0, m[1].lastIndexOf('.')) // sem o nome do método
+    achado =
+      candidatos.find((c) => c.pacotes.some((p) => classe === p || classe.startsWith(`${p}.`))) ??
+      null
+    if (achado) break
+  }
+  if (!achado) return null
+  const deCliente = linhas.find((l) => CLASSE_DE_CLIENTE.test(l))
+  const erro =
+    deCliente ??
+    linhas.find((l) => /^(?:Caused by: )?[\w.$]+(?:Exception|Error)\b/.test(l.trim())) ??
+    linhas.find((l) => /(?:Exception|Error)\b/.test(l) && !/\bat /.test(l)) ??
+    ''
+  return {
+    arquivo: achado.arquivo,
+    motivo: deCliente ? 'classeDeCliente' : 'travou',
+    linha: erro.trim().slice(0, 300)
+  }
+}

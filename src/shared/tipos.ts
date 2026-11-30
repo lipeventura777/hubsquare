@@ -43,6 +43,27 @@ export interface InfoServidor {
   emprestado?: { com: string; desde: string }
   // Fase V10: fundo das telas deste servidor. Sem valor: igual ao app.
   fundo?: FundoServidor
+  // Passo 41: false num servidor de modpack recém-criado, true depois do primeiro "Done". Só com
+  // false o app põe de lado (mods-desativados) o mod de overrides que travou o servidor. Sem valor:
+  // servidor antigo, nada é posto de lado.
+  ligouUmaVez?: boolean
+  // Passo 41: a pessoa fechou o aviso de online-mode=false e pediu para não ver de novo.
+  avisoOnlineOculto?: boolean
+}
+
+// Passo 41 (B4): o aviso de online-mode=false do Painel.
+export interface AvisoOnline {
+  mostrar: boolean // online-mode=false e a pessoa não pediu para esconder
+  ligado: boolean // o servidor está rodando: a mudança só vale no próximo ligar
+}
+
+// Passo 41: mod de overrides que o app pôs em mods-desativados porque travou o servidor ao ligar.
+export interface ModDesativado {
+  arquivo: string // nome do .jar
+  de: string // onde estava, a partir da pasta do servidor (ex.: "mods/x.jar")
+  motivo: 'classeDeCliente' | 'travou' // por que saiu
+  linha: string // a linha do console que apontou o mod, sem segredos
+  quando: string // ISO
 }
 
 // Fase V10: o fundo do servidor ativo para a tela (escolha guardada e o que vale agora).
@@ -549,6 +570,16 @@ export interface ArquivoManual {
   fonte?: 'curseforge' | 'modrinth' // sem valor: CurseForge; Modrinth = mod que faltou ao ligar o servidor
 }
 
+// Passo 37: o que o app guarda e manda de um arquivo manual do CurseForge: só os ids. Nome,
+// tamanho, hash e página o app busca na API na hora em que precisa e mantém só na memória.
+export interface ManualPorId {
+  projetoId: string // pode vir vazio (manifesto antigo); a API devolve junto com o arquivo
+  versaoId: string // id do arquivo no CurseForge
+  // Só na memória, quando o manifesto é do formato antigo (1): serve para reconhecer o arquivo
+  // sem a API e nunca é gravado.
+  extras?: ArquivoManual
+}
+
 // Fase D: um arquivo que o usuário precisa baixar pela página oficial.
 export type EstadoDownloadManual = 'aguardando' | 'conferindo' | 'pronto' | 'diferente'
 
@@ -561,6 +592,7 @@ export interface DownloadManual {
   tamanho: number
   url: string
   icone: string | null
+  semDetalhes?: boolean // Passo 37: a API não respondeu ainda; só os ids estão salvos
   estado: EstadoDownloadManual
   motivo?: string // em "diferente"
 }
@@ -1234,7 +1266,7 @@ export interface ArquivoManifesto {
 
 // O que o servidor publica para os amigos. "versao" sobe a cada mudança do conteúdo.
 export interface Manifesto {
-  formato: 1
+  formato: 2 // o 1 (manuais completos) ainda é lido; só o 2 é escrito
   conviteId: string // o mesmo enquanto o dono não apagar o convite (revogar troca só o token)
   versao: number
   servidor: string // nome
@@ -1244,7 +1276,7 @@ export interface Manifesto {
   arquivos: ArquivoManifesto[]
   proibidos: string[] // trechos do nome do .jar que o servidor não aceita (ex.: "xray")
   semLink: string[] // mods que o app não pode mandar (sem fonte oficial): o amigo baixa à mão
-  manuais?: ArquivoManual[] // Fase D: do CurseForge sem permissão; o amigo baixa pela página oficial
+  manuais?: ManualPorId[] // Fase D: do CurseForge sem permissão; o amigo baixa pela página oficial (só os ids)
   enderecos: string[] // para entrar no jogo, em ordem de preferência
   packs?: string[] // resource packs do servidor, na ordem (o primeiro fica por cima) (Fase P3)
   mensagem?: string // recado do dono para os amigos (Fase P4); não sobe a versão

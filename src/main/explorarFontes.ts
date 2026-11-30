@@ -29,7 +29,8 @@ import { arquivoCF } from './modsFontes'
 import { t as tx } from '../shared/i18n'
 
 // Explorar no CurseForge e no Hangar (Fase 24). O resto (Modrinth) fica no explorar.ts.
-// Nada do CurseForge é guardado: tudo vem da API na hora (termos da API).
+// Aqui nada do CurseForge é guardado: cada busca e cada página de detalhes vai à API na hora (termos
+// da API). A tela também não guarda o resultado dele nem busca a página seguinte sozinha.
 
 type Frase = (
   d: DestinoProjeto,

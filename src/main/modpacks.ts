@@ -12,6 +12,7 @@ import {
   type AtualizacaoModpack,
   type EscolhaConflito,
   type InfoServidor,
+  type ManualPorId,
   type PacoteAmigos,
   type PlanoAtualizacaoModpack,
   type Progresso,
@@ -48,9 +49,9 @@ import {
 } from './modpackRegras'
 import { arquivoPareceDoMod, modsFaltando } from './consertoRegras'
 import { metaDoJar } from './metaJar'
-import { sha1 } from './mods'
+import { arquivosManuais, sha1 } from './mods'
 import { manualCF } from './modsFontes'
-import { lerGuardados, registrarPendencias } from './downloadsManuais'
+import { registrarPendencias, temCopiaDeDownloadManual } from './downloadsManuais'
 import { ehMaisNova, escolherVersao, nomeSeguro, urlDoModrinth } from './modsRegras'
 import { javaDaVersao } from './mojang'
 import { nivelDoMundo, pastasDoMundo } from './mundo'
@@ -76,6 +77,9 @@ import { pedidosDaPagina, tamanhoValido } from '../shared/paginaRegras'
 import { exigirForgeSuportado } from './tipos/forge'
 import { t } from '../shared/i18n'
 import { registrarErro } from './registroErros'
+import { registrarAcao } from './acoes'
+import { separarSoCliente, type Deixado } from './modSoCliente'
+import { lerQuarentena } from './quarentenaRegistro'
 
 // Modpacks no formato do Modrinth (.mrpack): criar servidor, atualizar o pack e gerar o
 // "Pacote pros amigos". O pack original fica guardado na pasta do servidor para as Fases 17 e 18.
@@ -87,9 +91,12 @@ const DOWNLOADS_JUNTOS = 6
 
 type AoProgredir = (p: Progresso) => void
 
-interface EstadoPack {
+export interface EstadoPack {
   indice: Indice
   geridos: Record<string, string> // caminho → SHA-1 do que o pack pôs no servidor
+  // Passo 41: os mods (mods/x.jar) que vieram de overrides, os únicos que o app põe de lado se o
+  // servidor travar ao ligar. Sem o campo (pack antigo), nada é posto de lado.
+  modsDeOverrides?: string[]
 }
 
 // ---------- Abrir um .mrpack ----------
@@ -257,6 +264,17 @@ async function extrairSeguro(
     await apagarEmTrabalhador(pasta)
     throw e
   }
+}
+
+// Frase do Registro de eventos para um mod de overrides que não foi para o servidor.
+function textoDoDeixado(caminho: string, motivo: Deixado['motivo']): string {
+  return t('p.modpacks.modSoDoJogadorNaoFoiParaOServidor', {
+    arquivo: basename(caminho),
+    motivo:
+      motivo.tipo === 'lista'
+        ? t('p.modpacks.motivoLista', { nome: motivo.nome })
+        : t('p.modpacks.motivoMarcado', { onde: motivo.onde })
+  })
 }
 
 // Arquivos das pastas de overrides, na ordem: as últimas ganham (overrides < server-overrides).
@@ -848,7 +866,11 @@ export async function criarDeModpack(
       const doServidor = a.indice.files.filter(vaiProServidor)
       await baixarArquivos(doServidor, provisoria, avisar, a.origem?.fonte, sinal)
 
-      const overrides = await arquivosDeOverrides(a.extraido, a.pastasOverrides)
+      // Passo 41: o que o próprio mod diz que é só do jogador não vai para o servidor.
+      const { ficam: overrides, deixados } = await separarSoCliente(
+        await arquivosDeOverrides(a.extraido, a.pastasOverrides),
+        a.extraido
+      )
       const geridos: Record<string, string> = {}
       for (const f of doServidor) geridos[f.path] = f.hashes.sha1.toLowerCase()
       Object.assign(geridos, await copiarOverrides(overrides, provisoria, avisar, sinal))
@@ -859,8 +881,16 @@ export async function criarDeModpack(
       const doCurseForge = a.origem?.fonte === 'curseforge'
       // CurseForge: os termos da API não deixam guardar dados dela; fica só o que foi instalado.
       await gravarEstado(provisoria, {
-        indice: doCurseForge ? { ...a.indice, files: [] } : a.indice,
-        geridos
+        // Passo 37: a descrição (summary) também é dado da API.
+        indice: doCurseForge ? { ...a.indice, files: [], summary: '' } : a.indice,
+        geridos,
+        modsDeOverrides: [...overrides]
+          .filter(
+            ([c, origem]) =>
+              /^mods\/.+\.jar$/i.test(c) &&
+              !relative(a.extraido!, origem).replaceAll('\\', '/').startsWith('server-overrides/')
+          )
+          .map(([c]) => c)
       })
       if (!doCurseForge) {
         await copiarGrande(
@@ -888,6 +918,7 @@ export async function criarDeModpack(
         versaoLoader,
         ram: a.ram,
         javaOtimizado: true,
+        ligouUmaVez: false, // o app só põe um mod de overrides de lado até o primeiro "Done"
         modpack
       }
       // Gravado por último: a pasta só conta como servidor quando tudo acima deu certo.
@@ -901,6 +932,8 @@ export async function criarDeModpack(
       analises.delete(token as string)
       await limparAnalise(a)
       await limparCacheDe(doServidor)
+      for (const d of deixados)
+        await registrarAcao({ ...info, id, pasta }, textoDoDeixado(d.caminho, d.motivo))
       // Fase D: o que o autor não deixa baixar abre a janela Downloads necessários.
       await registrarPendencias({ ...info, id, pasta }, a.manuais).catch(
         registrarErro('modpacks.ts', 'registrar os downloads manuais do modpack')
@@ -940,15 +973,16 @@ async function limparAnalise(a: Analise): Promise<void> {
   if (a.temporario) await rm(a.temporario, { recursive: true, force: true }).catch(() => {}) // pasta temporária; o Windows limpa o que sobrar
 }
 
-async function gravarEstado(pasta: string, estado: EstadoPack): Promise<void> {
+export async function gravarEstado(pasta: string, estado: EstadoPack): Promise<void> {
   await gravarComSeguranca(join(pasta, ESTADO), JSON.stringify(estado))
 }
 
-async function lerEstadoPack(info: InfoServidor): Promise<EstadoPack | null> {
+export async function lerEstadoPack(info: InfoServidor): Promise<EstadoPack | null> {
   try {
     const dado = JSON.parse(await readFile(join(info.pasta, ESTADO), 'utf8')) as EstadoPack
     return dado?.indice && dado.geridos ? dado : null
   } catch {
+    // sem o arquivo ou estragado: trata como servidor que não veio de um modpack
     return null
   }
 }
@@ -1061,7 +1095,11 @@ export async function planejarAtualizacaoModpack(
       )
     }
     aoProgredir({ etapa: t('p.modpacks.comparandoComOQueEsta'), recebido: 0, total: 0 })
-    const overrides = await arquivosDeOverrides(aberto.pasta, ['overrides', 'server-overrides'])
+    const { ficam: overrides } = await separarSoCliente(
+      await arquivosDeOverrides(aberto.pasta, ['overrides', 'server-overrides']),
+      aberto.pasta,
+      new Set((await lerQuarentena(info.pasta)).map((m) => m.de)) // o que já foi posto de lado não volta
+    )
     const novos: Record<string, string> = {}
     for (const f of aberto.indice.files.filter(vaiProServidor))
       novos[f.path] = f.hashes.sha1.toLowerCase()
@@ -1293,7 +1331,8 @@ export interface MontagemAmigos {
   arquivos: ArquivoIndice[] // o que se baixa (índice do .mrpack)
   semModrinth: string[]
   manuais: string[] // mods sem licença aberta: ficam de fora do pacote
-  baixadosAMao: ArquivoManual[] // Fase D: baixados à mão; o amigo baixa pela página oficial
+  // Fase D: baixados à mão. `arquivo` é só para o app saber qual .jar é; no manifesto vão os ids.
+  baixadosAMao: (ManualPorId & { arquivo: string })[]
   somados: number // extras do Explorar
 }
 
@@ -1335,8 +1374,8 @@ export async function montarPacoteAmigos(
   const arquivos: ArquivoIndice[] = []
   const semModrinth: string[] = []
   const manuais: string[] = []
-  const baixadosAMao: ArquivoManual[] = []
-  const guardados = await lerGuardados()
+  const baixadosAMao: (ManualPorId & { arquivo: string })[] = []
+  const instaladosAMao = await arquivosManuais(info)
   for (const [i, jar] of jars.entries()) {
     const v = versoes[hashes[i]]
     const arq = v?.files.find((f) => f.hashes.sha1 === hashes[i])
@@ -1360,17 +1399,15 @@ export async function montarPacoteAmigos(
     )
       continue
     // Fase D: baixado à mão pela página oficial. Nunca sai deste PC, seja qual for a licença.
-    const g = guardados[hashes[i]]
-    if (g && !local) {
+    const aMao = instaladosAMao.get(jar)
+    if (aMao && !local) {
       manuais.push(jar)
-      baixadosAMao.push({
-        titulo: g.titulo,
-        url: g.url,
-        arquivo: jar,
-        tamanho: g.tamanho,
-        sha1: hashes[i],
-        md5: g.md5
-      })
+      baixadosAMao.push({ ...aMao, arquivo: jar })
+      continue
+    }
+    // Sem os ids anotados, mas com a cópia do assistente neste PC: também nunca sai daqui.
+    if (!local && temCopiaDeDownloadManual(hashes[i])) {
+      manuais.push(jar)
       continue
     }
     const caminho = join(pastaMods, jar)

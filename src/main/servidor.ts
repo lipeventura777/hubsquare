@@ -325,7 +325,9 @@ export function javaDoServidor(info: InfoServidor): number {
 // devolvem o que consertaram (vazio = nada). Com algo consertado, o app liga de novo uma vez.
 type Conserto = (info: InfoServidor, linhas: string[]) => Promise<string[]>
 const consertos: Conserto[] = []
-let depoisDoConserto = false
+// Quantas vezes o app já consertou e religou nesta sequência (volta a zero num ligar normal).
+const MAX_RODADAS_DE_CONSERTO = 5
+let rodadasDeConserto = 0
 
 export function aoFalharAoLigar(conserto: Conserto): void {
   consertos.push(conserto)
@@ -350,6 +352,12 @@ async function consertarELigar(info: InfoServidor, linhas: string[]): Promise<vo
   await ligar(true).catch((e) =>
     registrar(t('p.servidor.servsquareNaoLigouDeNovo', { v: e instanceof Error ? e.message : e }))
   )
+}
+
+// Lê a info de novo do disco (não a de quando ligou) para não desfazer o que mudou nesse meio tempo.
+async function marcarQueJaLigou(): Promise<void> {
+  const atual = await servidorAtual()
+  if (atual && atual.ligouUmaVez === false) await atualizarInfo(atual, { ligouUmaVez: true })
 }
 
 aoFalharAoLigar(async (info, linhas) => {
@@ -406,7 +414,7 @@ export async function ligar(depoisDeConsertar = false): Promise<void> {
   }
   // O app começou a fechar enquanto esperava: não abre um Java que ficaria sozinho.
   if (encerrando) return mudarEstado('desligado')
-  depoisDoConserto = depoisDeConsertar
+  if (!depoisDeConsertar) rodadasDeConserto = 0
   const linhasAoLigar: string[] = [] // console desta tentativa, para os consertos
 
   const ram = ramDoServidor(info)
@@ -448,6 +456,8 @@ export async function ligar(depoisDeConsertar = false): Promise<void> {
       if (estado === 'ligando' && /\bDone \(/.test(texto)) {
         mudarEstado('ligado')
         aplicarPvp(info)
+        // Passo 41: depois do primeiro "Done", o app não põe mais nenhum mod de overrides de lado.
+        if (info.ligouUmaVez === false) void marcarQueJaLigou()
       }
     })
   }
@@ -484,9 +494,11 @@ export async function ligar(depoisDeConsertar = false): Promise<void> {
     mudarEstado('desligado', erro)
     eventos.emit('desligou', { normal: !erro, info })
     avisarFim()
-    // Uma tentativa só: se o conserto não bastou, o erro fica na tela.
-    if (falhouAoLigar && !depoisDoConserto && !encerrando) void consertarELigar(info, linhasAoLigar)
-    else if (falhouAoLigar) eventos.emit('naoLigou', { info, linhas: linhasAoLigar })
+    // Cada conserto só vale se mudou algo de verdade; no máximo 5 rodadas (o erro fica na tela depois).
+    if (falhouAoLigar && rodadasDeConserto < MAX_RODADAS_DE_CONSERTO && !encerrando) {
+      rodadasDeConserto++
+      void consertarELigar(info, linhasAoLigar)
+    } else if (falhouAoLigar) eventos.emit('naoLigou', { info, linhas: linhasAoLigar })
   }
   filho.on('error', (e) => fim(null, e))
   filho.on('close', (codigo) => fim(codigo))

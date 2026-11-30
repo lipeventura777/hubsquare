@@ -44,7 +44,7 @@ Valores em dólar, que é o que o GitHub mostra para quem está fora do Brasil. 
 
 O comando `npm run ativar:sponsors -- <usuario> <url>` faz tudo isto sozinho (detalhes no [ATIVAR-SPONSORS.md](ATIVAR-SPONSORS.md)):
 
-- troca os marcadores `[USUARIO_GITHUB]` e `[LINK_PAGINA_APOIO]` e liga `GITHUB_SPONSORS_ATIVO` em `src/shared/apoioRegras.ts`;
+- troca o marcador `[USUARIO_GITHUB]`, grava a URL e liga `GITHUB_SPONSORS_ATIVO` em `src/shared/apoioRegras.ts`;
 - no app em inglês, o item **Support the project** passa a aparecer em Engrenagem › Sobre, com o botão do GitHub Sponsors e o Pix recolhido em "Brazilian? Pix (Brazil only)";
 - no app em português, o botão do Sponsors aparece ao lado do Pix;
 - a seção "Support the project" do `README.en.md` deixa de estar comentada;

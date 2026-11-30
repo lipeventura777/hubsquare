@@ -1,14 +1,18 @@
 import { buscarJson } from './rede'
-import { lerChave } from './chaveCurseForge'
-import { ErroApp } from './erros'
-import { t } from '../shared/i18n'
+import { ENDERECO_PROXY_CURSEFORGE } from '../shared/proxyCurseForge'
 
-// API do CurseForge (docs.curseforge.com/rest-api), com a chave do próprio usuário.
-// Termos (3rd Party API Terms): não guardar nem fazer cache de dados da API. Por isso nada daqui
-// é salvo, exceto o id do projeto e do arquivo que o app instalou (para achar atualizações).
+// API do CurseForge (docs.curseforge.com/rest-api), pelo proxy do HubSquare (passo 38). O app não
+// tem a chave: o proxy (pasta proxy/) a guarda como segredo e repassa só as rotas daqui, com o
+// User-Agent do app. Todo pedido ao CurseForge passa por esta constante; nenhum outro arquivo
+// fala com o endereço dele.
+// Termos (3rd Party API Terms): não guardar nem fazer cache de dados da API. Este módulo não guarda
+// nada: cada chamada vai à API. A tela também não guarda resultado do CurseForge depois que ele sai
+// dela, nem busca página adiantado (cacheFontesRegras.ts). Do que o app instala ficam no disco os
+// ids do projeto e do arquivo e os dados dos downloads manuais pendentes (hubsquare-mods.json e
+// downloads-pendentes.json), para achar atualizações e reconhecer o arquivo baixado.
 // Arquivos só são baixados quando o autor permite (allowModDistribution e downloadUrl).
 
-const API = 'https://api.curseforge.com/v1'
+const API = `${ENDERECO_PROXY_CURSEFORGE}/v1`
 export const JOGO = 432 // Minecraft
 
 // Classes do Minecraft no CurseForge (ids fixos da plataforma).
@@ -57,22 +61,10 @@ export interface ModCF {
   dateModified: string
 }
 
-async function chave(): Promise<string> {
-  const c = await lerChave()
-  if (!c) {
-    throw new ErroApp(t('p.curseforge.paraUsarOCurseforgeCole'))
-  }
-  return c
-}
-
-async function pedir<T>(
-  caminho: string,
-  opcoes: { corpo?: unknown; chave?: string } = {}
-): Promise<T> {
+async function pedir<T>(caminho: string, opcoes: { corpo?: unknown } = {}): Promise<T> {
   const r = await buscarJson<{ data: T }>(`${API}${caminho}`, {
     method: opcoes.corpo ? 'POST' : 'GET',
     headers: {
-      'x-api-key': opcoes.chave ?? (await chave()),
       Accept: 'application/json',
       ...(opcoes.corpo ? { 'Content-Type': 'application/json' } : {})
     },
@@ -107,7 +99,7 @@ export async function buscar(p: {
   if (p.categoria) q.set('categoryId', String(p.categoria))
   const r = await buscarJson<{ data: ModCF[]; pagination: { totalCount: number } }>(
     `${API}/mods/search?${q}`,
-    { headers: { 'x-api-key': await chave(), Accept: 'application/json' }, signal: p.signal }
+    { headers: { Accept: 'application/json' }, signal: p.signal }
   )
   // O total de verdade: a tela só pagina os 10.000 primeiros (paginaRegras.ts).
   return { itens: r.data, total: r.pagination.totalCount }

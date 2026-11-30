@@ -17,6 +17,7 @@ import { MensagemErro } from '../componentes/MensagemErro'
 import { IconeAtencao, IconeMods } from '../icones'
 import { Aviso, Botao, CaixaSelecao, EstadoVazio, OpcaoRadio, Selecao } from '../componentes/ui'
 import { FONTES, NOMES_FONTES, type Fonte } from '../../../shared/fontes'
+import { podeGuardar, podePreBuscar } from '../../../shared/cacheFontesRegras'
 import {
   muitosResultados,
   paginaValida,
@@ -126,7 +127,8 @@ function fraseDoTipo(tipo: TipoConteudo, info: InfoServidor): string {
   }
 }
 
-// Páginas já vistas (Fase V9): a mesma busca, filtros, página e tamanho por 5 minutos.
+// Páginas já vistas (Fase V9): a mesma busca, filtros, página e tamanho por 5 minutos. Só o
+// Modrinth e o Hangar (podeGuardar): os termos do CurseForge proíbem guardar os dados dele.
 const GUARDAR_MS = 5 * 60_000
 const guardadas = new Map<string, { quando: number; valor: ResultadoExplorar }>()
 const guardada = (chave: string): ResultadoExplorar | null => {
@@ -225,7 +227,7 @@ export function Explorar({
       const c = new AbortController()
       controle.current = c
       setErro(null)
-      const pronto = guardada(chaveDe(f))
+      const pronto = podeGuardar(f.fonte) ? guardada(chaveDe(f)) : null
       if (pronto) {
         setCarregando(false)
         setTotal(pronto.total)
@@ -238,7 +240,7 @@ export function Explorar({
       if (c.signal.aborted) return // chegou depois de outra página
       setCarregando(false)
       if (!r.ok) return setErro(r.erro)
-      guardadas.set(chaveDe(f), { quando: Date.now(), valor: r.valor })
+      if (podeGuardar(f.fonte)) guardadas.set(chaveDe(f), { quando: Date.now(), valor: r.valor })
       setTotal(r.valor.total)
       setItens(r.valor.itens)
     },
@@ -250,10 +252,10 @@ export function Explorar({
     if (pronta) void buscar(filtros)
   }, [filtros, buscar, pronta])
 
-  // Com o app parado, adianta só os dados da próxima página (as imagens, nunca).
+  // Com o app parado, adianta só os dados da próxima página (as imagens, nunca). Nunca no CurseForge.
   const alcancavel = totalAlcancavel(fonte, total)
   useEffect(() => {
-    if (!itens || carregando || !pronta) return
+    if (!itens || carregando || !pronta || !podePreBuscar(fonte)) return
     const proxima = { ...filtros, pagina: filtros.pagina + 1 }
     if (proxima.pagina > totalPaginas(alcancavel, filtros.tamanho)) return
     if (guardada(chaveDe(proxima))) return
@@ -265,7 +267,7 @@ export function Explorar({
       { timeout: 3000 }
     )
     return () => cancelIdleCallback(id)
-  }, [api, alcancavel, carregando, chaveDe, filtros, itens, pronta])
+  }, [api, alcancavel, carregando, chaveDe, filtros, fonte, itens, pronta])
 
   // Busca, filtro, ordem ou tamanho novos: volta para a página 1.
   function mudar(parcial: Partial<FiltrosExplorar>): void {

@@ -5,6 +5,7 @@ import { PaginaAjustes } from '../componentes/ui'
 import { useEnderecoAtivo } from '../conexao/useEnderecoAtivo'
 import { Backups } from './Backups'
 import { BarraDeAcao } from './BarraDeAcao'
+import { AvisoOnlineMode, CardModsDesativados } from './AvisosDoServidor'
 import { CardAtualizacoes } from './CardAtualizacoes'
 import { Banner } from './Banner'
 import { Console } from './Console'
@@ -92,6 +93,8 @@ export function PainelServidor({
 
         <div className="flex flex-col gap-4 p-6">
           {erro && <MensagemErro erro={erro} />}
+          <AvisoOnlineMode key={info.id} info={info} estado={estado} />
+          <CardModsDesativados info={info} estado={estado} />
           <CardAtualizacoes info={info} estado={estado} />
 
           {/* Atalhos com estrela (Comandos › Atalhos), no lugar dos 4 botões fixos de antes. */}

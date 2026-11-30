@@ -29,6 +29,7 @@ async function lerSalvo(): Promise<ModoApp | null> {
     const m = (JSON.parse(await lerTexto(arquivo())) as { modo?: unknown }).modo
     return MODOS_APP.includes(m as ModoApp) ? (m as ModoApp) : null
   } catch {
+    // sem escolha salva ou arquivo estragado: o app pergunta de novo
     return null
   }
 }
@@ -45,6 +46,7 @@ export async function conviteDosArgumentos(argv: string[]): Promise<string | nul
     if ((await stat(c.arquivo)).size > 5_000_000) return null
     return await readFile(c.arquivo, 'utf8')
   } catch {
+    // arquivo grande demais, sumiu ou não abre: sem texto
     return null
   }
 }

@@ -139,6 +139,7 @@ function texto(v: unknown): string | null {
     try {
       return texto(JSON.parse(v))
     } catch {
+      // o texto não era JSON: vale como veio
       return v
     }
   }

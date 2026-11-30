@@ -15,10 +15,11 @@ export const PIX_CHAVE_ALEATORIA = 'c7635702-b5df-4323-8885-c5216230c3c6'
 export const PIX_COPIA_E_COLA =
   '00020126580014BR.GOV.BCB.PIX0136c7635702-b5df-4323-8885-c5216230c3c65204000053039865802BR5924Felipe Segantini Ventura6009SAO PAULO62140510XWemeFnmCm63049010'
 
-// GitHub Sponsors: a conta ainda não existe. `npm run ativar:sponsors -- <usuario> <url>` troca o
-// marcador, liga o ativo e arruma o README e o FUNDING (docs/ATIVAR-SPONSORS.md).
+// GitHub Sponsors: a página ainda não está ativa, então nada dela aparece no app. O endereço já está
+// aqui; `npm run ativar:sponsors -- <usuario> <url>` liga o ativo e arruma o README e o FUNDING
+// (docs/ATIVAR-SPONSORS.md).
 export const GITHUB_SPONSORS_ATIVO = false
-export const GITHUB_SPONSORS_URL = '[LINK_PAGINA_APOIO]'
+export const GITHUB_SPONSORS_URL = 'https://github.com/sponsors/lipeventura777'
 
 // CRC16/CCITT-FALSE (polinômio 0x1021, início 0xFFFF) do padrão Pix, em 4 letras maiúsculas.
 export function crc16Pix(texto: string): string {

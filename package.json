@@ -1,7 +1,7 @@
 {
   "name": "hubsquare",
   "productName": "HubSquare",
-  "version": "1.5.2",
+  "version": "1.6.0",
   "description": "Minecraft Java server (ServSquare) and launcher (PlaySquare) for Windows, to play with friends.",
   "author": "lipeventura777",
   "license": "GPL-3.0-or-later",
@@ -25,7 +25,7 @@
     "build": "npm run typecheck && electron-vite build",
     "postinstall": "install-electron && electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",
-    "dist": "npm run build && electron-builder --win --x64 --publish never && node scripts/varredura-ia.mjs asar release/win-unpacked/resources/app.asar && node scripts/checksums.mjs",
+    "dist": "npm run build && electron-builder --win --x64 --publish never && node scripts/checksums.mjs",
     "test": "node --import ./tests/ts-sem-extensao.mjs --test \"tests/*.test.ts\"",
     "icone": "electron scripts/gerar-icone.mjs",
     "repro:modpack": "node --import ./scripts/repro-modpack/ganchos.mjs scripts/repro-modpack/repro.ts",

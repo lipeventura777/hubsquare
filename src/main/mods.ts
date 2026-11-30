@@ -55,6 +55,8 @@ import { comPastaLivre, pastaLivre } from './pastaLivre'
 import { registrarPendencias } from './downloadsManuais'
 import { t, idiomaAtual } from '../shared/i18n'
 import { registrarErro } from './registroErros'
+import { metaDoJar } from './metaJar'
+import { semDadosDaApi } from '../shared/dadosCurseForgeRegras'
 
 // Tela Mods: mods (Fabric/Forge/NeoForge) e plugins (Paper), só do Modrinth.
 // Toda mudança vira uma "pendência" gravada no hubsquare-mods.json. Com o servidor desligado,
@@ -94,6 +96,9 @@ export interface RegistroMod {
   versao: string
   icone: string | null
   fonte?: 'curseforge' | 'hangar' // sem valor: Modrinth (Fase 16)
+  // Passo 37: instalado pelo assistente de downloads manuais (CurseForge). Fica fora do Pacote pros
+  // amigos e das exportações; o convite leva só os ids dele.
+  manual?: true
 }
 
 interface Pendente {
@@ -128,17 +133,32 @@ function contexto(info: InfoServidor): Contexto {
 async function lerLista(info: InfoServidor): Promise<Lista> {
   try {
     const dado = JSON.parse(await readFile(join(info.pasta, ARQUIVO_LISTA), 'utf8'))
-    return {
+    return limparLista({
       itens: Array.isArray(dado.itens) ? dado.itens : [],
       pendentes: Array.isArray(dado.pendentes) ? dado.pendentes : []
-    }
+    })
   } catch {
+    // sem a lista ou estragada: nada instalado pelo app
     return { itens: [], pendentes: [] }
   }
 }
 
+// Passo 37: do CurseForge ficam só os ids (e o nome do arquivo); nome, versão, ícone e hash vêm
+// do .jar e da API na hora. Vale na leitura (arquivo antigo) e em toda gravação.
+export function limparLista(lista: Lista): Lista {
+  return {
+    itens: lista.itens.map(semDadosDaApi),
+    pendentes: lista.pendentes.map((p) =>
+      p.registro ? { ...p, registro: semDadosDaApi(p.registro) } : p
+    )
+  }
+}
+
 function gravarLista(info: InfoServidor, lista: Lista): Promise<void> {
-  return gravarComSeguranca(join(info.pasta, ARQUIVO_LISTA), JSON.stringify(lista, null, 2))
+  return gravarComSeguranca(
+    join(info.pasta, ARQUIVO_LISTA),
+    JSON.stringify(limparLista(lista), null, 2)
+  )
 }
 
 // ---------- Fila: uma mudança de cada vez ----------
@@ -304,6 +324,7 @@ async function identificar(
     }
     return { itens, semInternet: false }
   } catch {
+    // sem internet: a lista mostra os mods sem os dados do Modrinth e avisa
     return { itens, semInternet: true }
   }
 }
@@ -321,34 +342,38 @@ export async function listarInstalados(info: InfoServidor): Promise<ListaMods> {
   const porHash = new Map(lista.itens.map((r) => [r.sha1, r]))
   const porArquivo = new Map(lista.itens.filter((r) => r.fonte).map((r) => [r.arquivo, r]))
 
-  const resultado: ModInstalado[] = itens.map((i) => {
-    // Sem internet, o que o app instalou ainda tem nome. Veio do CurseForge ou do Hangar: vale o
-    // registro (o mesmo arquivo pode estar também no Modrinth).
-    const r = porHash.get(i.sha1) ?? porArquivo.get(i.nome)
-    const m = r?.fonte ? undefined : i
-    return {
-      arquivo: i.nome,
-      ativo: i.ativo,
-      projetoId: m?.versao?.project_id ?? r?.projetoId ?? null,
-      titulo: m?.projeto?.title ?? r?.titulo ?? i.nome,
-      versao: m?.versao?.version_number ?? r?.versao ?? null,
-      icone: m?.projeto?.icon_url ?? r?.icone ?? null,
-      fonte: r?.fonte ?? (m?.versao || r ? 'modrinth' : 'manual'),
-      pendente: null,
-      tamanho: i.tamanho ?? null,
-      data: i.data ?? null,
-      dependencias: (m?.versao?.dependencies ?? []).flatMap((d) =>
-        d.dependency_type === 'required' && d.project_id ? [d.project_id] : []
-      ),
-      versaoId: m?.versao?.id ?? r?.versaoId ?? null,
-      jogos: m?.versao?.game_versions ?? [],
-      incompativeis: (m?.versao?.dependencies ?? []).flatMap((d) =>
-        d.dependency_type === 'incompatible' && d.project_id ? [d.project_id] : []
-      ),
-      soDoJogador: m?.projeto ? soDoJogador(m.projeto.environment, m.projeto.server_side) : false,
-      categorias: m?.projeto?.categories ?? []
-    }
-  })
+  const resultado: ModInstalado[] = await Promise.all(
+    itens.map(async (i) => {
+      // Sem internet, o que o app instalou ainda tem nome. Veio do CurseForge ou do Hangar: vale o
+      // registro (o mesmo arquivo pode estar também no Modrinth).
+      const r = porHash.get(i.sha1) ?? porArquivo.get(i.nome)
+      const m = r?.fonte ? undefined : i
+      // Passo 37: do CurseForge só os ids estão salvos; o nome e a versão saem do próprio .jar.
+      const doJar = r?.fonte === 'curseforge' ? await dadosDoJar(i.caminho, i.nome) : null
+      return {
+        arquivo: i.nome,
+        ativo: i.ativo,
+        projetoId: m?.versao?.project_id ?? r?.projetoId ?? null,
+        titulo: m?.projeto?.title ?? doJar?.titulo ?? r?.titulo ?? i.nome,
+        versao: m?.versao?.version_number ?? doJar?.versao ?? r?.versao ?? null,
+        icone: m?.projeto?.icon_url ?? r?.icone ?? null,
+        fonte: r?.fonte ?? (m?.versao || r ? 'modrinth' : 'manual'),
+        pendente: null,
+        tamanho: i.tamanho ?? null,
+        data: i.data ?? null,
+        dependencias: (m?.versao?.dependencies ?? []).flatMap((d) =>
+          d.dependency_type === 'required' && d.project_id ? [d.project_id] : []
+        ),
+        versaoId: m?.versao?.id ?? r?.versaoId ?? null,
+        jogos: m?.versao?.game_versions ?? [],
+        incompativeis: (m?.versao?.dependencies ?? []).flatMap((d) =>
+          d.dependency_type === 'incompatible' && d.project_id ? [d.project_id] : []
+        ),
+        soDoJogador: m?.projeto ? soDoJogador(m.projeto.environment, m.projeto.server_side) : false,
+        categorias: m?.projeto?.categories ?? []
+      }
+    })
+  )
   for (const p of lista.pendentes.filter((p) => p.pasta === ctx.extras)) {
     const item = resultado.find((m) => m.arquivo === p.arquivo)
     if (item) item.pendente = p.acao
@@ -376,6 +401,31 @@ export async function listarInstalados(info: InfoServidor): Promise<ListaMods> {
   }
   resultado.sort((a, b) => a.titulo.localeCompare(b.titulo, idiomaAtual()))
   return { itens: resultado, pendentes: lista.pendentes.length, semInternet }
+}
+
+// Nome e versão que o próprio .jar informa (fabric.mod.json, mods.toml, plugin.yml). Sem eles, o
+// nome do arquivo sem a extensão.
+async function dadosDoJar(
+  caminho: string,
+  nome: string
+): Promise<{ titulo: string; versao: string | null }> {
+  const meta = await metaDoJar(caminho)
+  return { titulo: meta?.nome ?? nome.replace(/\.jar$/i, ''), versao: meta?.versao ?? null }
+}
+
+// Os .jar que o assistente de downloads manuais instalou, com os ids do CurseForge de cada um
+// (para o convite e o .hubserver). Nunca saem deste PC como arquivo.
+export async function arquivosManuais(
+  info: InfoServidor
+): Promise<Map<string, { projetoId: string; versaoId: string }>> {
+  const lista = await lerLista(info)
+  return new Map(
+    lista.itens.flatMap((r) =>
+      r.manual && r.fonte === 'curseforge'
+        ? [[r.arquivo, { projetoId: r.projetoId, versaoId: r.versaoId }] as const]
+        : []
+    )
+  )
 }
 
 // ---------- Planejar e instalar ----------
@@ -728,13 +778,14 @@ async function procurarAtualizacoes(
       r.versaoId
     ).catch(() => null)
     if (!nova) continue
+    const doJar = r.fonte === 'curseforge' ? await dadosDoJar(a.caminho, a.nome) : null
     outras.push({
       arquivo: a.nome,
       ativo: a.ativo,
       projetoId: r.projetoId,
-      titulo: r.titulo,
+      titulo: doJar?.titulo ?? r.titulo,
       icone: r.icone,
-      versaoAtual: r.versao,
+      versaoAtual: doJar?.versao ?? r.versao,
       versaoNova: 'item' in nova ? nova.item.versao : nova.versao,
       fonte: r.fonte,
       manual: 'manual' in nova ? nova.manual.url : null,

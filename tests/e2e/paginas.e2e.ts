@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Page } from '@playwright/test'
 import { criarPeloAssistente, expect, pagina, pastaServidor, test } from './apoio'
-import { MC, type Simulado } from './simulado'
+import { HOST_PROXY, MC, ligarCurseForge, type Simulado } from './simulado'
 
 // Fase V9: páginas nas listas de mods, sempre com respostas gravadas (nunca as APIs de verdade).
 // As páginas saem das respostas gravadas em gravadas/, repetindo o item de exemplo com o número
@@ -175,11 +175,12 @@ test('CurseForge: com mais de 10.000 resultados, avisa e não pede além do limi
   simulado
 }) => {
   mkdirSync(PRINTS, { recursive: true })
+  ligarCurseForge(simulado!)
   const g = gravada('curseforge-busca.json') as {
     data: Record<string, unknown>[]
     pagination: { totalCount: number }
   }
-  simulado!.responder('api.curseforge.com/v1/mods/search', (q) => {
+  simulado!.responder(`${HOST_PROXY}/v1/mods/search`, (q) => {
     const index = Number(q.get('index'))
     const size = Number(q.get('pageSize'))
     const data = Array.from({ length: size }, (_, i) => ({
@@ -191,11 +192,9 @@ test('CurseForge: com mais de 10.000 resultados, avisa e não pede além do limi
       json: { data, pagination: { index, pageSize: size, totalCount: g.pagination.totalCount } }
     }
   })
-  simulado!.responder('api.curseforge.com/v1/categories', () => ({ json: { data: [] } }))
+  simulado!.responder(`${HOST_PROXY}/v1/categories`, () => ({ json: { data: [] } }))
   // Chave de mentira no lugar da chave do build (Fase L1).
-  const a = await abrir('app', (p) =>
-    writeFileSync(join(p, 'chave-curseforge-teste.txt'), 'chave-de-teste')
-  )
+  const a = await abrir('app')
   const j = a.janela
   await criarPeloAssistente(j, 'Servidor CF', MC)
   await abrirExplorar(j)
@@ -207,7 +206,7 @@ test('CurseForge: com mais de 10.000 resultados, avisa e não pede além do limi
   await j.getByRole('button', { name: 'Página 417', exact: true }).click()
   await expect(j.getByText(/^Mostrando /)).toHaveText('Mostrando 9.985–10.000 de 10.000')
   const pedidos = simulado!.pedidos
-    .filter((p) => p.startsWith('api.curseforge.com/v1/mods/search'))
+    .filter((p) => p.startsWith(`${HOST_PROXY}/v1/mods/search`))
     .map((p) => new URLSearchParams(p.split('?')[1]))
   for (const q of pedidos)
     expect(Number(q.get('index')) + Number(q.get('pageSize'))).toBeLessThanOrEqual(10_000)

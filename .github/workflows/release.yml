@@ -2,7 +2,8 @@
 # pelo dono, à mão (gh release create, com as notas, o SHA-256 e o VirusTotal); este workflow NUNCA
 # cria outra: só anexa à release que já existe os arquivos que ainda faltam nela (o instalador, o
 # .blockmap, o latest.yml e o SHA256SUMS.txt). O que o dono já subiu nunca é trocado, para o SHA-256
-# da nota continuar certo. O único segredo é CURSEFORGE_API_KEY, usado só no build (nunca impresso).
+# da nota continuar certo. Este workflow não usa segredo nenhum: a chave do CurseForge fica no
+# proxy (pasta proxy/), nunca no app.
 name: Release
 
 on:
@@ -43,12 +44,8 @@ jobs:
       - run: npm test
 
       # Gera release/HubSquare-Setup-<versão>.exe, .exe.blockmap, latest.yml e SHA256SUMS.txt.
-      # A chave do CurseForge entra só aqui, pelo ambiente; sem o segredo, o app sai com o
-      # CurseForge "em breve".
       - name: Build do instalador
         run: npm run dist
-        env:
-          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
 
       # ---------------------------------------------------------------------------------------
       # Assinatura pelo SignPath Foundation: desligada até o projeto ser aceito. Como ligar está

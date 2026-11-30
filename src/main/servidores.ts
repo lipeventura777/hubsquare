@@ -85,6 +85,7 @@ export async function lerInfo(item: ItemIndice): Promise<InfoServidor | null> {
     const info = JSON.parse(await readFile(join(item.pasta, ARQUIVO_INFO), 'utf8'))
     return { ...info, id: item.id, pasta: item.pasta }
   } catch {
+    // sem hubsquare.json ou estragado: o servidor aparece como indisponível
     return null
   }
 }

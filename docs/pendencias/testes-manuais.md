@@ -1,0 +1,16 @@
+# Testes manuais
+
+O que os testes automáticos não alcançam: rede de verdade, conta, roteador, e-mail, launcher oficial e o clique no Windows. Um item por linha: o que fazer e o que deve acontecer. Marque a data quando passar.
+
+1. **Túnel playit.gg.** Conexão › playit.gg: entre com a conta, ligue o servidor e copie o endereço. De outra rede (4G do celular), adicione o endereço no Minecraft. Deve entrar, e "Testar tudo" mostra o acesso de fora como certo.
+2. **UPnP.** Conexão › Avançado: ligue a tentativa de UPnP com o servidor ligado. Num roteador com UPnP, a porta aparece aberta no painel dele e um amigo de fora entra. Sem UPnP, o app diz que não deu e nada muda no roteador.
+3. **Painel pelo celular.** Integrações › Celular: crie o PIN, ligue, leia o QR com o celular na mesma rede. Deve pedir o PIN, mostrar o servidor, ligar e desligar. Cinco PINs errados bloqueiam por 15 minutos.
+4. **E-mail do Relatar problema.** Engrenagem › Sobre › Relatar problema, "Enviar por e-mail" com um programa de e-mail instalado. O e-mail abre já preenchido para o endereço de suporte e o .zip aparece na pasta para anexar. Sem programa de e-mail, o app mostra o endereço com "Copiar".
+5. **Launcher oficial de verdade.** Com o Minecraft Launcher instalado e fechado: PlaySquare › Jogar, JOGAR. O launcher abre com a instalação já selecionada, e o JOGAR do launcher abre o jogo. Na tela do HubSquare aparece "JOGANDO" e, ao fechar o jogo, "Sessão encerrada". Nenhuma janela da Microsoft Store.
+6. **Fabric, Forge e NeoForge no cliente.** Crie uma instalação de cada loader (uma versão atual) e use JOGAR. O perfil `hubsquare-...` aparece no launcher, o jogo abre e o menu do jogo mostra o loader certo em "Mods". O perfil "forge" ou "NeoForge" que o instalador cria não fica na lista.
+7. **Ícone da bandeja.** Feche a janela com o X: o app continua na bandeja. Clique com o botão direito no ícone: Abrir, Ligar servidor, Relatar problema e Sair. Duplo clique abre a janela. Sair com o servidor ligado desliga com backup e fecha.
+8. **Atalho da área de trabalho.** Instalações, menu ⋯, "Criar atalho na área de trabalho". Dê duplo clique no atalho com o HubSquare fechado: o app abre no Jogar daquela instalação. O ícone do atalho é a logo do HubSquare.
+9. **Abrir o .mrpack exportado.** Instalações, menu ⋯, "Exportar para Modrinth App / Prism Launcher". Importe o arquivo no Modrinth App e no Prism Launcher. A instalação aparece com os mesmos mods, as configurações e o servidor na lista.
+10. **Servidor de amigo pela internet.** O dono cria o convite e passa o código (Radmin ou Tailscale). O amigo, em outro PC, entra com o convite. O amigo vê o servidor com jogadores online em PlaySquare › Servidores e entra no jogo. Com o dono desligado, aparece "Servidor desligado" e o recado.
+11. **Instalador sobre a 1.4.0.** Num PC com a 1.4.0 e servidores salvos, rode o instalador novo. O app antigo some de Aplicativos instalados, os servidores e as instalações continuam e o app abre na pasta nova sem perguntar nada de novo.
+12. **Atualização automática.** Com uma versão anterior instalada e um release novo publicado no GitHub, abra o app. Aparece "Versão X pronta" depois do download. "Reiniciar e atualizar" instala e o app abre na versão nova, com servidor desligado.

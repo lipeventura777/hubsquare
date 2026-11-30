@@ -43,7 +43,7 @@ Na mesma janela, deixe marcado **Releases** e desmarque **Packages** e **Deploym
 - **Settings › Code security › Private vulnerability reporting:** ligado (o [SECURITY.md](../SECURITY.md) aponta para ele).
 - **Issues › Labels:** crie as etiquetas `modpack`, `security`, `i18n` e `ignore-for-release`, usadas pelos modelos de issue e pelas notas automáticas ([.github/release.yml](../.github/release.yml)). `bug`, `enhancement`, `documentation`, `dependencies` e `question` já vêm no GitHub.
 - **Settings › Branches:** proteja o `main` exigindo o workflow `CI` antes de juntar um pull request.
-- **Settings › Secrets and variables › Actions:** o segredo `CURSEFORGE_API_KEY` só quando a chave oficial chegar; depois, para a assinatura, o segredo `SIGNPATH_API_TOKEN` e a variável `SIGNPATH_ORGANIZATION_ID` ([assinatura.md](assinatura.md)). Nunca escreva esses valores no repositório.
+- **Settings › Secrets and variables › Actions:** nada do CurseForge (a chave dele fica no proxy, veja `proxy/LEIA-ME.md`); para a assinatura, o segredo `SIGNPATH_API_TOKEN` e a variável `SIGNPATH_ORGANIZATION_ID` ([assinatura.md](assinatura.md)). Nunca escreva esses valores no repositório.
 - **Settings › Actions › General › Workflow permissions:** leitura e escrita (o workflow de release cria o rascunho com o `GITHUB_TOKEN`).
 - **Sponsor:** quando escolher a plataforma de doação, descomente a linha dela no [.github/FUNDING.yml](../.github/FUNDING.yml) e ligue **Settings › General › Features › Sponsorships**.
 - **Licença:** o GitHub lê a `GPL-3.0` do [LICENSE](../LICENSE); não precisa configurar nada.

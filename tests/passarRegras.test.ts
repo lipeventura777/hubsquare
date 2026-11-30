@@ -89,7 +89,7 @@ test('pacote: aceita o certo e recusa link fora do Modrinth, caminho estranho ou
     () => validarPacote(pacote({ mods: [{ ...mod, path: 'config/../../x.jar' }] })),
     /caminho/
   )
-  assert.throws(() => validarPacote(pacote({ formato: 2 })), /formato/)
+  assert.throws(() => validarPacote(pacote({ formato: 3 })), /formato/)
 })
 
 test('mesmo servidor: pelo id fixo; atualizar só com o mesmo tipo e versão', () => {

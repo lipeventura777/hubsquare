@@ -1,0 +1,99 @@
+import { createHash } from 'node:crypto'
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { criarPeloAssistente, expect, pagina, pastaServidor, test } from './apoio'
+import { arquivosFalsos, MC, type Simulado } from './simulado'
+
+// Passo 39: Mods › Atualizações. O plugin instalado é reconhecido pelo hash no Modrinth simulado,
+// que também diz que existe uma versão nova: ela aparece na lista e "Atualizar" troca o arquivo.
+
+const sha = (alg: string, b: Buffer): string => createHash(alg).update(b).digest('hex')
+const PROJETO = 'PPPPPPPP'
+
+function versao(id: string, numero: string, data: string, jar: Buffer, arquivo: string): object {
+  return {
+    id,
+    project_id: PROJETO,
+    version_number: numero,
+    name: numero,
+    version_type: 'release',
+    status: 'listed',
+    date_published: data,
+    game_versions: [MC],
+    loaders: ['paper', 'spigot', 'bukkit'],
+    files: [
+      {
+        hashes: { sha1: sha('sha1', jar), sha512: sha('sha512', jar) },
+        url: `https://cdn.modrinth.com/data/${PROJETO}/versions/${id}/${arquivo}`,
+        filename: arquivo,
+        primary: true,
+        size: jar.length
+      }
+    ],
+    dependencies: []
+  }
+}
+
+function simularModrinth(s: Simulado, velho: Buffer, novo: Buffer): void {
+  const atual = versao(
+    'AAAAAAAA',
+    '1.0.0',
+    '2026-01-01T00:00:00Z',
+    velho,
+    'PluginDeTeste-1.0.0.jar'
+  )
+  const nova = versao('BBBBBBBB', '2.0.0', '2026-11-01T00:00:00Z', novo, 'PluginDeTeste-2.0.0.jar')
+  // Por hash (sem ler o corpo): o arquivo de agora é a 1.0.0 e a mais nova compatível é a 2.0.0.
+  s.responder('api.modrinth.com/v2/version_files', (_q, caminho) => ({
+    json: caminho.endsWith('/update')
+      ? { [sha('sha1', velho)]: nova }
+      : { [sha('sha1', velho)]: atual }
+  }))
+  s.responder('api.modrinth.com/v2/projects', () => ({
+    json: [
+      {
+        id: PROJETO,
+        title: 'Plugin de Teste',
+        icon_url: null,
+        environment: ['server'],
+        categories: ['utility']
+      }
+    ]
+  }))
+  s.responder('cdn.modrinth.com/data/PPPPPPPP/versions/BBBBBBBB/', () => ({ bytes: novo }))
+}
+
+test('atualizações: o plugin com versão nova aparece na lista e atualiza', async ({
+  abrir,
+  simulado
+}) => {
+  const velho = readFileSync(arquivosFalsos().caminhoPlugin)
+  const novo = Buffer.concat([velho, Buffer.from('versao-2')]) // outro conteúdo, outro hash
+  simularModrinth(simulado!, velho, novo)
+  const a = await abrir()
+  const j = a.janela
+  await criarPeloAssistente(j, 'Servidor Atualizar', MC)
+  const servidor = pastaServidor(a.pasta, 'Servidor Atualizar')
+  mkdirSync(join(servidor, 'plugins'), { recursive: true })
+  copyFileSync(arquivosFalsos().caminhoPlugin, join(servidor, 'plugins', 'PluginDeTeste-1.0.0.jar'))
+
+  await pagina(j, 'Mods')
+  await j.getByRole('tab', { name: 'Atualizações', exact: true }).click()
+  // A lista mostra o plugin com a versão de agora e a nova.
+  await expect(j.getByText('Plugin de Teste').first()).toBeVisible()
+  await expect(j.getByText(/2\.0\.0/).first()).toBeVisible()
+
+  await j.getByRole('button', { name: 'Atualizar', exact: true }).first().click()
+  // O arquivo novo entra (baixado do CDN simulado) e o antigo sai da pasta.
+  await expect
+    .poll(() => existsSync(join(servidor, 'plugins', 'PluginDeTeste-2.0.0.jar')), {
+      timeout: 30_000
+    })
+    .toBe(true)
+  expect(readFileSync(join(servidor, 'plugins', 'PluginDeTeste-2.0.0.jar')).equals(novo)).toBe(true)
+  await expect
+    .poll(() => existsSync(join(servidor, 'plugins', 'PluginDeTeste-1.0.0.jar')))
+    .toBe(false)
+  // Com tudo em dia, a lista some e a tela diz isso.
+  await expect(j.getByText('Tudo em dia')).toBeVisible()
+})

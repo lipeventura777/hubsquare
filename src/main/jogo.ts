@@ -34,6 +34,7 @@ export function pingar(endereco: string, ms = 4000): Promise<StatusLido | null> 
         const r = lerRespostaDeStatus(dados)
         if (r) fim(r)
       } catch {
+        // resposta que não é de um servidor de Minecraft: conta como sem resposta
         fim(null)
       }
     })
@@ -74,6 +75,7 @@ async function javasAbertos(): Promise<string[]> {
     )
     return stdout.split(/\r?\n/).filter(Boolean)
   } catch {
+    // o PowerShell não respondeu: não dá para saber se o jogo está aberto, tenta no próximo passo
     return []
   }
 }

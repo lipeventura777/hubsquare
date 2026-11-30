@@ -13,6 +13,8 @@ files:
   - '!src/*'
   - '!tests/*'
   - '!scripts/*'
+  # O proxy do CurseForge (passo 38) é outro projeto, publicado à parte: não vai no instalador.
+  - '!proxy/**'
   - '!release/*'
   # Pasta de testes (servidores e modpacks de vários GB) e cache do TypeScript.
   - '!.teste/**'

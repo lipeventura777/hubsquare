@@ -125,6 +125,7 @@ async function carregar(versao: string): Promise<Recursos> {
     try {
       return JSON.parse(readFileSync(join(assets, `${caminho}.json`), 'utf8'))
     } catch {
+      // esse arquivo não existe nessa versão do jogo: segue sem os dados dele
       return null
     }
   }

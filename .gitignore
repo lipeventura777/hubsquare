@@ -44,6 +44,8 @@ release/
 
 # Segredos
 .env
+proxy/.dev.vars*
+proxy/.wrangler/
 .env.*
 curseforge.json
 celular.json

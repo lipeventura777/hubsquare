@@ -264,7 +264,7 @@ export function TelaInstalacoes(): React.JSX.Element {
                         aoClicar: () =>
                           void executar(i.id, () => window.api.escolherImagemInstalacao(i.id))
                       },
-                      ...(i.instalada && !abrirLigado
+                      ...(i.instalada || i.ultimoUso
                         ? [
                             {
                               rotulo: t('telaInstalacoes.exportarParaModrinthAppPrism'),
@@ -475,12 +475,18 @@ function DialogoNova({
   const [loader, setLoader] = useState<LoaderCliente>('vanilla')
   const [versao, setVersao] = useState('')
   const [ram, setRam] = useState<number | null>(null)
+  // Ajustes do jogo › Memória padrão: vale para a instalação nova, até a pessoa mexer na barra.
+  const [padrao, setPadrao] = useState<number | null>(null)
   const [termo, setTermo] = useState('')
   const [packs, setPacks] = useState<ModpackBusca[] | null>(null)
   const [pack, setPack] = useState<string | null>(null)
   const mudarVersao = useCallback((l: LoaderCliente, v: string) => {
     setLoader(l)
     setVersao(v)
+  }, [])
+
+  useEffect(() => {
+    window.api.lerAjustesJogo().then((r) => r.ok && setPadrao(r.valor.memoriaPadrao))
   }, [])
 
   useEffect(() => {
@@ -491,7 +497,7 @@ function DialogoNova({
     return () => clearTimeout(t)
   }, [termo, modo])
 
-  const ramAtual = ram ?? Math.min(4, limites?.max ?? 4)
+  const ramAtual = ram ?? Math.min(padrao ?? 4, limites?.max ?? 4)
   const podeCriar = modo === 'zero' ? !!nome.trim() && !!versao : !!pack
 
   return (

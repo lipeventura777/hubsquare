@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
+import { ENDERECO_PROXY_CURSEFORGE } from '../../src/shared/proxyCurseForge'
 
 // Servidor HTTP local que faz o papel da internet nos testes rápidos (HUBSQUARE_DOWNLOADS).
 // O app pede <servidor>/<site>/<caminho> (rede.ts › urlDeVerdade). Arquivos pequenos e falsos:
@@ -12,6 +13,9 @@ import { join } from 'node:path'
 //
 // Modo "proxy" (testes lentos): busca no site de verdade e guarda os downloads grandes em
 // .teste/cache, para a próxima rodada não baixar de novo.
+
+// O proxy do CurseForge (passo 38) é simulado com o mesmo endereço que o app usa: o host dele.
+export const HOST_PROXY = new URL(ENDERECO_PROXY_CURSEFORGE).host
 
 export const MC = '1.21.1'
 export const FABRIC_LOADER = '0.16.14'
@@ -62,7 +66,8 @@ export function arquivosFalsos(): Arquivos {
   const paperJar = zip('paper', { 'META-INF/MANIFEST.MF': 'Build-Number: 100\n' })
   const vanillaJar = zip('vanilla', { 'META-INF/MANIFEST.MF': 'Main-Class: falso\n' })
   const fabricJar = zip('fabric', { 'META-INF/MANIFEST.MF': 'Main-Class: falso\n' })
-  // Só o java.exe falso: o modo rápido nunca liga o servidor.
+  // Só o java.exe falso: o modo rápido não tem Java de verdade. Quem precisa ligar o servidor usa o
+  // servidor falso de apoio.ts (ligarServidorFalso), que troca o spawn do java.exe.
   const javaZip = zip('java', { 'jdk-21.0.5+11-jre/bin/java.exe': 'java falso' })
   const modJar = zip('mod', {
     'fabric.mod.json': JSON.stringify({
@@ -177,10 +182,17 @@ function rotas(): Record<string, Resposta> {
     'api.modrinth.com/v2/project/swbUV1cr/version': { json: [] },
     'api.modrinth.com/v2/project/fRQREgAc/version': { json: [] },
     // IP público (Conexão): um endereço de documentação, nunca o de verdade.
+    // Sem chave no proxy, o CurseForge fica "em breve" (os testes que usam o CurseForge ligam).
+    [`${HOST_PROXY}/status`]: { json: { ativo: false } },
     'api.ipify.org/': { bytes: Buffer.from('203.0.113.7') },
     // O repositório do app sem release: o aviso de versão nova não aparece.
     'api.github.com/repos/lipeventura777/hubsquare/releases/latest': { status: 404, json: {} }
   }
+}
+
+// O proxy diz que tem a chave: o CurseForge aparece no Explorar.
+export function ligarCurseForge(s: Simulado): void {
+  s.responder(`${HOST_PROXY}/status`, () => ({ json: { ativo: true } }))
 }
 
 export interface Simulado {

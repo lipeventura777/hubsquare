@@ -36,10 +36,10 @@ test('pix: a chave aleatória está dentro do código e os dados batem', () => {
   assert.equal(PIX_COPIA_E_COLA, PIX_COPIA_E_COLA.trim()) // sem espaço sobrando
 })
 
-test('sponsors: desligado com o marcador; só aceita a página do GitHub Sponsors (https)', () => {
+test('sponsors: desligado, com o endereço já escrito; só aceita a página do GitHub Sponsors (https)', () => {
   assert.equal(GITHUB_SPONSORS_ATIVO, false)
-  assert.equal(GITHUB_SPONSORS_URL, '[LINK_PAGINA_APOIO]')
-  assert.equal(urlDeSponsors(GITHUB_SPONSORS_URL), null)
+  assert.equal(GITHUB_SPONSORS_URL, 'https://github.com/sponsors/lipeventura777')
+  assert.equal(urlDeSponsors(GITHUB_SPONSORS_URL), GITHUB_SPONSORS_URL)
   assert.equal(
     urlDeSponsors('https://github.com/sponsors/lipeventura777'),
     'https://github.com/sponsors/lipeventura777'

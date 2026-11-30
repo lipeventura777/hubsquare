@@ -1,0 +1,27 @@
+# Proxy do CurseForge do HubSquare. Veja o LEIA-ME.md.
+# O segredo CURSEFORGE_API_KEY NÃO fica aqui: ele é guardado no Cloudflare com
+# `npx wrangler secret put CURSEFORGE_API_KEY`.
+name = "hubsquare-curseforge"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Limite de pedidos por IP. O "period" só pode ser 10 ou 60 (segundos).
+# Um pedido do app é uma busca, uma página de detalhes ou um lote de até 200 ids; 60 por minuto
+# sobra para quem usa o Explorar. Para mudar, troque os dois números e rode `npx wrangler deploy`.
+[[ratelimits]]
+name = "LIMITADOR"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 60
+  period = 60
+
+# Downloads de arquivos (/download): um modpack grande baixa centenas de arquivos em poucos
+# minutos, então o limite é bem maior que o da API.
+[[ratelimits]]
+name = "LIMITADOR_DOWNLOADS"
+namespace_id = "1002"
+
+  [ratelimits.simple]
+  limit = 600
+  period = 60

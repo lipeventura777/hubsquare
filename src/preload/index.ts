@@ -104,7 +104,9 @@ import type {
   Screenshot,
   EstadoServidor,
   FundoDoServidor,
+  AvisoOnline,
   InfoServidor,
+  ModDesativado,
   LinhaConsole,
   PedidoCriacao,
   Progresso,
@@ -156,7 +158,7 @@ function apiDoAlvo(id: string | null) {
     instalarDatapack: (id: string, fonte: Fonte): Promise<Resultado<void>> =>
       c('explorar:datapack', id, fonte),
 
-    // Chave do CurseForge (Fase 24): a tela só sabe se existe; o valor nunca volta.,
+    // CurseForge (passo 38): o proxy está com a chave? Sim ou não; sem resposta, não.,
     removerDatapack: (id: string): Promise<Resultado<boolean>> => c('explorar:removerDatapack', id),
     usarResourcePack: (id: string, obrigatorio: boolean): Promise<Resultado<void>> =>
       c('explorar:resourcePack', id, obrigatorio),
@@ -268,6 +270,11 @@ const api = {
   abrirSponsors: (): Promise<Resultado<void>> => ipcRenderer.invoke('apoio:sponsors'),
   // O item Relatar problema da bandeja.
   aoRelatar: (f: () => void) => ouvir('app:relatar', f),
+  // Passo 35: link para um domínio desconhecido espera a confirmação. A tela só responde
+  // abrir ou cancelar; o endereço fica no processo principal.
+  aoLinkExterno: (f: (dominio: string) => void) => ouvir('app:linkExterno', f),
+  abrirLinkExterno: (): Promise<Resultado<void>> => ipcRenderer.invoke('app:linkAbrir'),
+  cancelarLinkExterno: (): Promise<Resultado<void>> => ipcRenderer.invoke('app:linkCancelar'),
   // Passar o servidor (Fase M7).
   previaPassar: (id: string): Promise<Resultado<PreviaPassar>> =>
     ipcRenderer.invoke('passar:previa', id),
@@ -512,6 +519,15 @@ const api = {
   listarBackups: (): Promise<Resultado<Backup[]>> => ipcRenderer.invoke('backups:listar'),
   // Motivo do selo ⚠ em Cópias de segurança, ou null.,
   alertaBackups: (): Promise<Resultado<string | null>> => ipcRenderer.invoke('backups:alerta'),
+  // Passo 41: mods postos de lado e o aviso de online-mode=false.
+  modsDesativados: (): Promise<Resultado<ModDesativado[]>> =>
+    ipcRenderer.invoke('quarentena:listar'),
+  devolverMod: (arquivo: string): Promise<Resultado<void>> =>
+    ipcRenderer.invoke('quarentena:devolver', arquivo),
+  avisoOnline: (): Promise<Resultado<AvisoOnline>> => ipcRenderer.invoke('online:estado'),
+  ligarVerificacaoDeConta: (): Promise<Resultado<AvisoOnline>> =>
+    ipcRenderer.invoke('online:ligar'),
+  esconderAvisoOnline: (): Promise<Resultado<void>> => ipcRenderer.invoke('online:esconder'),
   restaurarBackup: (arquivo: string): Promise<Resultado<void>> =>
     ipcRenderer.invoke('backups:restaurar', arquivo),
   aoMudarBackups: (f: () => void) => ouvir('backups:mudou', f),

@@ -583,7 +583,9 @@ function BotaoJogar({
           {!compacto && i.loader === 'forge' && ehForgeAntigo(i.versao) && (
             <span className="text-xs text-muted">{t('tipos.forge.estaVersaoUsaJava8')}</span>
           )}
-          {i.instalada && !ocupado && <AcoesDaInstalada key={i.id} i={i} compacto />}
+          {(i.instalada || i.ultimoUso) && !ocupado && (
+            <AcoesDaInstalada key={i.id} i={i} compacto />
+          )}
         </div>
       )}
     </>

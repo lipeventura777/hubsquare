@@ -1,4 +1,5 @@
-import type { ArquivoManual, TipoId } from '../shared/tipos'
+import type { ManualPorId, TipoId } from '../shared/tipos'
+import { manualPorId } from '../shared/dadosCurseForgeRegras'
 import { validarFundoServidor, type FundoServidor } from '../shared/fundoRegras'
 import { reconhecivel } from './downloadsRegras'
 import { caminhoDoPack, downloadPermitido, type ArquivoIndice } from './modpackRegras'
@@ -9,14 +10,15 @@ import { t, idiomaAtual } from '../shared/i18n'
 // como o app decide entre servidor novo, atualizar o meu e cópia. Testadas em
 // tests/passarRegras.test.ts.
 
-export const FORMATO_HUBSERVER = 1
+// O formato 1 (manuais com nome, tamanho, hash e página) ainda é lido; o 2 leva só os ids.
+export const FORMATO_HUBSERVER = 2
 export const INDICE_HUBSERVER = 'hubserver.json'
 // Fase V10: a imagem do fundo do servidor (quando é uma imagem) vai nesta pasta do zip.
 export const PASTA_FUNDO_HUBSERVER = 'hubserver-fundo'
 
 // O que vai dentro do hubserver.json (o resto do zip são os arquivos do servidor, na raiz).
 export interface PacoteServidor {
-  formato: 1
+  formato: 2
   idFixo: string // o mesmo servidor em qualquer PC
   nome: string
   tipo: TipoId
@@ -27,7 +29,7 @@ export interface PacoteServidor {
   javaOtimizado?: boolean
   javaDosMods?: number
   mods: ArquivoIndice[] // mods/plugins só como link oficial + hash; os .jar nunca vão
-  manuais: ArquivoManual[] // baixados à mão (CurseForge): só página oficial + hash
+  manuais: ManualPorId[] // baixados à mão (CurseForge): só os ids do arquivo
   semLink: string[] // .jar sem link oficial: o novo dono põe à mão
   geradoEm: string
   // Fase V10 (opcional; versões antigas ignoram): a escolha de fundo do servidor. Se for uma
@@ -40,6 +42,7 @@ export function fundoDoPacote(v: unknown): FundoServidor | undefined {
   try {
     return validarFundoServidor(v) ?? undefined
   } catch {
+    // fundo inválido no pacote: o servidor fica igual ao app
     return undefined
   }
 }
@@ -140,7 +143,12 @@ export function validarPacote(dado: unknown): PacoteServidor {
   const erro = (o: string): never => {
     throw new Error(t('p.passarRegras.hubserverComProblema', { o }))
   }
-  if (!p || typeof p !== 'object' || p.formato !== FORMATO_HUBSERVER) erro('formato')
+  if (
+    !p ||
+    typeof p !== 'object' ||
+    ((p.formato as number) !== 1 && (p.formato as number) !== FORMATO_HUBSERVER)
+  )
+    erro('formato')
   if (typeof p!.idFixo !== 'string' || !UUID.test(p!.idFixo)) erro('id')
   if (!TIPOS.includes(p!.tipo as TipoId)) erro('tipo')
   if (typeof p!.versao !== 'string' || !VERSAO.test(p!.versao)) erro(t('p.passarRegras.versao'))
@@ -167,7 +175,7 @@ export function validarPacote(dado: unknown): PacoteServidor {
   const num = (v: unknown, min: number, max: number): number | undefined =>
     Number.isInteger(v) && (v as number) >= min && (v as number) <= max ? (v as number) : undefined
   return {
-    formato: 1,
+    formato: 2,
     idFixo: p!.idFixo!.toLowerCase(),
     nome,
     tipo: p!.tipo!,
@@ -178,7 +186,9 @@ export function validarPacote(dado: unknown): PacoteServidor {
     javaOtimizado: p!.javaOtimizado !== false,
     javaDosMods: num(p!.javaDosMods, 8, 99),
     mods,
-    manuais: Array.isArray(p!.manuais) ? p!.manuais.slice(0, 500).filter(reconhecivel) : [],
+    manuais: Array.isArray(p!.manuais)
+      ? p!.manuais.slice(0, 500).flatMap((x) => manualPorId(x, reconhecivel) ?? [])
+      : [],
     semLink: Array.isArray(p!.semLink)
       ? p!.semLink
           .filter((x): x is string => typeof x === 'string')

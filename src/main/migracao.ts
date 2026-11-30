@@ -65,6 +65,7 @@ function lerJson(arquivo: string): unknown {
   try {
     return JSON.parse(readFileSync(arquivo, 'utf8'))
   } catch {
+    // sem arquivo ou estragado: fica sem dados para migrar
     return null
   }
 }
@@ -88,6 +89,7 @@ const ehPasta = (p: string): boolean => {
   try {
     return statSync(p).isDirectory()
   } catch {
+    // o caminho não existe: não é pasta
     return false
   }
 }

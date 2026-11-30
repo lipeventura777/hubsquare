@@ -73,7 +73,9 @@ O HubSquare é um app gratuito para Windows com duas áreas. O **ServSquare** cr
 
 ### Conferir o arquivo
 
-O instalador ainda não tem assinatura digital. A assinatura está a caminho, pelo programa gratuito da SignPath Foundation para projetos de código aberto (veja a [política de assinatura de código](CODE_SIGNING_POLICY.md)). Até lá, vale conferir o arquivo antes de instalar:
+O instalador ainda não tem assinatura digital. A assinatura está a caminho, pelo programa gratuito da SignPath Foundation para projetos de código aberto (veja a [política de assinatura de código](CODE_SIGNING_POLICY.md)).
+
+Por isso o Windows pode mostrar a tela azul "O Windows protegeu o seu computador" (SmartScreen) ao abrir o instalador. Ele faz isso com programas novos que ainda não têm assinatura nem muitos downloads. Se você baixou o arquivo desta página, clique em **Mais informações** e depois em **Executar assim mesmo**. Antes, vale conferir o arquivo:
 
 - **Pelo SHA-256:** no PowerShell, na pasta onde o arquivo foi baixado, rode o comando abaixo e compare o resultado com a linha do mesmo arquivo no `SHA256SUMS.txt` da release. Se for diferente, não instale e baixe de novo.
 
@@ -113,7 +115,7 @@ Para os mods ficarem iguais para todo mundo, use **Conexão › Convites › Con
 ## Privacidade
 
 - Sem conta própria, sem anúncios, sem análise de uso e sem telemetria.
-- O app só fala com os serviços oficiais de cada recurso (Mojang, PaperMC, Modrinth, Adoptium, GitHub e outros), listados em [PRIVACY.pt-BR.md](PRIVACY.pt-BR.md).
+- O app só fala com os serviços oficiais de cada recurso (Mojang, PaperMC, Modrinth, Adoptium, GitHub e outros). A lista completa está na [política de privacidade](PRIVACY.pt-BR.md).
 - O painel do celular vem desligado, é protegido por PIN e só responde na rede local, no Radmin VPN e no Tailscale. Ele nunca fica aberto na internet.
 - O relatório de erro fica na sua Área de Trabalho; o app nunca envia nada sozinho.
 
@@ -158,14 +160,14 @@ Não. Instale a versão nova por cima. Na primeira abertura, o app passa `%APPDA
 <details>
 <summary>E o CurseForge?</summary>
 
-Aparece como "em breve". Os mods, plugins e modpacks vêm hoje do Modrinth e do Hangar.
+Aparece como "em breve". Os mods, plugins e modpacks vêm hoje do Modrinth e do Hangar. O CurseForge liga sozinho quando a chave oficial do app chegar, sem precisar de uma versão nova. A chave fica num servidor do HubSquare e nunca dentro do app.
 </details>
 
 
 ## Roadmap
 
 - Assinatura digital do instalador (SignPath Foundation).
-- CurseForge no Explorar, com a chave oficial do app.
+- CurseForge no Explorar, assim que a chave oficial chegar.
 - Versão na Microsoft Store, depois de testar o pacote MSIX.
 - Editor completo do `server.properties`.
 

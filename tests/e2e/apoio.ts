@@ -6,7 +6,8 @@ import {
   type Page
 } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
+import { deflateSync } from 'node:zlib'
+import { execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync, copyFileSync, existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { iniciarSimulado, type Simulado } from './simulado'
@@ -29,6 +30,14 @@ export interface AppDeTeste {
   redeExterna: () => Promise<string[]>
   // Troca o diálogo "Abrir arquivo" do Windows por uma resposta pronta.
   escolherArquivo: (caminho: string) => Promise<void>
+  // Troca o diálogo "Salvar como" por um caminho pronto (passo 40).
+  salvarEm: (caminho: string) => Promise<void>
+  // O que o app mandou para a Lixeira (o Windows não é tocado: a pasta vai para lixeira-simulada).
+  lixeira: () => Promise<string[]>
+  // Instalador do Forge/NeoForge de mentira: escreve a versão `id` (json) e o perfil `perfil` que o
+  // instalador de verdade cria no launcher. `instaladorChamado` devolve os argumentos recebidos.
+  instaladorFalso: (cfg: { id: string; versao: unknown; perfil: string }) => Promise<void>
+  instaladorChamado: () => Promise<string[][]>
 }
 
 // Um MinecraftLauncher.exe falso (arquivo vazio) e o launcher_profiles.json com perfis antigos.
@@ -102,6 +111,22 @@ async function abrirApp(
     shell.openExternal = async (url: string) => void aberturas.push(`openExternal ${url}`)
     shell.openPath = async (p: string) => (aberturas.push(`openPath ${p}`), '')
     shell.showItemInFolder = (p: string) => void aberturas.push(`showItemInFolder ${p}`)
+    // Passo 40: a Lixeira do Windows nunca é usada no teste. O app chama trashItem com o caminho de
+    // sempre; aqui o caminho fica anotado e a pasta ou o arquivo vai para "lixeira-simulada".
+    const lixeira: string[] = []
+    g.__lixeira = lixeira
+    shell.trashItem = async (p: string) => {
+      const fs = req('fs')
+      const caminho = req('path')
+      lixeira.push(p)
+      const destino = caminho.join(
+        String(process.env.HUBSQUARE_DADOS),
+        'lixeira-simulada',
+        `${lixeira.length}-${caminho.basename(p)}`
+      )
+      fs.mkdirSync(caminho.dirname(destino), { recursive: true })
+      fs.renameSync(p, destino)
+    }
     const spawnOriginal = cp.spawn
     cp.spawn = function (cmd: string, args: string[] = [], ...resto: unknown[]) {
       const texto = [cmd, ...args].join(' ')
@@ -111,6 +136,125 @@ async function abrirApp(
         Object.assign(falso, { unref: () => {} })
         setImmediate(() => falso.emit('spawn'))
         return falso
+      }
+      // Instalador de Forge/NeoForge falso (passo 40): só quando o teste pede (instaladorFalso).
+      // O java.exe recebe "--installClient <.minecraft>": a versão pronta e o perfil que o
+      // instalador de verdade cria no launcher são escritos aqui, e a saída é 0.
+      if (g.__instaladorFalso && /java\.exe$/i.test(cmd) && args.includes('--installClient')) {
+        const { PassThrough } = req('stream')
+        const fs = req('fs')
+        const caminho = req('path')
+        const filho = new EventEmitter()
+        Object.assign(filho, { stdout: new PassThrough(), stderr: new PassThrough() })
+        const cfg = g.__instaladorFalso as { id: string; versao: unknown; perfil: string }
+        ;(g.__instaladorArgs as string[][]).push(args)
+        const mc = args[args.indexOf('--installClient') + 1]
+        fs.mkdirSync(caminho.join(mc, 'versions', cfg.id), { recursive: true })
+        fs.writeFileSync(
+          caminho.join(mc, 'versions', cfg.id, `${cfg.id}.json`),
+          JSON.stringify(cfg.versao)
+        )
+        const arqPerfis = caminho.join(mc, 'launcher_profiles.json')
+        const perfis = JSON.parse(fs.readFileSync(arqPerfis, 'utf8'))
+        perfis.profiles[cfg.perfil] = { name: cfg.perfil, lastVersionId: cfg.id, type: 'custom' }
+        fs.writeFileSync(arqPerfis, JSON.stringify(perfis))
+        setTimeout(() => filho.emit('close', 0), 50)
+        return filho
+      }
+      // Servidor de Minecraft falso (passo 39): só quando o teste pede (ligarServidorFalso) e só o
+      // java.exe do servidor (o "-Dstdout.encoding" é o que o app põe). Instaladores e o gerador
+      // de relatórios do Java passam direto.
+      if (
+        g.__servidorFalsoAtivo &&
+        /java\.exe$/i.test(cmd) &&
+        args.includes('-Dstdout.encoding=UTF-8')
+      ) {
+        const { PassThrough } = req('stream')
+        const filho = new EventEmitter()
+        const stdout = new PassThrough()
+        const stderr = new PassThrough()
+        const stdin = new PassThrough()
+        // Um pid que existe: o medidor de CPU e RAM do app lê o processo e para quando o servidor fecha.
+        Object.assign(filho, { stdout, stderr, stdin, pid: process.pid, kill: () => sair(1) })
+        const online = new Set<string>()
+        const comandos: string[] = []
+        const hora = (): string => new Date().toTimeString().slice(0, 8)
+        const linha = (texto: string): void => void stdout.write(`[${hora()} INFO]: ${texto}\n`)
+        let fechado = false
+        function sair(codigo: number): void {
+          if (fechado) return
+          fechado = true
+          setTimeout(() => filho.emit('close', codigo), 50)
+        }
+        const config = g.__servidorFalsoConfig as {
+          respostas: [string, string][]
+          travamentos?: { arquivo: string; linhas: string[] }[]
+        }
+        let pendente = ''
+        stdin.on('data', (d: Buffer) => {
+          pendente += d.toString()
+          const partes = pendente.split('\n')
+          pendente = partes.pop() ?? ''
+          for (const bruto of partes) {
+            const cmd = bruto.trim().replace(/^\//, '')
+            if (!cmd) continue
+            comandos.push(cmd)
+            if (cmd === 'stop') {
+              linha('Stopping server')
+              sair(0)
+            } else if (/^(minecraft:)?list$/.test(cmd)) {
+              linha(
+                `There are ${online.size} of a max of 20 players online: ${[...online].join(', ')}`
+              )
+            } else {
+              const achou = config.respostas.find(([re]) => new RegExp(re).test(cmd))
+              if (achou) {
+                const m = new RegExp(achou[0]).exec(cmd)!
+                for (const l of achou[1].split('\n'))
+                  linha(l.replace(/\$(\d)/g, (_, n) => m[Number(n)] ?? ''))
+              } else linha('Unknown or incomplete command, see below for error')
+            }
+          }
+        })
+        g.__servidorFalso = {
+          entrar: (nome: string) => (online.add(nome), linha(`${nome} joined the game`)),
+          sair: (nome: string) => (online.delete(nome), linha(`${nome} left the game`)),
+          linha,
+          cair: (codigo: number) => sair(codigo),
+          comandos: () => [...comandos],
+          jogadores: () => [...online]
+        }
+        // Como o servidor de verdade, cria o mundo (a pasta do level-name com o level.dat).
+        const fs = req('fs')
+        const { mkdirSync, readFileSync, writeFileSync } = fs
+        const { join } = req('path')
+        const cwd = String((resto[0] as { cwd?: string } | undefined)?.cwd ?? '')
+        let nivel = 'world'
+        try {
+          nivel =
+            /^level-name=(.*)$/m
+              .exec(readFileSync(join(cwd, 'server.properties'), 'utf8'))?.[1]
+              .trim() || 'world'
+        } catch {
+          // sem server.properties: o nome padrão
+        }
+        mkdirSync(join(cwd, nivel), { recursive: true })
+        writeFileSync(join(cwd, nivel, 'level.dat'), 'level.dat falso')
+        // Passo 41: um mod "que trava": se o .jar estiver em mods, o servidor falso escreve o erro
+        // que ele causaria (as linhas vêm do teste) e fecha com código 1, como o de verdade.
+        const trava = (config.travamentos ?? []).find((x) =>
+          fs.existsSync(join(cwd, 'mods', x.arquivo))
+        )
+        setTimeout(() => {
+          linha('Starting minecraft server version falso')
+          if (trava) {
+            for (const l of trava.linhas)
+              stdout.write(`${l}
+`)
+            sair(1)
+          } else linha('Done (0.5s)! For help, type "help"')
+        }, 300)
+        return filho
       }
       return spawnOriginal.call(this, cmd, args, ...resto)
     }
@@ -160,7 +304,75 @@ async function abrirApp(
           canceled: false,
           filePaths: [c]
         })) as typeof dialog.showOpenDialog
-      }, caminho)
+      }, caminho),
+    salvarEm: (caminho) =>
+      app.evaluate(({ dialog }, c) => {
+        dialog.showSaveDialog = (async () => ({
+          canceled: false,
+          filePath: c
+        })) as typeof dialog.showSaveDialog
+      }, caminho),
+    lixeira: () => app.evaluate(() => (globalThis as unknown as { __lixeira: string[] }).__lixeira),
+    instaladorFalso: (cfg) =>
+      app.evaluate((_, c) => {
+        const g = globalThis as unknown as Record<string, unknown>
+        g.__instaladorFalso = c
+        g.__instaladorArgs = []
+      }, cfg),
+    instaladorChamado: () =>
+      app.evaluate(
+        () => (globalThis as unknown as { __instaladorArgs: string[][] }).__instaladorArgs ?? []
+      )
+  }
+}
+
+// ---------- Servidor de Minecraft falso (passo 39) ----------
+// O modo rápido não tem Java de verdade: o app liga o "servidor" de mentira abaixo, que escreve as
+// mesmas linhas do Paper (Done, joined/left the game, resposta do list) e responde os comandos que
+// o teste cadastrar em `respostas` ([expressão do comando, linha de resposta com $1, $2...]).
+// Cada teste liga o seu; sem isso, o spawn do java.exe segue como sempre.
+export type Resposta = [string, string]
+export interface ServidorFalso {
+  entrar: (nome: string) => Promise<void>
+  sair: (nome: string) => Promise<void>
+  linha: (texto: string) => Promise<void>
+  cair: (codigo: number) => Promise<void>
+  // O que o app mandou para o servidor (a linha digitada ou montada, sem a barra).
+  comandos: () => Promise<string[]>
+  jogadores: () => Promise<string[]>
+}
+
+export async function ligarServidorFalso(
+  a: AppDeTeste,
+  respostas: Resposta[] = [],
+  // Passo 41: com o .jar `arquivo` na pasta mods, o servidor falso trava com estas linhas.
+  travamentos: { arquivo: string; linhas: string[] }[] = []
+): Promise<ServidorFalso> {
+  await a.app.evaluate(
+    (_, [r, trava]) => {
+      const g = globalThis as unknown as Record<string, unknown>
+      g.__servidorFalsoAtivo = true
+      g.__servidorFalsoConfig = { respostas: r, travamentos: trava }
+    },
+    [respostas, travamentos] as const
+  )
+  const fazer = <T>(f: string, ...args: unknown[]): Promise<T> =>
+    a.app.evaluate(
+      (_, [nome, valores]) => {
+        const s = (
+          globalThis as unknown as Record<string, Record<string, (...x: unknown[]) => unknown>>
+        ).__servidorFalso
+        return s[nome as string](...(valores as unknown[]))
+      },
+      [f, args] as [string, unknown[]]
+    ) as Promise<T>
+  return {
+    entrar: (n) => fazer<void>('entrar', n),
+    sair: (n) => fazer<void>('sair', n),
+    linha: (t) => fazer<void>('linha', t),
+    cair: (c) => fazer<void>('cair', c),
+    comandos: () => fazer<string[]>('comandos'),
+    jogadores: () => fazer<string[]>('jogadores')
   }
 }
 
@@ -347,4 +559,109 @@ export async function biomaPadrao(a: AppDeTeste): Promise<'dia' | 'diaClaro'> {
   return (await a.app.evaluate(({ nativeTheme }) => nativeTheme.shouldUseDarkColors))
     ? 'dia'
     : 'diaClaro'
+}
+
+// ---------- Passo 40: PlaySquare ----------
+
+// Uma instalação já salva (instalacoes.json), no formato que o app grava.
+export function instalacaoSalva(
+  p: string,
+  id: string,
+  nome: string,
+  extra: Record<string, unknown> = {}
+): Record<string, unknown> {
+  return {
+    id,
+    nome,
+    pasta: join(p, 'documents', 'HubSquare', 'jogo', nome),
+    versao: '1.21.1',
+    loader: 'vanilla',
+    versaoLoader: null,
+    ram: 4,
+    origem: { tipo: 'zero' },
+    criada: '2026-11-20',
+    ultimoUso: null,
+    arquivoImagem: null,
+    fundo: null,
+    ...extra
+  }
+}
+
+// Modo amigo (só o PlaySquare, sem servidor) com o launcher falso e as instalações dadas.
+export function prepararPlay(p: string, instalacoes: Record<string, unknown>[] = []): void {
+  prepararLauncherFalso(p)
+  const dados = join(p, 'appData', 'HubSquare')
+  writeFileSync(join(dados, 'modo-app.json'), JSON.stringify({ modo: 'amigo' }))
+  writeFileSync(join(dados, 'instalacoes.json'), JSON.stringify({ ignorados: [], instalacoes }))
+}
+
+export const perfisDoLauncher = (
+  a: AppDeTeste
+): { profiles: Record<string, Record<string, unknown>> } =>
+  JSON.parse(readFileSync(join(a.pasta, 'appData', '.minecraft', 'launcher_profiles.json'), 'utf8'))
+
+export const indiceDeInstalacoes = (
+  a: AppDeTeste
+): { instalacoes: Record<string, unknown>[]; ignorados: string[] } =>
+  JSON.parse(readFileSync(join(a.pasta, 'appData', 'HubSquare', 'instalacoes.json'), 'utf8'))
+
+// O "jogo aberto": um processo chamado javaw.exe com --gameDir da instalação, que é o que o app
+// procura (Fase P4). É uma cópia do Node, nunca o Java nem o Minecraft de verdade. Fica aberto até
+// o teste chamar `sair` (fecha com o código dado) ou `matar`.
+export interface JogoFalso {
+  sair: () => void
+  matar: () => void
+  saiu: Promise<number | null>
+}
+export function abrirJogoFalso(pastaInstalacao: string, codigo = 0): JogoFalso {
+  const exe = join(RAIZ, '.teste', 'e2e-arquivos', 'javaw.exe')
+  if (!existsSync(exe)) {
+    mkdirSync(join(exe, '..'), { recursive: true })
+    copyFileSync(process.execPath, exe)
+  }
+  const script = `process.stdin.once('data', () => process.exit(${codigo})); process.stdin.resume()`
+  const filho = spawn(exe, ['-e', script, '--', '--gameDir', pastaInstalacao], {
+    stdio: ['pipe', 'ignore', 'ignore'],
+    windowsHide: true
+  })
+  const saiu = new Promise<number | null>((ok) => filho.on('exit', (c) => ok(c)))
+  return { sair: () => void filho.stdin?.write('x'), matar: () => void filho.kill(), saiu }
+}
+
+// Um PNG de verdade (RGB, uma cor só), para quem precisa que o Electron consiga abrir a imagem.
+export function pngDeTeste(
+  largura = 32,
+  altura = 18,
+  rgb: [number, number, number] = [60, 140, 80]
+): Buffer {
+  const crcTabela = Array.from({ length: 256 }, (_, n) => {
+    let c = n
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+    return c >>> 0
+  })
+  const crc = (b: Buffer): number => {
+    let c = 0xffffffff
+    for (const x of b) c = crcTabela[(c ^ x) & 0xff] ^ (c >>> 8)
+    return (c ^ 0xffffffff) >>> 0
+  }
+  const bloco = (tipo: string, dados: Buffer): Buffer => {
+    const corpo = Buffer.concat([Buffer.from(tipo), dados])
+    const tamanho = Buffer.alloc(4)
+    tamanho.writeUInt32BE(dados.length)
+    const soma = Buffer.alloc(4)
+    soma.writeUInt32BE(crc(corpo))
+    return Buffer.concat([tamanho, corpo, soma])
+  }
+  const cabecalho = Buffer.alloc(13)
+  cabecalho.writeUInt32BE(largura, 0)
+  cabecalho.writeUInt32BE(altura, 4)
+  cabecalho.set([8, 2, 0, 0, 0], 8) // 8 bits, RGB
+  const linha = Buffer.concat([Buffer.from([0]), Buffer.from(Array(largura).fill(rgb).flat())])
+  const pixels = deflateSync(Buffer.concat(Array(altura).fill(linha)))
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    bloco('IHDR', cabecalho),
+    bloco('IDAT', pixels),
+    bloco('IEND', Buffer.alloc(0))
+  ])
 }

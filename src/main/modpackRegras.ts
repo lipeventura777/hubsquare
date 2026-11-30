@@ -45,6 +45,7 @@ export function downloadPermitido(url: unknown): url is string {
     const u = new URL(url)
     return u.protocol === 'https:' && DOMINIOS.has(u.hostname)
   } catch {
+    // endereço que não é uma URL: recusado
     return false
   }
 }
@@ -222,6 +223,7 @@ export function licencaDoMod(texto: string, formato: 'json' | 'toml'): string | 
       const lic = JSON.parse(texto).license
       return Array.isArray(lic) ? lic.join(' OR ') : typeof lic === 'string' ? lic : null
     } catch {
+      // mod.json estragado: fica sem licença
       return null
     }
   }
@@ -233,6 +235,7 @@ export function soDoServidorFabric(texto: string): boolean {
   try {
     return JSON.parse(texto).environment === 'server'
   } catch {
+    // fabric.mod.json estragado: não conta como só do servidor
     return false
   }
 }

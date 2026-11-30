@@ -5,7 +5,7 @@ import { rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import type {
-  ArquivoManual,
+  ManualPorId,
   ConviteServidor,
   InfoServidor,
   LoaderCliente,
@@ -105,6 +105,7 @@ async function lerPedidosDe(pasta: string): Promise<PedidosServidor> {
     const texto = await lerTexto(join(pasta, ARQUIVO_PEDIDOS))
     return lerPedidos(texto ? JSON.parse(texto) : null)
   } catch {
+    // sem arquivo de pedidos ou estragado: nenhum pedido pendente
     return lerPedidos(null)
   }
 }
@@ -161,6 +162,7 @@ async function receberPedido(pasta: string, corpo: string): Promise<[number, str
   try {
     pedido = validarPedido(JSON.parse(corpo))
   } catch {
+    // corpo que não é JSON: o pedido é recusado
     return null
   }
   const item = (await lerIndice()).servidores.find((s) => s.pasta === pasta)
@@ -204,7 +206,7 @@ export async function manifestoDoServidor(info: InfoServidor): Promise<Manifesto
   const montagem = join(tmpdir(), `hubsquare-manifesto-${randomUUID()}`)
   let arquivos: Manifesto['arquivos'] = []
   let semLink: string[] = []
-  let manuais: ArquivoManual[] = []
+  let manuais: ManualPorId[] = []
   const loader: LoaderCliente =
     info.tipo === 'paper' || info.tipo === 'vanilla' ? 'vanilla' : info.tipo
   try {
@@ -231,8 +233,8 @@ export async function manifestoDoServidor(info: InfoServidor): Promise<Manifesto
         })
       }
       // Fase D: os baixados à mão vão só como página oficial + hash; o amigo baixa pelo assistente.
-      manuais = pacote.baixadosAMao
-      const comAssistente = new Set(manuais.map((m) => m.arquivo))
+      manuais = pacote.baixadosAMao.map(({ projetoId, versaoId }) => ({ projetoId, versaoId }))
+      const comAssistente = new Set(pacote.baixadosAMao.map((m) => m.arquivo))
       semLink = [
         ...semLink,
         ...pacote.semModrinth,
@@ -248,7 +250,7 @@ export async function manifestoDoServidor(info: InfoServidor): Promise<Manifesto
     .map((a) => a.path.slice('resourcepacks/'.length))
   arquivos = arquivos.sort((a, b) => a.path.localeCompare(b.path))
   const conteudo = {
-    formato: 1 as const,
+    formato: 2 as const,
     conviteId: convite.conviteId,
     servidor: info.nome,
     minecraft: info.versao,

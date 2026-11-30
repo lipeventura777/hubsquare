@@ -3,7 +3,7 @@
 //   npm run ativar:sponsors -- <usuario> <url>
 //   npm run ativar:sponsors -- lipeventura777 https://github.com/sponsors/lipeventura777
 //
-// Faz quatro coisas: troca os marcadores [USUARIO_GITHUB] e [LINK_PAGINA_APOIO], liga
+// Faz quatro coisas: troca o marcador [USUARIO_GITHUB], grava a URL, liga
 // GITHUB_SPONSORS_ATIVO em src/shared/apoioRegras.ts, descomenta a seção em inglês do README e a
 // linha `github:` do .github/FUNDING.yml. Depois roda lint e testes; se algo falhar, devolve tudo
 // como estava. Recusa qualquer valor que não seja uma URL https de github.com/sponsors.
@@ -35,9 +35,10 @@ export function validar(usuario, url) {
 }
 
 function trocarUma(texto, de, para, onde) {
-  if (texto.split(de).length !== 2)
+  const vezes = typeof de === 'string' ? texto.split(de).length - 1 : (texto.match(de) ?? []).length
+  if (vezes !== 1)
     throw new Error(`${onde}: não achei (ou achei mais de uma vez) "${de}". Já está ativo?`)
-  return texto.replace(de, para)
+  return texto.replace(de, () => para)
 }
 
 export const ligarConstantes = (src, url) =>
@@ -48,7 +49,7 @@ export const ligarConstantes = (src, url) =>
       'export const GITHUB_SPONSORS_ATIVO = true',
       ARQUIVOS.regras
     ),
-    "export const GITHUB_SPONSORS_URL = '[LINK_PAGINA_APOIO]'",
+    /export const GITHUB_SPONSORS_URL = '[^']*'/,
     `export const GITHUB_SPONSORS_URL = '${url}'`,
     ARQUIVOS.regras
   )

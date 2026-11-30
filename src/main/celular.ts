@@ -205,6 +205,7 @@ function lerCorpo(req: IncomingMessage): Promise<Record<string, unknown>> {
         const v = JSON.parse(Buffer.concat(partes).toString('utf8') || '{}')
         resolver(v && typeof v === 'object' ? v : {})
       } catch {
+        // corpo que não é JSON: responde "pedido inválido"
         falhar(new ErroApp(t('p.celular.pedidoInvalido')))
       }
     })

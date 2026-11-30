@@ -62,6 +62,7 @@ async function lerMeta(info: InfoServidor): Promise<Meta> {
     const d = JSON.parse(await readFile(join(pastaBackups(info), META), 'utf8'))
     return d && typeof d === 'object' ? d : {}
   } catch {
+    // sem o arquivo de anotações (ou estragado): cada backup aparece sem tipo nem proteção
     return {}
   }
 }
@@ -85,6 +86,7 @@ export async function listarBackups(info: InfoServidor): Promise<Backup[]> {
   try {
     nomes = (await readdir(pasta)).filter((n) => EH_BACKUP.test(n))
   } catch {
+    // a pasta de backups ainda não existe: lista vazia
     return []
   }
   const meta = await lerMeta(info)

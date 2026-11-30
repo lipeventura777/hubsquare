@@ -340,6 +340,7 @@ async function ipPublico(): Promise<string | null> {
     const ip = (await resposta.text()).trim()
     return /^\d+\.\d+\.\d+\.\d+$/.test(ip) ? ip : null
   } catch {
+    // sem internet ou o serviço não respondeu: o IP público fica desconhecido
     return null
   }
 }

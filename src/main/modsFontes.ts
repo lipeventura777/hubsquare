@@ -97,6 +97,23 @@ export const manualCF = (
   versao: a.displayName
 })
 
+// Passo 37: o app guarda em disco só os ids do arquivo. Nome, tamanho, hashes e página vêm da API
+// na hora, por esta função (um pedido para os arquivos e outro para os projetos, de até 50 em
+// 50), e ficam só na memória de quem chamou. É o único ponto que busca esses detalhes.
+export async function detalhesDeArquivos(ids: string[]): Promise<Map<string, ArquivoManual>> {
+  const resultado = new Map<string, ArquivoManual>()
+  const unicos = [...new Set(ids)].filter((i) => /^\d{1,12}$/.test(i))
+  for (let i = 0; i < unicos.length; i += 50) {
+    const arquivos = await cf.arquivosPorIds(unicos.slice(i, i + 50).map(Number))
+    const projetos = await cf.mods([...new Set(arquivos.map((a) => a.modId))])
+    for (const a of arquivos) {
+      const m = projetos.get(a.modId)
+      resultado.set(String(a.id), manualCF(m, m?.name ?? a.displayName, a))
+    }
+  }
+  return resultado
+}
+
 export async function montarCurseForge(
   info: InfoServidor,
   inicio: number,

@@ -1137,6 +1137,12 @@ export const ptBR = {
   'downloadsNecessarios.faltamArquivosQuePrecisamSer':
     'Faltam {n} arquivos que precisam ser baixados pela página oficial.',
   'downloadsNecessarios.downloadsPendentes': 'Downloads pendentes ({n})',
+  'downloadsNecessarios.arquivoDoCurseforge': 'Arquivo do CurseForge',
+  'downloadsNecessarios.semDetalhes':
+    'Sem conexão com o CurseForge para buscar o nome deste arquivo.',
+  'downloadsNecessarios.semConexaoAviso':
+    'Sem conexão com o CurseForge. O app guarda só o número de cada arquivo e busca o nome, o tamanho e a página na hora. Confira a internet e tente de novo.',
+  'downloadsNecessarios.tentarDeNovo': 'Tentar de novo',
   'downloadsNecessarios.aguardando': 'Aguardando',
   'downloadsNecessarios.detectadoConferindo': 'Detectado, conferindo…',
   'downloadsNecessarios.pronto': 'Pronto',
@@ -2621,8 +2627,6 @@ export const ptBR = {
   'p.convites.conviteDoHubsquare': 'Convite do HubSquare',
   'p.convites.esseServidorNaoEstaMais': 'Esse servidor não está mais na lista.',
   'p.convites.escrevaUmRecadoDeAte': 'Escreva um recado de até 200 letras.',
-  'p.curseforge.paraUsarOCurseforgeCole':
-    'Para usar o CurseForge, cole a sua chave da API em Opções › Integrações.',
   'p.dadosComandos.aVersaoDesteServidorTem': 'A versão deste servidor tem um nome estranho.',
   'p.dadosComandos.aMojangNaoTemO': 'A Mojang não tem o servidor desta versão para baixar.',
   'p.dadosComandos.lendoOsComandosDestaVersao': 'Lendo os comandos desta versão',
@@ -2738,6 +2742,8 @@ export const ptBR = {
   'p.diagnostico.deJogadoresOnline': '{online} de {max} jogadores online.',
   'p.diagnostico.esseConsertoNaoExiste': 'Esse conserto não existe.',
   'p.downloadsManuais.esseDownloadNaoEstaMais': 'Esse download não está mais na lista.',
+  'p.downloadsManuais.semConexaoParaOsDetalhes':
+    'Não consegui buscar os detalhes desse arquivo no CurseForge. Confira a conexão com a internet e tente de novo.',
   'p.downloadsManuais.arquivoInvalido': 'Arquivo inválido.',
   'p.downloadsManuais.naoAcheiEsseArquivoEscolha': 'Não achei esse arquivo. Escolha de novo.',
   'p.downloadsManuais.esseNaoEOArquivo':
@@ -3776,6 +3782,11 @@ export const ptBR = {
     'A issue abriu no navegador. Arraste o arquivo {arquivo} (na Área de Trabalho) para ela antes de enviar.',
   'relatar.issueAberta': 'A issue abriu no navegador já preenchida. Confira e envie.',
   'relatar.mostrarOArquivo': 'Mostrar o arquivo',
+  'linkExterno.titulo': 'Abrir link no navegador?',
+  'linkExterno.explicacao':
+    'Este link leva para um site que o HubSquare não conhece. Ele vai abrir no seu navegador. Abra só se você confiar nele.',
+  'linkExterno.dominio': 'Site',
+  'linkExterno.abrir': 'Abrir',
   'relatar.corpoVersao': 'Versão do HubSquare',
   'relatar.corpoWindows': 'Windows',
   'relatar.corpoIdioma': 'Idioma',
@@ -3810,5 +3821,33 @@ export const ptBR = {
   'telaAparencia.coresDoFundo': 'Acompanhar o fundo',
   'telaAparencia.coresOficiais': 'Oficiais',
   'telaAparencia.coresLogoDica':
-    'Acompanhando o fundo, a logo muda de cor com o bioma ou a imagem e continua legível. O ícone do Windows, a bandeja e o instalador ficam sempre com as cores oficiais.'
+    'Acompanhando o fundo, a logo muda de cor com o bioma ou a imagem e continua legível. O ícone do Windows, a bandeja e o instalador ficam sempre com as cores oficiais.',
+  'p.modpacks.modSoDoJogadorNaoFoiParaOServidor':
+    'O mod {arquivo} só serve para o jogador ({motivo}). Ele não foi para o servidor e continua na instalação do jogador.',
+  'p.modpacks.motivoLista': '{nome} está na lista de mods só de cliente',
+  'p.modpacks.motivoMarcado': 'o próprio arquivo diz que é só de cliente, em {onde}',
+  'p.quarentena.modPostoDeLado':
+    'O mod {arquivo} travou o servidor ao ligar ({motivo}). Foi para mods-desativados e o servidor vai ligar de novo.',
+  'p.quarentena.motivoClasseDeCliente': 'ele usa classes que só existem no jogo',
+  'p.quarentena.motivoTravou': 'ele aparece no erro que fechou o servidor',
+  'p.quarentena.desligueParaDevolver': 'Desligue o servidor antes de devolver o mod.',
+  'p.quarentena.essaModNaoEstaMaisDeLado': 'Esse mod não está mais na lista de desativados.',
+  'p.quarentena.oArquivoSumiuDaPasta': 'O arquivo {arquivo} não está mais em mods-desativados.',
+  'p.quarentena.jaTemUmArquivoComEsseNome':
+    'Já existe um arquivo {arquivo} na pasta mods. Tire um dos dois e tente de novo.',
+  'p.quarentena.modDevolvido': 'O mod {arquivo} voltou para a pasta mods.',
+  'avisosDoServidor.modsDesativadosTitulo': 'Mods postos de lado',
+  'avisosDoServidor.modsDesativadosTexto':
+    'O servidor travou ao ligar por causa destes mods do modpack, e o HubSquare os tirou da pasta mods. Eles ficam em mods-desativados. Devolva só se quiser tentar de novo.',
+  'avisosDoServidor.devolver': 'Devolver',
+  'avisosDoServidor.devolverArquivo': 'Devolver {arquivo}',
+  'avisosDoServidor.desligueParaDevolver': 'Desligue o servidor para devolver este mod',
+  'avisosDoServidor.onlineTexto':
+    'Este servidor está com online-mode=false. Assim, qualquer pessoa entra sem ter o Minecraft original e com qualquer nome.',
+  'avisosDoServidor.ligarVerificacao': 'Ligar verificação de conta',
+  'avisosDoServidor.naoVerDeNovo': 'Não ver de novo neste servidor',
+  'avisosDoServidor.fechar': 'Fechar',
+  'avisosDoServidor.verificacaoLigada': 'Verificação de conta ligada.',
+  'avisosDoServidor.verificacaoLigadaReinicie':
+    'Verificação de conta ligada. Reinicie o servidor para valer.'
 }

@@ -48,6 +48,7 @@ export function urlDoModrinth(url: string): boolean {
     const u = new URL(url)
     return u.protocol === 'https:' && u.hostname === 'cdn.modrinth.com'
   } catch {
+    // endereço que não é uma URL: recusado
     return false
   }
 }

@@ -344,7 +344,7 @@ export function TelaAjustesJogo(): React.JSX.Element {
                 inputMode="numeric"
                 className="w-28"
                 value={largura}
-                onChange={(e) => setLargura(e.target.value.replace(/D/g, '').slice(0, 4))}
+                onChange={(e) => setLargura(e.target.value.replace(/\D/g, '').slice(0, 4))}
               />
             </label>
             <span className="pb-2">{t('conteudoDoJogo.texto')}</span>
@@ -354,7 +354,7 @@ export function TelaAjustesJogo(): React.JSX.Element {
                 inputMode="numeric"
                 className="w-28"
                 value={altura}
-                onChange={(e) => setAltura(e.target.value.replace(/D/g, '').slice(0, 4))}
+                onChange={(e) => setAltura(e.target.value.replace(/\D/g, '').slice(0, 4))}
               />
             </label>
             <Botao

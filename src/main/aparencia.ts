@@ -13,6 +13,7 @@ import {
   type EscolhaFundo
 } from '../shared/fundoRegras'
 import { avisarFundo, guardarImagem, pastaFundos } from './fundos'
+import { registrarErro } from './registroErros'
 import { t } from '../shared/i18n'
 
 // Preferências de aparência do app (bioma, cores, vidro, imagem de fundo), na pasta de dados.
@@ -131,7 +132,9 @@ async function migrarFundoApp(a: Aparencia): Promise<Aparencia> {
         imagem: await guardarImagem(join(pastaFundos(), a.fundo)),
         ajuste
       }
-    } catch {
+    } catch (e) {
+      // a imagem de fundo sumiu ou está estragada: avisa e o fundo volta ao padrão
+      registrarErro('aparencia.ts', 'guardar a imagem do fundo antigo do app')(e)
       avisarFundo(t('p.aparencia.aImagemDeFundoDo'))
     }
   }

@@ -224,6 +224,7 @@ async function datapacks(
       ...new Set(Object.values(versoes).map((v) => v.project_id))
     ])
   } catch {
+    // sem internet: os mods ficam sem os dados do Modrinth e a tela avisa
     semInternet = hashes.size > 0
   }
   const itens = await Promise.all(
@@ -335,6 +336,7 @@ export async function listarTudo(info: InfoServidor): Promise<ListaInstalados> {
       const p = await modrinth.projetos([...new Set(semIcone.map((i) => i.projetoId!))])
       for (const i of semIcone) i.icone = p.get(i.projetoId!)?.icon_url ?? null
     } catch {
+      // sem internet: os ícones faltam e a tela avisa
       semInternet = true
     }
   }

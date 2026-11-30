@@ -83,6 +83,7 @@ function Linha({
   const [soltando, setSoltando] = useState(false)
   const e = ESTADOS[d.estado]
   const pronto = d.estado === 'pronto'
+  const nome = d.semDetalhes ? t('downloadsNecessarios.arquivoDoCurseforge') : d.titulo
   const pedir = async (p: Promise<Resultado<void>>): Promise<void> => {
     const r = await p
     if (!r.ok) aoErro(r.erro)
@@ -104,17 +105,23 @@ function Linha({
       }}
     >
       <div className="flex items-start gap-3">
-        <IconeProjeto url={d.icone} titulo={d.titulo} tam={40} />
+        <IconeProjeto url={d.icone} titulo={nome} tam={40} />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-2">
-            <b className="truncate text-sm" title={d.titulo}>
-              {d.titulo}
+            <b className="truncate text-sm" title={nome}>
+              {nome}
             </b>
-            <span className="ml-auto shrink-0 text-xs text-muted">{tamanho(d.tamanho)}</span>
+            {!d.semDetalhes && (
+              <span className="ml-auto shrink-0 text-xs text-muted">{tamanho(d.tamanho)}</span>
+            )}
           </div>
-          <div className="truncate font-mono text-xs text-muted" title={d.arquivo}>
-            {d.arquivo}
-          </div>
+          {d.semDetalhes ? (
+            <div className="text-xs text-warning">{t('downloadsNecessarios.semDetalhes')}</div>
+          ) : (
+            <div className="truncate font-mono text-xs text-muted" title={d.arquivo}>
+              {d.arquivo}
+            </div>
+          )}
           <div className="text-xs text-muted">
             {t('downloadsNecessarios.para', { nomeAlvo: d.nomeAlvo })}
           </div>
@@ -251,6 +258,20 @@ export function DownloadsNecessarios(): React.JSX.Element {
       {tudoPronto && (
         <div className="anim-estalo mt-4">
           <Aviso tipo="sucesso">{t('downloadsNecessarios.tudoProntoOsArquivosForam')}</Aviso>
+        </div>
+      )}
+      {faltam.some((d) => d.semDetalhes) && (
+        <div className="mt-4">
+          <Aviso tipo="atencao">
+            <span className="flex-1">{t('downloadsNecessarios.semConexaoAviso')}</span>
+            <Botao
+              variante="atencao"
+              tamanho="pequeno"
+              onClick={() => void window.api.procurarDownloads()}
+            >
+              {t('downloadsNecessarios.tentarDeNovo')}
+            </Botao>
+          </Aviso>
         </div>
       )}
       {erro && (

@@ -26,6 +26,7 @@ function ler(caminho: string): string | null {
   try {
     return readFileSync(caminho, 'utf8')
   } catch {
+    // sem arquivo de idioma: o idioma ainda não foi escolhido
     return null
   }
 }

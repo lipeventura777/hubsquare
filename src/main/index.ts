@@ -83,7 +83,7 @@ import {
   removerDosAmigos,
   usarResourcePack
 } from './explorar'
-import { temChave } from './chaveCurseForge'
+import { proxyAtivo } from './proxyCurseForge'
 import {
   adicionarAoHistorico,
   apagarAtalho,
@@ -194,6 +194,8 @@ import {
   backupsEmAndamento
 } from './backup'
 import { atualizarBandeja, criarBandeja } from './bandeja'
+import { devolverMod, modsDesativados } from './quarentenaMods'
+import { esconderAvisoOnline, estadoOnlineMode, ligarVerificacaoDeConta } from './avisoOnline'
 import { aoMudarIdioma, escolherIdioma, estadoIdioma, iniciarIdioma } from './idioma'
 import { abrirPastaDoServidor, renomearServidor } from './renomear'
 import { analisarZip, criarDeZip } from './importarZip'
@@ -321,6 +323,9 @@ import './uso' // começa a medir CPU e RAM sempre que o servidor liga
 import { t } from '../shared/i18n'
 import { abrirSponsors, dadosDeApoio } from './apoio'
 import { registrarErro } from './registroErros'
+import { limparDadosDoCurseForge } from './migracaoCurseForge'
+import { origemConfiavel, protegerJanelas, recusarOrigem } from './segurancaJanela'
+import { variavelDeTeste } from './ambienteDeTeste'
 
 // Fase E2: a pasta de dados é %APPDATA%\HubSquare. Na primeira abertura depois da atualização,
 // migrarSePrecisar() move %APPDATA%\ServSquare e Documentos\ServSquare para os nomes novos (com
@@ -329,7 +334,7 @@ import { registrarErro } from './registroErros'
 // trava de instância única.
 // Testes (Fase M3): HUBSQUARE_DADOS troca TODAS as pastas do usuário (dados, Documentos,
 // Downloads, Área de Trabalho e a pasta da .minecraft) por subpastas de uma pasta de teste.
-const pastaDeTeste = process.env.HUBSQUARE_DADOS
+const pastaDeTeste = variavelDeTeste('HUBSQUARE_DADOS')
 if (pastaDeTeste) {
   for (const nome of ['appData', 'documents', 'downloads', 'desktop'] as const) {
     mkdirSync(join(pastaDeTeste, nome), { recursive: true })
@@ -339,6 +344,8 @@ if (pastaDeTeste) {
   // Fase L1: o electron-updater guarda a versão baixada em %LOCALAPPDATA%\<app>-updater.
   process.env.LOCALAPPDATA = join(pastaDeTeste, 'localAppData')
 }
+// Passo 35: antes de qualquer janela ou ipcMain.handle.
+protegerJanelas()
 app.setPath('userData', migrarSePrecisar())
 // Fase I1: o idioma vem antes de qualquer texto do processo principal.
 iniciarIdioma()
@@ -486,12 +493,7 @@ function createWindow(): void {
     mainWindow.hide()
   })
 
-  // Links externos abrem no navegador, nunca dentro do app.
-  mainWindow.webContents.setWindowOpenHandler((details) => {
-    if (details.url.startsWith('https://')) shell.openExternal(details.url)
-    return { action: 'deny' }
-  })
-
+  // Navegação, links externos e IPC por origem: segurancaJanela.ts (protegerJanelas).
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
@@ -508,6 +510,8 @@ app.whenReady().then(async () => {
   void corrigirPerfisMigrados() // Fase E2: gameDir dos perfis, se o launcher estiver fechado
   // Fase V4: o protocolo das imagens de fundo e a migração dos fundos antigos (uma vez).
   servirFundos()
+  // Passo 37: dados do CurseForge gravados antes (só os ids ficam), com cópia do arquivo antigo.
+  await limparDadosDoCurseForge().catch(registrarErro('index.ts', 'limpar os dados do CurseForge'))
   // Aplica o tema salvo antes de abrir a janela. Se o arquivo estiver estragado, segue o padrão.
   aplicarTema((await lerAparencia().catch(() => null))?.bioma ?? 'dia')
   await migrarFundosDasInstalacoes().catch(
@@ -716,8 +720,8 @@ app.whenReady().then(async () => {
     comServidor((i) => instalarDatapack(i, id, fonte, progresso))
   )
 
-  // Chave da API do CurseForge (Fase L1): só a do build; a tela só sabe se ela existe.
-  ipcMain.handle('curseforge:temChave', () => tentar(temChave))
+  // CurseForge (passo 38): o proxy tem a chave? A tela só sabe sim ou não (o nome do canal é antigo).
+  ipcMain.handle('curseforge:temChave', () => tentar(proxyAtivo))
   ipcMain.handle('modpacks:analisarCurseForge', (_e, id: unknown) =>
     tentar(() => analisarDoCurseForge(id, progresso))
   )
@@ -1096,7 +1100,13 @@ app.whenReady().then(async () => {
   )
   iniciarDownloadsManuais().catch(registrarErro('index.ts', 'iniciar os downloads manuais'))
   // Modo do app (Fase M6). Trocar só muda a tela e os serviços: nenhum dado é apagado.
-  ipcMain.on('idioma:obter', (e) => (e.returnValue = estadoIdioma()))
+  ipcMain.on('idioma:obter', (e) => {
+    if (origemConfiavel(e)) e.returnValue = estadoIdioma()
+    else {
+      recusarOrigem('idioma:obter', e)
+      e.returnValue = null
+    }
+  })
   ipcMain.handle('idioma:escolher', (_e, valor: unknown) => tentar(() => escolherIdioma(valor)))
   aoMudarIdioma(() => atualizarBandeja())
   ipcMain.handle('modo:estado', () => tentar(async () => (await modoPronto, estadoModo())))
@@ -1122,6 +1132,14 @@ app.whenReady().then(async () => {
   ipcMain.handle('backups:proteger', (_e, arquivo: unknown, protegido: unknown) =>
     comServidor((i) => protegerBackup(i, arquivo, protegido))
   )
+  // Passo 41: mods postos de lado quando travaram o servidor, e o aviso de online-mode=false.
+  ipcMain.handle('quarentena:listar', () => comServidor(modsDesativados))
+  ipcMain.handle('quarentena:devolver', (_e, arquivo: unknown) =>
+    comServidor((i) => devolverMod(i, arquivo))
+  )
+  ipcMain.handle('online:estado', () => comServidor(estadoOnlineMode))
+  ipcMain.handle('online:ligar', () => comServidor(ligarVerificacaoDeConta))
+  ipcMain.handle('online:esconder', () => comServidor(esconderAvisoOnline))
   ipcMain.handle('backups:restaurar', (_e, arquivo: unknown) =>
     tentar(async () => restaurarBackup(await exigirServidor(), arquivo))
   )

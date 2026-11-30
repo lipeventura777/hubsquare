@@ -6,21 +6,21 @@ import { homedir, tmpdir } from 'os'
 import { basename, join, relative } from 'path'
 import type {
   AnaliseHubserver,
-  ArquivoManual,
+  ManualPorId,
   InfoServidor,
   PreviaPassar,
   Progresso
 } from '../shared/tipos'
 import { compactarMundo, protegerBackup, tar as tarCriar } from './backup'
 import { gravarPropriedades, lerArquivoPropriedades } from './config'
-import { lerGuardados, registrarPendencias } from './downloadsManuais'
+import { registrarPendencias } from './downloadsManuais'
 import { ErroApp, detalhar } from './erros'
 import { limitarProgresso } from './filaDownloads'
 import { tar, temAtalho } from './importarZip'
 import { baixarArquivos, limparCacheDe } from './modpacks'
 import { downloadPermitido, type ArquivoIndice } from './modpackRegras'
 import * as modrinth from './modrinth'
-import { sha1 } from './mods'
+import { arquivosManuais, sha1 } from './mods'
 import {
   acharMesmo,
   ARQUIVOS_DO_PACOTE,
@@ -133,7 +133,7 @@ async function modsDoPacote(
       if (/\.jar$/i.test(n)) jars.push(`${pasta}/${n}`)
   }
   const mods: ArquivoIndice[] = []
-  const manuais: ArquivoManual[] = []
+  const manuais: ManualPorId[] = []
   const semLink: string[] = []
   if (!jars.length) return { mods, manuais, semLink }
   const hashes = await Promise.all(jars.map((j) => sha1(join(info.pasta, j))))
@@ -143,7 +143,7 @@ async function modsDoPacote(
   } catch (e) {
     throw new ErroApp(t('p.passarServidor.naoConseguiConferirOsMods'), detalhar(e))
   }
-  const guardados = await lerGuardados()
+  const instaladosAMao = await arquivosManuais(info)
   for (const [i, path] of jars.entries()) {
     const arq = versoes[hashes[i]]?.files.find((f) => f.hashes.sha1 === hashes[i])
     if (arq && downloadPermitido(arq.url)) {
@@ -155,17 +155,9 @@ async function modsDoPacote(
       })
       continue
     }
-    const g = guardados[hashes[i]]
-    if (g) {
-      manuais.push({
-        titulo: g.titulo,
-        url: g.url,
-        arquivo: basename(path),
-        tamanho: g.tamanho,
-        sha1: hashes[i],
-        md5: g.md5
-      })
-    } else semLink.push(basename(path))
+    const aMao = instaladosAMao.get(basename(path))
+    if (aMao) manuais.push(aMao)
+    else semLink.push(basename(path)) // inclui o que o assistente baixou sem ids anotados: nunca vai o .jar
   }
   return { mods, manuais, semLink }
 }
@@ -219,7 +211,7 @@ export async function passarServidor(
     const [conteudo, mods] = await Promise.all([listarConteudo(info), modsDoPacote(info)])
     const idFixo = idFixoDe(info)
     const pacote: PacoteServidor = {
-      formato: 1,
+      formato: 2,
       idFixo,
       nome: info.nome,
       tipo: info.tipo,

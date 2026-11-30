@@ -7,6 +7,7 @@ import {
 } from '../shared/tipos'
 import { caminhoDoPack, downloadPermitido } from './modpackRegras'
 import { reconhecivel } from './downloadsRegras'
+import { manualPorId } from '../shared/dadosCurseForgeRegras'
 import { t, t as tr } from '../shared/i18n'
 
 // Regras sem rede nem Electron dos convites (Fase P2): token, código, link, arquivo de convite,
@@ -113,7 +114,9 @@ export function validarManifesto(dado: unknown): Manifesto {
   const erro = (o: string): never => {
     throw new Error(tr('p.conviteRegras.manifestoComProblema', { o }))
   }
-  if (!m || typeof m !== 'object' || m.formato !== 1) erro('formato')
+  // O formato 1 (manuais completos) ainda chega de amigos na 1.5.x; o 2 leva só os ids dos manuais.
+  if (!m || typeof m !== 'object' || ((m.formato as number) !== 1 && (m.formato as number) !== 2))
+    erro('formato')
   if (typeof m!.conviteId !== 'string' || !/^[\w-]{8,64}$/.test(m!.conviteId)) erro('id')
   if (!Number.isInteger(m!.versao) || m!.versao! < 1) erro(t('p.conviteRegras.versao'))
   if (typeof m!.minecraft !== 'string' || !/^[\w.+-]{1,40}$/.test(m!.minecraft))
@@ -145,7 +148,7 @@ export function validarManifesto(dado: unknown): Manifesto {
       ? v.filter((x): x is string => typeof x === 'string' && x.length <= max).slice(0, 200)
       : []
   return {
-    formato: 1,
+    formato: 2,
     conviteId: m!.conviteId!,
     versao: m!.versao!,
     servidor:
@@ -158,19 +161,10 @@ export function validarManifesto(dado: unknown): Manifesto {
       .map((p) => p.toLowerCase())
       .filter(Boolean),
     semLink: textos(m!.semLink, 200),
-    // Fase D: só página do CurseForge, nome seguro e hash; nada além disso passa.
+    // Fase D e passo 37: só os ids do arquivo no CurseForge. O formato antigo traz nome, tamanho,
+    // hash e página (conferidos aqui) e eles ficam só na memória, em `extras`.
     ...(Array.isArray(m!.manuais) && {
-      manuais: m!.manuais
-        .slice(0, 200)
-        .filter(reconhecivel)
-        .map((x) => ({
-          titulo: x.titulo.slice(0, 120),
-          url: x.url,
-          arquivo: x.arquivo,
-          tamanho: x.tamanho,
-          sha1: x.sha1,
-          md5: x.md5
-        }))
+      manuais: m!.manuais.slice(0, 200).flatMap((x) => manualPorId(x, reconhecivel) ?? [])
     }),
     enderecos: textos(m!.enderecos, 255).filter(enderecoValido),
     // Só nomes de resource packs que estão na lista de arquivos.
@@ -200,7 +194,7 @@ export function hashDoConteudo(m: Omit<Manifesto, 'versao' | 'geradoEm' | 'ender
     [...m.proibidos].sort(),
     m.packs ?? [],
     // Fase D: só entra quando existe, para não subir a versão dos convites antigos.
-    ...(m.manuais?.length ? [m.manuais.map((x) => x.sha1 ?? x.md5).sort()] : [])
+    ...(m.manuais?.length ? [m.manuais.map((x) => x.versaoId).sort()] : [])
   ]
   return createHash('sha256').update(JSON.stringify(conteudo)).digest('hex')
 }

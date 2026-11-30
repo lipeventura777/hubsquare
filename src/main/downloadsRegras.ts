@@ -16,6 +16,7 @@ export function paginaOficial(url: unknown): url is string {
       ['www.curseforge.com', 'curseforge.com', 'modrinth.com'].includes(u.hostname)
     )
   } catch {
+    // endereço que não é uma URL: recusado
     return false
   }
 }

@@ -153,6 +153,7 @@ function lerString(bruto: string, formato: Formato): string | null {
   try {
     return JSON.parse(bruto) as string
   } catch {
+    // o texto entre aspas não é JSON válido: o campo fica só para leitura
     return null
   }
 }

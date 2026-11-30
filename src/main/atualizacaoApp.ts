@@ -6,6 +6,7 @@ import { join } from 'path'
 import { gravarComSeguranca } from './config'
 import { avisarTela } from './servidor'
 import { REPOSITORIO, urlDeVerdade, userAgent } from './rede'
+import { variavelDeTeste } from './ambienteDeTeste'
 import {
   INTERVALO,
   aplicarResposta,
@@ -40,6 +41,7 @@ async function ler(): Promise<EstadoAviso> {
   try {
     return lerEstado(JSON.parse(await readFile(arquivo(), 'utf8')))
   } catch {
+    // sem arquivo ou estragado: começa sem nada guardado
     return lerEstado(null)
   }
 }
@@ -86,6 +88,7 @@ async function pedirGitHub(etag: string | null): Promise<RespostaGitHub> {
     const json = r.status === 200 ? await r.json() : null
     return { status: r.status, etag: r.headers.get('etag'), json }
   } catch {
+    // sem internet ou o GitHub não respondeu: o aviso de versão tenta na próxima checagem
     return null
   }
 }
@@ -118,8 +121,9 @@ export function iniciarAvisoVersaoApp(comoEsta: () => Ocupacao): void {
   autoUpdater.on('error', () => {})
   // Testes (HUBSQUARE_DADOS): o mesmo caminho do release no servidor simulado, e nunca instala
   // ao fechar (o "instalador" do teste não é um programa).
-  if (process.env.HUBSQUARE_DADOS && process.env.HUBSQUARE_DOWNLOADS) {
-    const config = join(process.env.HUBSQUARE_DADOS, 'app-update.yml')
+  const dadosDeTeste = variavelDeTeste('HUBSQUARE_DADOS')
+  if (dadosDeTeste && variavelDeTeste('HUBSQUARE_DOWNLOADS')) {
+    const config = join(dadosDeTeste, 'app-update.yml')
     const url = urlDeVerdade(`https://github.com/${REPOSITORIO}/releases/latest/download`)
     writeFileSync(
       config,

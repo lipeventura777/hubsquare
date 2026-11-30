@@ -7,7 +7,6 @@ import { dirname, join } from 'path'
 import { textoParaCopiar, type LinhaDiagnostico } from '../shared/diagnosticoRegras'
 import type { OpcoesRelatorio, RelatorioGerado } from '../shared/tipos'
 import { tar } from './backup'
-import { lerChave } from './chaveCurseForge'
 import { lerTexto } from './config'
 import { ErroApp, detalhar } from './erros'
 import { sha1 } from './mods'
@@ -62,6 +61,7 @@ async function lerJson(caminho: string): Promise<unknown> {
   try {
     return JSON.parse(texto)
   } catch {
+    // arquivo que não é JSON: dele não dá para ler segredo; a limpeza por nome de campo (token, senha...) continua valendo
     return null
   }
 }
@@ -89,7 +89,6 @@ async function segredosDoPc(): Promise<string[]> {
   const lista: string[] = []
   lista.push(...textosDe(await lerJson(join(dados(), 'celular.json'))))
   lista.push(...textosDe(await lerJson(join(dados(), 'curseforge.json'))))
-  lista.push((await lerChave().catch(() => null)) ?? '')
   lista.push((await lerTexto(join(dados(), 'playit', 'chave-secreta')).catch(() => '')).trim())
   for (const s of await servidores()) {
     const c = (await lerJson(join(s.pasta, 'hubsquare-convite.json'))) as {
@@ -160,7 +159,7 @@ async function modsDe(
       const r = registro?.itens?.find((x) => x.arquivo === n.replace(/\.disabled$/, ''))
       lista.push({
         arquivo: `${sub}/${n}`,
-        versao: r ? `${r.titulo ?? ''} ${r.versao ?? ''}`.trim() : null,
+        versao: r ? `${r.titulo ?? ''} ${r.versao ?? ''}`.trim() || null : null,
         sha1: await sha1(join(dir, n)).catch(() => '')
       })
     }
