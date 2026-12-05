@@ -8,7 +8,8 @@ import {
   pastaServidor,
   portasEscutando,
   test,
-  irParaRota
+  irParaRota,
+  virarAmigo
 } from './apoio'
 import { MC } from './simulado'
 
@@ -22,11 +23,11 @@ test('modo amigo: primeira abertura, só o PlaySquare, nada escutando e fechar s
 }) => {
   const a = await abrir()
   const j = a.janela
-  await expect(j.getByText('Bem-vindo ao HubSquare')).toBeVisible()
-  // Linha de base: nas boas-vindas nada do app ligou (as portas que sobram são as do Playwright,
-  // que controla o Electron no teste).
+  // Passo 62: a primeira abertura é no completo, com o tour; trocar para o amigo não liga nada
+  // além do que já escutava (as portas que sobram são as do Playwright, que controla o Electron).
+  await expect(j.getByTestId('tour')).toBeVisible()
   const base = await portasEscutando(a)
-  await j.getByRole('button', { name: /Só vou jogar com amigos/ }).click()
+  await virarAmigo(j)
 
   // Só o PlaySquare: sem o grupo ServSquare na barra e sem o assistente de servidor.
   await expect(j.locator('[data-nav="Jogar"]')).toBeVisible()
@@ -36,7 +37,7 @@ test('modo amigo: primeira abertura, só o PlaySquare, nada escutando e fechar s
 
   // Nenhum serviço do ServSquare escutando (nem a 8788 do convite, nem o painel do celular).
   const portas = await portasEscutando(a)
-  expect(portas.sort()).toEqual(base.sort())
+  expect(portas.filter((p) => !base.includes(p))).toEqual([])
   expect(portas).not.toContain(8788)
   expect(portas).not.toContain(8787)
 
@@ -46,17 +47,16 @@ test('modo amigo: primeira abertura, só o PlaySquare, nada escutando e fechar s
   await fechou
 })
 
-test('modo amigo: aberto por um convite, sugere o amigo e o convite já vem colado', async ({
+test('primeira abertura por um convite: depois do tour, Instalações abre com ele colado', async ({
   abrir
 }) => {
   const link = 'hubsquare://convite/eyJ0ZXN0ZSI6MX0'
   const a = await abrir('app', undefined, [link])
   const j = a.janela
-  await expect(j.getByText('Você abriu um convite')).toBeVisible()
-  await expect(
-    j.getByRole('button', { name: /Só vou jogar com amigos/ }).getByText('sugerido')
-  ).toBeVisible()
-  await j.getByRole('button', { name: /Só vou jogar com amigos/ }).click()
+  await expect(j.getByTestId('tour')).toBeVisible()
+  await j.keyboard.press('Escape')
+  await expect(j.locator('[data-nav="Início"]')).toHaveAttribute('aria-current', 'page')
+  await j.locator('[data-nav="Instalações"]').click()
   await expect(j.getByRole('dialog')).toContainText('Entrar com convite')
   await expect(j.getByLabel('Código ou link do convite')).toHaveValue(link)
 })
@@ -64,10 +64,9 @@ test('modo amigo: aberto por um convite, sugere o amigo e o convite já vem cola
 test('modo: trocar para o completo e voltar, sem perder o servidor', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
-  await expect(j.getByText('Bem-vindo ao HubSquare')).toBeVisible()
   const base = await portasEscutando(a)
-  await j.getByRole('button', { name: /Só vou jogar com amigos/ }).click()
-  await irParaRota(j, { pagina: 'Configurações', secao: 'Avançado' })
+  await virarAmigo(j)
+  await irParaRota(j, { pagina: 'Configurações', secao: 'Aparência' })
   await j.getByRole('button', { name: 'Também quero hospedar servidores' }).click()
   // Completo e sem servidores: o assistente de sempre.
   await criarPeloAssistente(j, 'Servidor Volta', MC)
@@ -87,10 +86,12 @@ test('modo: trocar para o completo e voltar, sem perder o servidor', async ({ ab
 
   // Volta ao amigo: some o ServSquare e o convite para de escutar; nada é apagado.
   await area(j, 'PlaySquare')
-  await irParaRota(j, { pagina: 'Configurações', secao: 'Avançado' })
+  await irParaRota(j, { pagina: 'Configurações', secao: 'Aparência' })
   await j.getByRole('button', { name: 'Usar só o PlaySquare (modo amigo)' }).click()
   await expect(j.locator('[data-nav="Servidores"]')).toHaveCount(0)
-  await expect.poll(async () => (await portasEscutando(a)).sort()).toEqual(base.sort())
+  await expect
+    .poll(async () => (await portasEscutando(a)).filter((p) => !base.includes(p)))
+    .toEqual([])
   expect(modoSalvo(a.pasta)).toBe('amigo')
   const servidor = pastaServidor(a.pasta, 'Servidor Volta')
   expect(existsSync(join(servidor, 'hubsquare.json'))).toBe(true)

@@ -1,4 +1,4 @@
-import { area, criarPeloAssistente, expect, pagina, test } from './apoio'
+import { area, criarPeloAssistente, expect, pagina, pularTour, test } from './apoio'
 import { MC } from './simulado'
 
 // Passo 35: a janela só mostra a página do app, links de domínio desconhecido pedem confirmação
@@ -34,6 +34,7 @@ test('a janela não navega para fora do app', async ({ abrir }) => {
 test('link de domínio desconhecido pede confirmação; conhecido abre direto', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
+  await pularTour(j) // o balão do tour também é um diálogo
   const clicarLink = async (url: string): Promise<void> => {
     await j.evaluate((href) => {
       document.getElementById('link-teste')?.remove()

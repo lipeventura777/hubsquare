@@ -504,6 +504,10 @@ dialog[open]::backdrop {
   animation: aparecer var(--dur-base) var(--ease-entrada) backwards !important;
   animation-delay: 0ms !important;
 }
+/* Tour: o anel de destaque pula de item, sem deslizar. */
+[data-reduzir-animacoes] .tour-destaque {
+  transition: none;
+}
 /* A saída das listas flutuantes continua (a tela espera ela terminar), só sem deslizar. */
 [data-reduzir-animacoes] .flutuante-saindo {
   animation: sumir var(--dur-fast) var(--ease-saida) both !important;
@@ -615,19 +619,24 @@ dialog[open]::backdrop {
   transform-origin: bottom;
   --flutuante-de: 4px;
 }
+/* Ao lado (balão do tour): entra vindo do item da barra, 4 px da esquerda. */
+.flutuante-direita {
+  transform-origin: left;
+  --flutuante-x: -4px;
+}
 .flutuante-saindo {
   animation: flutuante-sair var(--dur-fast) var(--ease-saida) both;
 }
 @keyframes flutuante-entrar {
   from {
     opacity: 0;
-    transform: translateY(var(--flutuante-de)) scale(0.98);
+    transform: translate(var(--flutuante-x, 0), var(--flutuante-de, 0)) scale(0.98);
   }
 }
 @keyframes flutuante-sair {
   to {
     opacity: 0;
-    transform: translateY(var(--flutuante-de)) scale(0.98);
+    transform: translate(var(--flutuante-x, 0), var(--flutuante-de, 0)) scale(0.98);
   }
 }
 
@@ -778,4 +787,24 @@ main.vidro-painel {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   gap: 1rem;
+}
+
+/* Tour da primeira abertura (Passo 62): o anel em volta do item da barra lateral e o véu no resto
+   da janela (a sombra enorme). Só desenha: o clique fica bloqueado pelo inert da janela. Desliza
+   de um item para o outro (transform), para o olho seguir a parada. */
+.tour-destaque {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: calc(var(--z-flutuante) - 1);
+  pointer-events: none;
+  border-radius: var(--raio-item);
+  outline: 2px solid var(--foco);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--veu) 55%, transparent);
+  transition: transform var(--dur-base) var(--ease-entrada);
+}
+/* O balão recebe o foco para o leitor de tela ler a parada; o anel fica nos botões dele. */
+.tour-balao:focus-visible {
+  outline: none;
 }

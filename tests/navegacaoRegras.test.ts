@@ -239,8 +239,7 @@ test('as abas do servidor e as seções das configurações seguem a ESPEC', () 
     'Pastas e downloads',
     'Conta Microsoft',
     'Atualizações',
-    'Ajuda e problemas',
-    'Avançado'
+    'Ajuda e problemas'
   ])
 })
 

@@ -8,6 +8,7 @@ import {
   indiceDeInstalacoes,
   instalacaoSalva,
   irParaRota,
+  virarAmigo,
   pastaServidor,
   test
 } from './apoio'
@@ -55,9 +56,9 @@ async function tamanho(a: AppDeTeste, w: number, h: number): Promise<void> {
   await expect.poll(() => a.janela.evaluate(() => innerWidth)).toBe(w)
 }
 
-// Sem servidor: nas boas-vindas, o modo amigo.
+// Sem servidor: pula o tour e fica no modo amigo.
 async function soJogar(j: Page): Promise<void> {
-  await j.getByRole('button', { name: /Só vou jogar com amigos/ }).click()
+  await virarAmigo(j)
 }
 
 const linha = (j: Page, id: string): ReturnType<Page['locator']> => j.getByTestId(`opcao-${id}`)
@@ -187,7 +188,8 @@ test('lista de seções: mouse e teclado nos 3 tamanhos e as abas na janela pequ
     await expect(lista.locator('[data-secao="Jogo"]')).toBeFocused()
     await expect(titulo).toHaveText('Jogo')
     await j.keyboard.press('End')
-    await expect(lista.locator('[data-secao="Avançado"]')).toBeFocused()
+    await expect(lista.locator('[data-secao="Ajuda e problemas"]')).toBeFocused()
+    await expect(lista.locator('[data-secao="Avançado"]')).toHaveCount(0)
     await j.keyboard.press('ArrowDown') // dá a volta
     await expect(titulo).toHaveText('Aparência')
     // Só a seção ativa entra no Tab; o próximo Tab vai para o painel.

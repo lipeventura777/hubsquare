@@ -90,10 +90,10 @@ export function ContaMicrosoft(): React.JSX.Element {
             {erro && <MensagemErro erro={erro} />}
           </div>
         )}
-        <LinhaConfig
-          rotulo={t('conta.ondeFicaTitulo')}
-          explicacao={conta && !conta.guardaNoDisco ? t('conta.semCifra') : t('conta.ondeFica')}
-        />
+        {/* Só quando o Windows não deixa cifrar: aí o login não sobrevive ao fechar o app. */}
+        {conta && !conta.guardaNoDisco && (
+          <LinhaConfig rotulo={t('conta.ondeFicaTitulo')} explicacao={t('conta.semCifra')} />
+        )}
       </GrupoConfig>
     </CorpoDeConfiguracoes>
   )

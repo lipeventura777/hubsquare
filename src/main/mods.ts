@@ -759,7 +759,8 @@ interface AtualizacaoInterna extends AtualizacaoMod {
 
 async function procurarAtualizacoes(
   info: InfoServidor,
-  ctx: Contexto
+  ctx: Contexto,
+  semCurseForge = false
 ): Promise<AtualizacaoInterna[]> {
   const lista = await lerLista(info)
   const comPendencia = new Set(lista.pendentes.map((p) => p.arquivo))
@@ -776,6 +777,7 @@ async function procurarAtualizacoes(
   for (const a of naPasta) {
     const r = deOutraFonte.get(a.nome)
     if (!r?.fonte || travados.has(`${r.fonte}:${r.projetoId}`)) continue
+    if (semCurseForge && r.fonte === 'curseforge') continue
     // Sem chave do CurseForge (ou sem internet), aquele item só fica sem verificar.
     const nova = await (r.fonte === 'curseforge' ? novaCF : novaHangar)(
       info,
@@ -826,8 +828,12 @@ async function procurarAtualizacoes(
   return [...doModrinth, ...outras]
 }
 
-export async function listarAtualizacoes(info: InfoServidor): Promise<AtualizacaoMod[]> {
-  return (await procurarAtualizacoes(info, contexto(info))).map(
+// semCurseForge (Passo 61): o Início confere sozinho, e o CurseForge não aceita pedido adiantado.
+export async function listarAtualizacoes(
+  info: InfoServidor,
+  semCurseForge = false
+): Promise<AtualizacaoMod[]> {
+  return (await procurarAtualizacoes(info, contexto(info), semCurseForge)).map(
     ({ arquivo, titulo, icone, versaoAtual, versaoNova, fonte, manual }) => ({
       arquivo,
       titulo,

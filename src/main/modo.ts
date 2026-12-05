@@ -58,7 +58,7 @@ export async function decidirAoAbrir(argv: string[]): Promise<ModoApp | null> {
   const d = decidirModo({ salvo, temServidores, abertoPorConvite: !!convite })
   modo = d.modo
   sugerirAmigo = d.sugerirAmigo
-  // Quem já tinha servidores fica gravado no completo (não vê as boas-vindas depois).
+  // Quem já tinha servidores fica gravado no completo (não vê o tour da primeira abertura).
   if (!salvo && d.modo) await gravar(d.modo)
   return modo
 }

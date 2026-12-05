@@ -1,7 +1,7 @@
 import { type Locator, type Page } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, test, type AppDeTeste, irParaRota } from './apoio'
+import { expect, test, type AppDeTeste, irParaRota, virarAmigo } from './apoio'
 import { PIX_COPIA_E_COLA } from '../../src/shared/apoioRegras'
 
 // Apoiar o projeto (Engrenagem › Sobre): doação opcional, nunca desbloqueia nada. Português mostra o
@@ -38,9 +38,7 @@ async function abrirSobre(
       )
     })
     const j = a.janela
-    await j
-      .getByRole('button', { name: /Só vou jogar com amigos|I'll just play with friends/ })
-      .click()
+    await virarAmigo(j)
     await irParaRota(j, { pagina: 'Configurações', secao: 'Ajuda e problemas', sub: 'Sobre' })
     await expect(j.getByText(/Relatar problema|Report a problem/).first()).toBeVisible()
     return a

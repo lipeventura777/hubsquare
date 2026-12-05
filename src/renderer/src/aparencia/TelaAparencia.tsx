@@ -14,7 +14,8 @@ import { Esqueleto } from '../componentes/movimento'
 import { LinhaIdioma } from '../estrutura/EscolherIdioma'
 import { CorpoDeConfiguracoes, GrupoConfig, LinhaConfig } from '../componentes/ListaConfiguracoes'
 import { useAvisarSalvo, useIrAoGrupo } from '../componentes/contextosConfiguracoes'
-import { Aviso, Botao, Dialogo, Interruptor, OpcaoRadio, Segmentado, Selo } from '../componentes/ui'
+import { ModoDoApp } from '../playsquare/ModoDoApp'
+import { Aviso, Botao, Dialogo, Interruptor, OpcaoRadio, Segmentado } from '../componentes/ui'
 import { MODOS_ANIMACAO, modoInicial, type ModoAnimacao } from '../../../shared/animacaoRegras'
 import {
   TAMANHOS_INTERFACE,
@@ -145,6 +146,9 @@ export function SecaoAparencia({ grupo }: { grupo?: string }): React.JSX.Element
         </LinhaConfig>
         <LinhaIdioma />
       </GrupoConfig>
+      <GrupoConfig id="Modo do app">
+        <ModoDoApp />
+      </GrupoConfig>
     </CorpoDeConfiguracoes>
   )
 }
@@ -158,12 +162,7 @@ const OPCOES_TEMA: { tema: TemaApp; nome: string; dica: string }[] = [
 
 // As quatro opções de tema, cada uma com a miniatura desenhada com as cores do próprio tema.
 // A troca é na hora e fica salva. Setas do teclado andam entre as opções (grupo de rádio).
-// sugerido: o tema que ganha o selo "sugerido" (a primeira abertura destaca o Minecraft).
-// compacta: as quatro numa linha, sem a frase de cada uma (primeira abertura).
-export function EscolhaDeTema({
-  sugerido,
-  compacta = false
-}: { sugerido?: TemaApp; compacta?: boolean } = {}): React.JSX.Element {
+export function EscolhaDeTema(): React.JSX.Element {
   const { aparencia, mudar } = useAparencia()
   const avisar = useAvisarSalvo()
   const grupo = useRef<HTMLDivElement>(null)
@@ -193,7 +192,7 @@ export function EscolhaDeTema({
       role="radiogroup"
       aria-label={t('tema.titulo')}
       onKeyDown={teclas}
-      className={`grid gap-3 ${compacta ? 'grid-cols-4' : 'grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]'}`}
+      className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3"
     >
       {OPCOES_TEMA.map((o) => {
         const ativa = o.tema === atual
@@ -220,11 +219,8 @@ export function EscolhaDeTema({
                 <Miniatura tema={o.tema} />
               </span>
             )}
-            <span className="flex items-center gap-2 px-1 text-corpo font-semibold">
-              {o.nome}
-              {o.tema === sugerido && <Selo tom="destaque">{t('boasVindas.sugerido')}</Selo>}
-            </span>
-            {!compacta && <span className="px-1 pb-1 text-secundario text-muted">{o.dica}</span>}
+            <span className="flex items-center gap-2 px-1 text-corpo font-semibold">{o.nome}</span>
+            <span className="px-1 pb-1 text-secundario text-muted">{o.dica}</span>
           </button>
         )
       })}

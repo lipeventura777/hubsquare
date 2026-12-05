@@ -26,7 +26,8 @@ import { BarraLateral } from './estrutura/BarraLateral'
 import { CabecalhoPagina, Divisoes } from './estrutura/CabecalhoPagina'
 import { TelaInicio } from './estrutura/TelaInicio'
 import { FundoDoApp } from './fundo/Fundo'
-import { BoasVindas } from './estrutura/BoasVindas'
+import { Tour } from './estrutura/Tour'
+import { paradasDoTour } from '../../shared/tourRegras'
 import { EscolherIdioma } from './estrutura/EscolherIdioma'
 import { voltouDoIdioma } from './idioma'
 import { descartarMudancasPendentes, temMudancasPendentes } from './estrutura/mudancasPendentes'
@@ -44,6 +45,7 @@ import {
   EVENTO_FUNDO_SERVIDOR,
   irPara,
   EVENTO_MODO,
+  EVENTO_TOUR,
   guardarConviteParaColar,
   type PedidoDeArea
 } from './estrutura/navegar'
@@ -108,7 +110,6 @@ function App(): React.JSX.Element {
   return (
     <AparenciaProvider>
       <FundoDoTema />
-      <OfertaMinecraft />
       {Galeria && (location.pathname === '/dev/componentes' || location.hash === '#galeria') ? (
         <Suspense>
           <Galeria />
@@ -205,7 +206,11 @@ function Janela(): React.JSX.Element {
   // Fase V11: modo vitrine, só no Jogar (o Passo 58 tirou da Visão geral). O título recolhe e a barra
   // fica como estava (dá para recolher e abrir nela); Esc ou trocar de tela traz o painel de volta.
   const emVitrine = vitrine && rota.pagina === 'Jogar'
-  const recolhida = barraRecolhida(escolhaBarra, largura)
+  // Passo 62: o tour. Enquanto ele roda a barra fica aberta sem gravar a escolha, então ela volta
+  // como estava no fim. O tour termina no Início, que tem "Criar um servidor".
+  const [tour, setTour] = useState<{ amigo: boolean; indice: number } | null>(null)
+  const convitePendente = useRef<string | null>(null)
+  const recolhida = tour ? false : barraRecolhida(escolhaBarra, largura)
 
   // Passo 57: sair de um grupo com campos não salvos pergunta antes.
   // "depois" roda só quando a troca acontece (o atalho relê o servidor e remonta a tela).
@@ -281,9 +286,21 @@ function Janela(): React.JSX.Element {
 
   // Modo do app (Fase M6): boas-vindas na primeira vez; no amigo, só o PlaySquare.
   const [modoApp, setModoApp] = useState<EstadoModo | undefined>(undefined)
+  // Lê o modo uma vez só, na abertura. A primeira abertura grava o modo: uma segunda leitura (o efeito
+  // de baixo roda de novo quando "ir" muda) já acharia o modo gravado e não começaria o tour.
   useEffect(() => {
-    window.api.estadoModo().then((r) => {
+    // Com a pergunta do idioma na tela, espera: a escolha recarrega a janela e o tour vem depois.
+    if (window.api.idioma.perguntar) return
+    window.api.estadoModo().then(async (r) => {
       if (!r.ok) return setModoApp({ modo: 'completo', sugerirAmigo: false, convite: null })
+      // Primeira abertura (sem modo-app.json): grava o modo completo já, para fechar no meio do tour
+      // contar como visto, e começa o tour. O convite que abriu o app fica para depois dele.
+      if (r.valor.modo === null) {
+        const escolhido = await window.api.escolherModoApp('completo')
+        convitePendente.current = r.valor.convite
+        setTour({ amigo: false, indice: 0 })
+        return setModoApp(escolhido.ok ? escolhido.valor : { ...r.valor, modo: 'completo' })
+      }
       setModoApp(r.valor)
       // Já escolhido e aberto por um convite: Instalações com ele colado.
       if (r.valor.modo && r.valor.convite) {
@@ -291,13 +308,15 @@ function Janela(): React.JSX.Element {
         irPara({ area: 'play', pagina: 'Instalações' })
       }
     })
+  }, [])
+  useEffect(() => {
     const mudou = (e: Event): void => {
       const novo = (e as CustomEvent<EstadoModo>).detail
       setModoApp(novo)
-      // No amigo, fica onde o modo é trocado (Configurações › Avançado); no completo, o servidor.
+      // No amigo, fica onde o modo é trocado (fim de Configurações › Aparência); no completo, o servidor.
       ir(
         novo.modo === 'amigo'
-          ? { pagina: 'Configurações', secao: 'Avançado' }
+          ? { pagina: 'Configurações', secao: 'Aparência', sub: 'Modo do app' }
           : { pagina: 'Servidor', aba: 'Visão geral' }
       )
     }
@@ -305,6 +324,13 @@ function Janela(): React.JSX.Element {
     return () => window.removeEventListener(EVENTO_MODO, mudou)
   }, [ir])
   const amigo = modoApp?.modo === 'amigo'
+
+  // Configurações › Ajuda e problemas › Rever o tour.
+  useEffect(() => {
+    const rever = (): void => setTour({ amigo, indice: 0 })
+    window.addEventListener(EVENTO_TOUR, rever)
+    return () => window.removeEventListener(EVENTO_TOUR, rever)
+  }, [amigo])
 
   // Outras telas pedem para abrir uma página pelo nome antigo (ex.: o card de atualizações).
   useEffect(() => {
@@ -392,8 +418,11 @@ function Janela(): React.JSX.Element {
     setEscolhaBarra(nova)
   }, [escolhaBarra])
 
-  // Ctrl+B recolhe e abre a barra (o mesmo atalho de editores como o VS Code).
+  // Ctrl+B recolhe e abre a barra (o mesmo atalho de editores como o VS Code). Durante o tour não:
+  // a barra fica aberta e a escolha de antes volta no fim.
+  const emTour = tour !== null
   useEffect(() => {
+    if (emTour) return
     const tecla = (e: KeyboardEvent): void => {
       if (!e.ctrlKey || e.altKey || e.shiftKey || e.metaKey || e.key.toLowerCase() !== 'b') return
       if (e.defaultPrevented || escrevendo(e.target)) return
@@ -402,31 +431,12 @@ function Janela(): React.JSX.Element {
     }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
-  }, [alternarRecolhida])
+  }, [alternarRecolhida, emTour])
 
   if (window.api.idioma.perguntar) return <EscolherIdioma />
   if (modoApp === undefined) return <div className="h-screen" />
-  if (modoApp.modo === null) {
-    return (
-      <BoasVindas
-        sugerirAmigo={modoApp.sugerirAmigo}
-        temConvite={!!modoApp.convite}
-        aoEscolher={async (modo) => {
-          const r = await window.api.escolherModoApp(modo)
-          if (!r.ok) return r.erro
-          setModoApp(r.valor)
-          if (modo === 'amigo' && modoApp.convite) {
-            guardarConviteParaColar(modoApp.convite)
-            ir({ pagina: 'Instalações' })
-          }
-          return null
-        }}
-      />
-    )
-  }
-
-  // Modo amigo (Fase M6): sem servidor não abre o assistente; fica no PlaySquare.
-  if ((info === null && !amigo) || criando) {
+  // O assistente abre só pelo "Criar" (Início ou Servidores). Sem servidor, o app fica no Início.
+  if (criando) {
     return (
       // O assistente não tem barra lateral e usa só o fundo do app.
       <div className="flex h-screen overflow-clip bg-app text-texto">
@@ -443,22 +453,40 @@ function Janela(): React.JSX.Element {
           <Assistente
             // O servidor novo vira o ativo; recarregar faz todas as telas lerem ele.
             aoConcluir={recarregarNoServidor}
-            aoCancelar={info ? () => setCriando(false) : undefined}
+            aoCancelar={() => setCriando(false)}
           />
         )}
+        <OfertaMinecraft />
       </div>
     )
   }
 
   // Pela barra lateral: a página com a última aba vista. Explorar abre sempre fora do modo travado,
   // no último destino escolhido por aqui (Passo 60).
-  function irPagina(p: PaginaApp): void {
+  // forcar: o tour troca de tela sem perguntar sobre campos não salvos (nada de diálogo nele).
+  function irPagina(p: PaginaApp, forcar = false): void {
     if (p === 'Explorar') {
       const servidor = lerDestino(lerArmazenado(CHAVE_DESTINO))?.tipo === 'servidor'
-      return ir({ pagina: 'Explorar', aba: servidor && !amigo && info ? 'servidor' : 'jogo' })
+      return ir(
+        { pagina: 'Explorar', aba: servidor && !amigo && info ? 'servidor' : 'jogo' },
+        forcar
+      )
     }
-    ir(ultimas.current[p] ?? { pagina: p })
+    ir(ultimas.current[p] ?? { pagina: p }, forcar)
   }
+
+  // Fim do tour (Começar, Pular, Esc): a janela volta a responder na hora e fica no Início.
+  function fecharTour(): void {
+    setTour(null)
+    ir({ pagina: 'Início' }, true)
+    // Aberto por um convite: fica guardado e Instalações abre com ele colado.
+    if (convitePendente.current) {
+      guardarConviteParaColar(convitePendente.current)
+      convitePendente.current = null
+    }
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-nav="Início"]')?.focus())
+  }
+  const paradas = tour ? paradasDoTour(tour.amigo) : []
 
   const marcas = {
     novidade: (
@@ -494,7 +522,11 @@ function Janela(): React.JSX.Element {
   }
 
   return (
-    <div className="flex h-screen bg-app text-texto" data-vitrine={emVitrine || undefined}>
+    <div
+      className="flex h-screen bg-app text-texto"
+      data-vitrine={emVitrine || undefined}
+      inert={tour !== null}
+    >
       <BarraLateral
         rota={rota}
         aoIr={irPagina}
@@ -524,6 +556,16 @@ function Janela(): React.JSX.Element {
       </div>
       <Avisos />
       <DownloadsNecessarios />
+      {tour === null && <OfertaMinecraft />}
+      {tour && (
+        <Tour
+          paradas={paradas}
+          indice={tour.indice}
+          aoMudar={(indice) => setTour({ ...tour, indice })}
+          aoIr={(p) => irPagina(p, true)}
+          aoFechar={fecharTour}
+        />
+      )}
       <Dialogo
         aberto={saida !== null}
         titulo={t('configuracoes.sairSemSalvar')}

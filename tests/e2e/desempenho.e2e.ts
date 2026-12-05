@@ -27,7 +27,7 @@ for (const bioma of BIOMAS) {
         mkdirSync(dados, { recursive: true })
         writeFileSync(join(dados, 'aparencia.json'), JSON.stringify({ bioma, ...s.prefs }))
       })
-      await expect(a.janela.getByText('Bem-vindo ao HubSquare')).toBeVisible()
+      await expect(a.janela.getByTestId('tour')).toBeVisible()
       const pausado = s.nome.startsWith('pausado')
       // A janela só aparece no ready-to-show: minimizar antes disso não vale (ela volta a aparecer).
       await a.janela.waitForTimeout(2000)

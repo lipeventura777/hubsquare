@@ -46,11 +46,15 @@ export async function trocarComPaciencia(de: string, para: string, tentativas = 
   }
 }
 
-export function gravarComSeguranca(arquivo: string, texto: string): Promise<void> {
+export function gravarComSeguranca(
+  arquivo: string,
+  texto: string,
+  codificacao: BufferEncoding = 'utf8'
+): Promise<void> {
   const vez = (filas.get(arquivo) ?? Promise.resolve())
     .catch(() => undefined)
     .then(async () => {
-      await writeFile(`${arquivo}.tmp`, texto)
+      await writeFile(`${arquivo}.tmp`, texto, codificacao)
       await trocarComPaciencia(`${arquivo}.tmp`, arquivo)
     })
   filas.set(arquivo, vez)

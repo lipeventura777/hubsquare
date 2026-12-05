@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ErroTela, RelatoEnviado, TipoRelato } from '../../../shared/tipos'
+import { IconeArquivos } from '../icones'
 import { MensagemErro } from './MensagemErro'
 import { Aviso, Botao, CaixaSelecao, Dialogo, Selecao } from './ui'
 import { t } from '../../../shared/i18n'
@@ -155,15 +156,55 @@ function DialogoRelatar({ aoFechar }: { aoFechar: () => void }): React.JSX.Eleme
             </span>
           </Aviso>
         )}
-        {enviado?.arquivo && (enviado.via === 'github' || !enviado.abriu) && (
-          <div>
-            <Botao tamanho="pequeno" onClick={() => void mostrarArquivo()}>
-              {t('relatar.mostrarOArquivo')}
-            </Botao>
-          </div>
+        {enviado?.arquivo && (
+          <FichaDoArquivo
+            envio={enviado}
+            nome={enviado.arquivo}
+            aoMostrar={() => void mostrarArquivo()}
+          />
         )}
         {erro && <MensagemErro erro={erro} />}
       </div>
     </Dialogo>
+  )
+}
+
+// Passo 61: o relatório gerado como ficha. Arrastar leva o arquivo para fora do app; quem usa o
+// teclado tem o "Mostrar na pasta".
+function FichaDoArquivo({
+  envio,
+  nome,
+  aoMostrar
+}: {
+  envio: RelatoEnviado // muda a cada geração, mesmo quando o nome se repete
+  nome: string
+  aoMostrar: () => void
+}): React.JSX.Element {
+  // O diálogo rola por dentro: em janela baixa, a ficha nova aparece sem a pessoa procurar.
+  const ref = useRef<HTMLDivElement>(null)
+  // Com chaves: o Chromium devolve uma Promise do scrollIntoView, e o efeito não pode devolvê-la.
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: 'nearest' })
+  }, [envio])
+  return (
+    <div
+      ref={ref}
+      data-testid="ficha-relatorio"
+      draggable
+      onDragStart={(e) => {
+        e.preventDefault()
+        window.api.arrastarRelatorio()
+      }}
+      className="flex cursor-grab flex-wrap items-center gap-3 rounded-(--raio-item) border border-borda bg-panel-2 p-3 active:cursor-grabbing"
+    >
+      <IconeArquivos className="h-8 w-8 shrink-0" />
+      <span className="min-w-[15rem] flex-1">
+        <span className="block font-bold break-words">{nome}</span>
+        <span className="block text-secundario text-texto-suave">{t('relatar.arrasteAFicha')}</span>
+      </span>
+      <Botao tamanho="pequeno" onClick={aoMostrar}>
+        {t('relatar.mostrarNaPasta')}
+      </Botao>
+    </div>
   )
 }

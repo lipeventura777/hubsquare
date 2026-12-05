@@ -95,6 +95,8 @@
 /* ---------- Minecraft: o céu do bioma atrás, superfícies quase opacas por cima ---------- */
 :root,
 [data-tema='minecraft'] {
+  /* A Pixelify junta "fi" num glifo que parece um "A" ("ConAgurações"). A propriedade é herdada. */
+  font-variant-ligatures: none;
   color-scheme: dark;
   --fundo: transparent;
   --painel-conteudo: rgba(11, 14, 19, 0.84);

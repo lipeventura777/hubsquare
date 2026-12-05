@@ -35,7 +35,7 @@ async function trocarIdioma(j: Page, nome: 'English (US)' | 'Português (Brasil)
   ).toHaveText(nome)
 }
 
-test('primeira abertura: escolhe o idioma antes das boas-vindas', async ({ abrir }) => {
+test('primeira abertura: escolhe o idioma antes do tour', async ({ abrir }) => {
   const a = await abrir('app', (p) => rmSync(join(dados(p), 'idioma.json')))
   const j = a.janela
   await expect(j.getByRole('radio', { name: 'Português (Brasil)' })).toBeVisible()
@@ -44,9 +44,9 @@ test('primeira abertura: escolhe o idioma antes das boas-vindas', async ({ abrir
   const recarregou = j.waitForEvent('load')
   await j.getByRole('button', { name: 'Continue' }).click()
   await recarregou
-  // As boas-vindas do modo (Fase M6) já em inglês.
-  await expect(j.getByText('Welcome to HubSquare')).toBeVisible()
-  await expect(j.getByRole('button', { name: /I'll host servers/ })).toBeVisible()
+  // O tour (Passo 62) já em inglês.
+  await expect(j.getByTestId('tour')).toHaveAccessibleName(/^Step 1 of 6 /)
+  await expect(j.getByTestId('tour').getByRole('button', { name: 'Skip' })).toBeVisible()
   expect(idiomaSalvo(a.pasta)).toBe('en-US')
   expect(await j.evaluate(() => document.documentElement.lang)).toBe('en-US')
 })
@@ -59,7 +59,7 @@ test('instalação antiga (de antes da tradução): continua em português, sem 
     writeFileSync(join(dados(p), 'modo-app.json'), JSON.stringify({ modo: 'completo' }))
   })
   const j = a.janela
-  await expect(j.getByText('Que tipo de servidor?')).toBeVisible()
+  await expect(j.locator('[data-nav="Início"]')).toHaveAttribute('aria-current', 'page')
   await expect(j.getByRole('radio', { name: 'English (US)' })).toHaveCount(0)
   expect(idiomaSalvo(a.pasta)).toBe('pt-BR')
 })

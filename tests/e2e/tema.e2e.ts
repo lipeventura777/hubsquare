@@ -1,7 +1,7 @@
 import { cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Locator, type Page } from '@playwright/test'
-import { type AppDeTeste, expect, prepararPlay, test, pagina } from './apoio'
+import { type AppDeTeste, expect, prepararPlay, pularTour, test, pagina } from './apoio'
 
 // Passo 53: temas Minecraft, Escuro e Claro. A troca é na hora (sem recarregar a tela) e fica
 // depois de reabrir o app; o fundo animado só existe no Minecraft; o tamanho da interface muda o
@@ -86,36 +86,54 @@ test('tema: instalação nova segue o Windows e oferece o Minecraft uma vez', as
   const html = j.locator('html')
   await expect(html).toHaveAttribute('data-tema', /^(escuro|claro)$/)
   await expect(fundoAnimado(j)).toHaveCount(0)
-  // Passo 58: a primeira abertura oferece os temas, com o Minecraft sugerido. O aviso do canto
-  // não aparece junto, e a oferta fica marcada como feita.
-  await expect(j.getByRole('heading', { name: 'Bem-vindo ao HubSquare' })).toBeVisible()
-  const minecraft = j.getByRole('radio', { name: /^Minecraft/ })
-  await expect(minecraft.getByText('sugerido')).toBeVisible()
-  await expect(j.getByRole('region', { name: 'Quer o visual do Minecraft?' })).toHaveCount(0)
-  await expect.poll(() => salvo(a)).toMatchObject({ temaApp: 'sistema', oferecerMinecraft: false })
-
-  await minecraft.click()
+  // Passo 62: a primeira abertura mostra o tour no tema do Windows. A oferta do canto espera o
+  // tour acabar e aparece uma vez só.
+  const oferta = (p: Page): Locator =>
+    p.getByRole('region', { name: 'Quer o visual do Minecraft?' })
+  await expect(j.getByTestId('tour')).toBeVisible()
+  await expect(oferta(j)).toHaveCount(0)
+  await pularTour(j)
+  await expect(oferta(j)).toBeVisible()
+  await oferta(j).getByRole('button', { name: 'Usar o Minecraft' }).click()
   await expect(html).toHaveAttribute('data-tema', 'minecraft')
   await expect(fundoAnimado(j)).not.toHaveCount(0)
   await expect
     .poll(() => salvo(a))
     .toMatchObject({ temaApp: 'minecraft', oferecerMinecraft: false })
 
-  // Pular: modo completo com o tema marcado. A tela não volta, nem a oferta.
+  // "Agora não": continua no tema do Windows. Ao reabrir, nem o tour nem a oferta voltam.
   await a.app.close()
   const b = await abrir('outra')
-  await expect(b.janela.getByRole('heading', { name: 'Bem-vindo ao HubSquare' })).toBeVisible()
-  await b.janela.getByRole('button', { name: 'Pular' }).click()
-  await expect(b.janela.getByText('Que tipo de servidor?')).toBeVisible()
+  await pularTour(b.janela)
+  await oferta(b.janela).getByRole('button', { name: 'Agora não' }).click()
   await expect.poll(() => salvo(b)).toMatchObject({ temaApp: 'sistema', oferecerMinecraft: false })
   await b.app.close()
   const c = await abrir('outra-reaberta', (p) =>
     cpSync(join(b.pasta, 'appData'), join(p, 'appData'), { recursive: true })
   )
   await expect(c.janela.locator('html')).toHaveAttribute('data-tema', /^(escuro|claro)$/)
-  await expect(c.janela.getByText('Que tipo de servidor?')).toBeVisible()
-  await expect(c.janela.getByRole('heading', { name: 'Bem-vindo ao HubSquare' })).toHaveCount(0)
-  await expect(c.janela.getByRole('region', { name: 'Quer o visual do Minecraft?' })).toHaveCount(0)
+  // Sem servidor, numa abertura seguinte, o app abre no Início (o assistente só pelo Criar).
+  await expect(c.janela.locator('[data-nav="Início"]')).toHaveAttribute('aria-current', 'page')
+  await expect(c.janela.getByText('Que tipo de servidor?')).toHaveCount(0)
+  await expect(c.janela.getByTestId('tour')).toHaveCount(0)
+  await expect(oferta(c.janela)).toHaveCount(0)
+})
+
+// Passo 62: fechar no meio do tour, sem responder a oferta: na volta, segue o Windows e a oferta
+// continua esperando.
+test('tema: fechar no meio do tour mantém o tema do Windows e a oferta', async ({ abrir }) => {
+  const a = await abrir()
+  await expect(a.janela.getByTestId('tour')).toBeVisible()
+  await a.janela.keyboard.press('ArrowRight')
+  await a.app.close()
+  const b = await abrir('volta', (p) =>
+    cpSync(join(a.pasta, 'appData'), join(p, 'appData'), { recursive: true })
+  )
+  const j = b.janela
+  await expect(j.locator('html')).toHaveAttribute('data-tema', /^(escuro|claro)$/)
+  await expect(j.getByTestId('tour')).toHaveCount(0)
+  await expect(j.getByRole('region', { name: 'Quer o visual do Minecraft?' })).toBeVisible()
+  expect(salvo(b)).toMatchObject({ temaApp: 'sistema', oferecerMinecraft: true })
 })
 
 // Passo 59: fechar o app logo depois de uma mudança (antes do atraso de gravação) não perde nada.

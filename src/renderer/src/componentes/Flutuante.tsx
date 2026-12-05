@@ -109,13 +109,14 @@ export function Flutuante({
     return () => clearTimeout(t)
   }, [aberto, montado, ancora])
 
-  // Mostra na camada do topo e posiciona antes de pintar (sem piscar no lugar errado).
+  // Mostra na camada do topo e posiciona antes de pintar (sem piscar no lugar errado). Depende do
+  // destino: quem nasce aberto (o balão do tour) só tem a camada depois que ele aparece.
   useLayoutEffect(() => {
     const el = camada.current
     if (!montado || !el) return
     if (!el.matches(':popover-open')) el.showPopover?.()
     setPos(medir(ancora.current, el, lado, alinhar, larguraDaAncora))
-  }, [montado, ancora, lado, alinhar, larguraDaAncora])
+  }, [montado, destino, ancora, lado, alinhar, larguraDaAncora])
 
   useEffect(() => {
     if (!montado || saindo) return
@@ -154,7 +155,7 @@ export function Flutuante({
       document.removeEventListener('mousedown', fora, true)
       document.removeEventListener('keydown', esc, true)
     }
-  }, [montado, saindo, ancora, lado, alinhar, larguraDaAncora, fecharAoClicarFora])
+  }, [montado, destino, saindo, ancora, lado, alinhar, larguraDaAncora, fecharAoClicarFora])
 
   if (!montado || !destino) return null
   return createPortal(
@@ -171,7 +172,7 @@ export function Flutuante({
         minWidth: pos?.minWidth,
         visibility: pos ? 'visible' : 'hidden'
       }}
-      className={`flutuante ${pos?.cima ? 'flutuante-cima' : 'flutuante-baixo'} ${saindo ? 'flutuante-saindo' : ''} ${className}`}
+      className={`flutuante ${pos?.direita ? 'flutuante-direita' : pos?.cima ? 'flutuante-cima' : 'flutuante-baixo'} ${saindo ? 'flutuante-saindo' : ''} ${className}`}
     >
       {children}
     </div>,

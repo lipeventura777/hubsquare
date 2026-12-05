@@ -1,9 +1,11 @@
-import { app, shell } from 'electron'
+import { app, shell, type WebContents } from 'electron'
+import { existsSync } from 'fs'
 import { release, version } from 'os'
 import { join } from 'path'
 import type { RelatoEnviado } from '../shared/tipos'
 import { idiomaAtual, t } from '../shared/i18n'
 import { ErroApp } from './erros'
+import iconeDoArquivo from '../../resources/logo-32.png?asset'
 import {
   ehTipoRelato,
   limparDescricao,
@@ -61,4 +63,11 @@ export async function enviarRelato(pedido: unknown): Promise<RelatoEnviado> {
 export function mostrarUltimoRelatorio(): void {
   if (!ultimoRelatorio) throw new ErroApp(t('p.relatar.semRelatorio'), '')
   shell.showItemInFolder(ultimoRelatorio)
+}
+
+// Passo 61: a ficha do relatório pode ser arrastada para o e-mail ou para o GitHub. A tela não
+// manda caminho nenhum: só o .zip que este processo acabou de gerar sai do app.
+export function arrastarUltimoRelatorio(janela: WebContents): void {
+  if (!ultimoRelatorio || !existsSync(ultimoRelatorio)) return
+  janela.startDrag({ file: ultimoRelatorio, icon: iconeDoArquivo })
 }

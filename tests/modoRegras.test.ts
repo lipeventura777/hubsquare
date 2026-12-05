@@ -9,21 +9,21 @@ import {
 
 // Modo amigo (Fase M6): quem decide o modo ao abrir, e o que vale em cada um.
 
-test('primeira abertura, sem servidores: boas-vindas', () => {
+test('primeira abertura, sem servidores: sem modo (o app mostra o tour)', () => {
   assert.deepEqual(decidirModo({ salvo: null, temServidores: false, abertoPorConvite: false }), {
     modo: null,
     sugerirAmigo: false
   })
 })
 
-test('aberto por convite e sem servidores: boas-vindas sugerindo o modo amigo', () => {
+test('aberto por convite e sem servidores: sem modo, sugerindo o amigo', () => {
   assert.deepEqual(decidirModo({ salvo: null, temServidores: false, abertoPorConvite: true }), {
     modo: null,
     sugerirAmigo: true
   })
 })
 
-test('quem já tem servidores salvos fica no completo, sem boas-vindas (mesmo com convite)', () => {
+test('quem já tem servidores salvos fica no completo, sem tour (mesmo com convite)', () => {
   for (const abertoPorConvite of [false, true]) {
     assert.deepEqual(decidirModo({ salvo: null, temServidores: true, abertoPorConvite }), {
       modo: 'completo',

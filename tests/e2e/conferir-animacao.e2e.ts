@@ -15,7 +15,7 @@ for (const bioma of ['nether', 'dia'] as const) {
       )
     })
     const j = a.janela
-    await expect(j.getByText('Bem-vindo ao HubSquare')).toBeVisible()
+    await expect(j.getByTestId('tour')).toBeVisible()
     const foto = (): Promise<string> =>
       j.evaluate(() => (document.querySelector('canvas.fixed') as HTMLCanvasElement).toDataURL())
 

@@ -4,7 +4,7 @@ import { expect, portasEscutando, test } from './apoio'
 // Playwright abre é um intermediário, e medir nele dava sempre "nada escutando".
 test('apoio: as portas medidas são as do processo principal do app', async ({ abrir }) => {
   const a = await abrir()
-  await expect(a.janela.getByText('Bem-vindo ao HubSquare')).toBeVisible()
+  await expect(a.janela.getByTestId('tour')).toBeVisible()
   const porta = await a.app.evaluate(async () => {
     const net = (process as unknown as { mainModule: NodeJS.Module }).mainModule.require('net')
     const s = net.createServer()

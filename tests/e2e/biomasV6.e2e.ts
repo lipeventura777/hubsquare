@@ -25,10 +25,10 @@ for (const bioma of NOVOS) {
     mkdirSync(PRINTS, { recursive: true })
     const a = await abrir(bioma, preparar({ bioma, animacaoFundo: 'completa' }))
     const j = a.janela
-    await expect(j.getByText('Bem-vindo ao HubSquare')).toBeVisible()
+    await expect(j.getByTestId('tour')).toBeVisible()
     const quadros: string[] = []
     for (let i = 0; i < 8; i++) {
-      // O canvas do fundo pode ainda não estar montado logo depois das boas-vindas aparecerem.
+      // O canvas do fundo pode ainda não estar montado logo depois do tour aparecer.
       await j.locator('canvas.fixed').waitFor({ state: 'attached' })
       quadros.push(await j.evaluate(fundoDoApp))
       await j.waitForTimeout(1000)
@@ -63,7 +63,7 @@ for (const bioma of NOVOS) {
 test('com menos movimento pedido, o bioma novo fica parado', async ({ abrir }) => {
   const a = await abrir('parado', preparar({ bioma: 'aurora', reduzirAnimacoes: true }))
   const j = a.janela
-  await expect(j.getByText('Bem-vindo ao HubSquare')).toBeVisible()
+  await expect(j.getByTestId('tour')).toBeVisible()
   const antes = await j.evaluate(fundoDoApp)
   await j.waitForTimeout(1500)
   expect(await j.evaluate(fundoDoApp)).toBe(antes)

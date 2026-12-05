@@ -6,7 +6,6 @@ import type {
   ErroTela,
   EstadoJogo,
   Instalacao,
-  LoaderCliente,
   MemoriaJogo,
   Progresso,
   StatusServidorJogo,
@@ -30,7 +29,7 @@ import { classesBotao } from '../componentes/estilos'
 import { IconeAtencao, IconeInstalacoes, IconeOk } from '../icones'
 import { MensagemErro } from '../componentes/MensagemErro'
 import { BarraProgresso, BolinhaStatus, Esqueleto } from '../componentes/movimento'
-import { CabecaJogador, corDoNome } from '../componentes/paineis'
+import { CabecaJogador } from '../componentes/paineis'
 import { Aviso, Botao, CaixaSelecao, EstadoVazio, Menu, Selo, Slider } from '../componentes/ui'
 import { abrirDownloads, useDownloads } from '../mods/DownloadsNecessarios'
 import { irPara, pedirNovaInstalacao } from '../estrutura/navegar'
@@ -43,18 +42,14 @@ import {
   useAbrirLauncherLigado
 } from './Instalar'
 import { t } from '../../../shared/i18n'
+import { NOMES_LOADER } from '../../../shared/tipos'
+import { Capa } from '../componentes/CapaInstalacao'
 
 // Tela Jogar do PlaySquare (Passo 56, ESPEC-UI seção 7): o destaque com a capa da instalação
 // escolhida, o JOGAR e como ele vai abrir; embaixo, "Suas instalações" para trocar com um clique
 // e, por último, Memória, Servidor e Conta, uma linha cada. O JOGAR só abre o jogo: nunca liga nem
 // desliga o servidor. Só o dono tem o botão separado "Ligar servidor e jogar".
 
-const NOMES_LOADER: Record<LoaderCliente, string> = {
-  vanilla: t('telaJogar.vanilla'),
-  fabric: t('telaJogar.fabric'),
-  forge: t('telaJogar.forge'),
-  neoforge: 'NeoForge'
-}
 const CHAVE = 'hubsquare:instalacaoEscolhida' // a mesma do Explorar e do Conteúdo
 const RECENTES = 3 // cartões da fileira, além do "Nova instalação"
 
@@ -303,23 +298,6 @@ function JogarCom({
 }
 
 // ---------- Destaque ----------
-
-// A capa nos temas Escuro e Claro (sem o bioma vivo): a imagem da instalação ou o degradê da cor
-// do nome, o mesmo dos cartões de Instalações.
-function Capa({ i, className = '' }: { i: Instalacao; className?: string }): React.JSX.Element {
-  const cor = corDoNome(i.nome)
-  return i.imagem ? (
-    <img src={i.imagem} alt="" className={`h-full w-full object-cover ${className}`} />
-  ) : (
-    <div
-      aria-hidden="true"
-      className={`h-full w-full ${className}`}
-      style={{
-        background: `linear-gradient(135deg, ${cor}, color-mix(in srgb, ${cor} 55%, black))`
-      }}
-    />
-  )
-}
 
 function Destaque({
   i,

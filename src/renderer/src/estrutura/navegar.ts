@@ -116,3 +116,9 @@ export function recarregarEm(rota: import('../../../shared/navegacaoRegras').Rot
 
 // Passo 60: o último destino escolhido no Explorar pela barra lateral ("servidor" ou "jogo:<id>").
 export const CHAVE_DESTINO = 'hubsquare:destinoExplorar'
+
+// Passo 62: Configurações › Ajuda e problemas › Rever o tour.
+export const EVENTO_TOUR = 'hubsquare:tour'
+export function reverOTour(): void {
+  window.dispatchEvent(new Event(EVENTO_TOUR))
+}

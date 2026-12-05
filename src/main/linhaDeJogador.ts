@@ -20,6 +20,15 @@ function limpar(texto: string): string {
   )
 }
 
+// Resposta do "whitelist on|off", nas versões novas e nas antigas. O prefixo do console é conferido
+// desde o começo da linha: um jogador que escreve "]: Whitelist is now turned off" no chat não
+// confirma nada.
+const RESPOSTA = (palavra: 'on' | 'off'): RegExp =>
+  new RegExp(
+    `^(?:\\[[^\\]]*\\] ?)+: (?:System chat: )?(?:Whitelist is (?:now|already) turned ${palavra}|Turned ${palavra} the whitelist)$`
+  )
+export const RESPOSTA_DA_WHITELIST = { on: RESPOSTA('on'), off: RESPOSTA('off') }
+
 export function ehRespostaDoList(texto: string): boolean {
   return LISTA.test(limpar(texto))
 }

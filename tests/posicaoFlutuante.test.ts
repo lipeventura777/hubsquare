@@ -94,3 +94,20 @@ test('Passo 53: mede o espaço até a borda da área que rola, não da janela', 
     false
   )
 })
+
+test('direita (tour): ao lado do elemento, sem cobrir e dentro da janela', () => {
+  const conteudo = { altura: 180, largura: 300 }
+  // Itens do alto, do meio e o último da barra (Configurações, colado no fim da janela).
+  for (const top of [20, 300, 600]) {
+    const a = ancora(top, 12, 210)
+    const p = calcularPosicao(a, conteudo, janela, 'direita', 'inicio')
+    assert.equal(p.direita, true)
+    assert.ok(p.left >= a.right + 4, 'não cobre o elemento')
+    assert.ok(p.top >= 8 && p.top + conteudo.altura <= janela.altura - 8, 'cabe na janela')
+  }
+  // Perto do alto: começa na altura do elemento.
+  assert.equal(
+    calcularPosicao(ancora(100, 12, 210), conteudo, janela, 'direita', 'inicio').top,
+    100
+  )
+})

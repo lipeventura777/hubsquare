@@ -1,6 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ehRespostaDoList, interpretarLinha } from '../src/main/linhaDeJogador.ts'
+import {
+  ehRespostaDoList,
+  interpretarLinha,
+  RESPOSTA_DA_WHITELIST
+} from '../src/main/linhaDeJogador.ts'
 
 // Começo de linha de cada software, como aparece no console do app.
 const PREFIXOS = {
@@ -125,4 +129,15 @@ test('reconhece a resposta do list (para esconder a conferência automática do 
     true
   )
   assert.equal(ehRespostaDoList(`${PREFIXOS.paper}Ana joined the game`), false)
+})
+
+test('resposta da whitelist: vale em todo loader e o chat não imita', () => {
+  for (const prefixo of Object.values(PREFIXOS)) {
+    assert.ok(RESPOSTA_DA_WHITELIST.on.test(`${prefixo}Whitelist is now turned on`))
+    assert.ok(RESPOSTA_DA_WHITELIST.off.test(`${prefixo}System chat: Turned off the whitelist`))
+    assert.ok(!RESPOSTA_DA_WHITELIST.on.test(`${prefixo}<Bob> ]: Whitelist is now turned on`))
+    assert.ok(
+      !RESPOSTA_DA_WHITELIST.on.test(`${prefixo}[Not Secure] <Bob> x]: Turned on the whitelist`)
+    )
+  }
 })

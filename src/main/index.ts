@@ -189,6 +189,7 @@ import {
   reiniciar,
   servidorAtual
 } from './servidor'
+import { comServidorDesligado } from './servidor'
 import {
   alertaBackups,
   apagarBackups,
@@ -197,6 +198,7 @@ import {
   restaurarBackup,
   backupsEmAndamento
 } from './backup'
+import { compactarMundo } from './backup'
 import { atualizarBandeja, criarBandeja } from './bandeja'
 import { devolverMod, modsDesativados } from './quarentenaMods'
 import { esconderAvisoOnline, estadoOnlineMode } from './avisoOnline'
@@ -219,7 +221,15 @@ import {
   trocarServidor
 } from './listaServidores'
 import { trocarSoftware } from './software'
-import { adicionar, listar, remover } from './whitelist'
+import {
+  adicionar,
+  adicionarQuemJaEntrou,
+  ligarWhitelist,
+  listar,
+  quemJaEntrou,
+  remover,
+  whitelistLigada
+} from './whitelist'
 import {
   alvoJogador,
   escolherPastaInstalacoes,
@@ -282,7 +292,7 @@ import {
   lembrarDiagnostico,
   opcoesRelatorio
 } from './relatorio'
-import { enviarRelato, mostrarUltimoRelatorio } from './relatar'
+import { arrastarUltimoRelatorio, enviarRelato, mostrarUltimoRelatorio } from './relatar'
 import {
   abrirPaginaVersaoApp,
   avisoVersaoApp,
@@ -329,6 +339,7 @@ import {
   escolherImagemInstalacao,
   jogar,
   listarInstalacoes,
+  atualizacoesDasInstalacoes,
   versoesDoLoader
 } from './instalacoes'
 import './uso' // começa a medir CPU e RAM sempre que o servidor liga
@@ -620,6 +631,19 @@ app.whenReady().then(async () => {
     })
   )
 
+  // Passo 61: interruptor da whitelist e "Adicionar quem já entrou".
+  ipcMain.handle('whitelist:situacao', () =>
+    tentar(async () => whitelistLigada(await exigirServidor()))
+  )
+  ipcMain.handle('whitelist:ligar', (_e, ligar: unknown) =>
+    tentar(async () => ligarWhitelist(await exigirServidor(), ligar))
+  )
+  ipcMain.handle('whitelist:quemJaEntrou', () =>
+    tentar(async () => quemJaEntrou(await exigirServidor()))
+  )
+  ipcMain.handle('whitelist:adicionarQuemEntrou', (_e, nomes: unknown) =>
+    tentar(async () => adicionarQuemJaEntrou(await exigirServidor(), nomes))
+  )
   ipcMain.handle('listas:listar', (_e, lista: unknown) =>
     tentar(async () => listar(await exigirServidor(), lista))
   )
@@ -943,6 +967,7 @@ app.whenReady().then(async () => {
 
   // PlaySquare: instalações e Jogar pelo launcher oficial (Fase P1).
   ipcMain.handle('instalacoes:listar', () => tentar(listarInstalacoes))
+  ipcMain.handle('instalacoes:atualizacoes', () => tentar(atualizacoesDasInstalacoes))
   ipcMain.handle('instalacoes:versoes', (_e, loader: unknown) =>
     tentar(() => versoesDoLoader(loader))
   )
@@ -1008,6 +1033,15 @@ app.whenReady().then(async () => {
   ipcMain.handle('relatorio:abrirPasta', () => tentar(abrirPastaDoRelatorio))
   ipcMain.handle('relatar:enviar', (_e, pedido: unknown) => tentar(() => enviarRelato(pedido)))
   ipcMain.handle('relatar:mostrarArquivo', () => tentar(async () => mostrarUltimoRelatorio()))
+  // startDrag precisa acontecer durante o arrasto, então é "on"; a origem é conferida aqui.
+  ipcMain.on('relatar:arrastar', (e) => {
+    if (!origemConfiavel(e)) return recusarOrigem('relatar:arrastar', e)
+    try {
+      arrastarUltimoRelatorio(e.sender)
+    } catch (erro) {
+      registrarErro('index.ts', 'arrastar o relatório para fora do app')(erro)
+    }
+  })
   // Apoiar o projeto: os dados do Pix e o Sponsors; só abre a página no navegador (nada de pagamento aqui).
   ipcMain.handle('apoio:dados', () => tentar(async () => dadosDeApoio()))
   ipcMain.handle('apoio:sponsors', () => tentar(abrirSponsors))
@@ -1157,6 +1191,13 @@ app.whenReady().then(async () => {
 
   ipcMain.handle('backups:alerta', () => comServidor(alertaBackups))
   ipcMain.handle('backups:listar', () => tentar(async () => listarBackups(await exigirServidor())))
+  // Passo 61: "Fazer backup" do Início, só com o servidor desligado. null: ainda não há mundo.
+  ipcMain.handle('backups:fazer', () =>
+    tentar(async () => {
+      const i = await exigirServidor()
+      return comServidorDesligado(() => compactarMundo(i, undefined, 'manual'))
+    })
+  )
   ipcMain.handle('backups:apagar', (_e, arquivos: unknown, nome: unknown) =>
     comServidor((i) => apagarBackups(i, arquivos, nome))
   )

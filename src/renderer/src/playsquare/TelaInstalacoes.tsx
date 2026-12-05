@@ -1,3 +1,4 @@
+import { NOMES_LOADER } from '../../../shared/tipos'
 import { ehForgeAntigo } from '../../../shared/forgeAntigoRegras'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { irPara, pegarConviteParaColar, pegarNovaPedida } from '../estrutura/navegar'
@@ -35,13 +36,6 @@ import { t } from '../../../shared/i18n'
 
 // Tela Instalações do PlaySquare (Fase P1, DESIGN.md seção 6.1.4): cards no padrão "notícias",
 // com Jogar, editar, duplicar, abrir pasta e apagar. Jogar abre o Minecraft Launcher oficial.
-
-const NOMES_LOADER: Record<LoaderCliente, string> = {
-  vanilla: t('telaInstalacoes.vanilla'),
-  fabric: t('telaInstalacoes.fabric'),
-  forge: t('telaInstalacoes.forge'),
-  neoforge: 'NeoForge'
-}
 
 function quando(iso: string | null): string {
   if (!iso) return t('telaInstalacoes.nuncaJogada')

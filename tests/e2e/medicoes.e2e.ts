@@ -35,6 +35,8 @@ const RODADAS = Number(process.env.RODADAS ?? 3)
 const PARADO_S = Number(process.env.PARADO_SEGUNDOS ?? 180)
 const ROTULO = process.env.MEDIDA ?? 'atual'
 const PERFIL = process.env.PERFIL === '1'
+// SO_TROCA=1: só a troca de telas (e o Explorar, que vem antes dela); não escreve no medicoes.md.
+const SO_TROCA = process.env.SO_TROCA === '1'
 const RAIZ = join(__dirname, '..', '..')
 const TRABALHO = join(RAIZ, '.teste', 'medicao')
 const PERFIS = join(RAIZ, '.teste', 'perfis')
@@ -250,7 +252,7 @@ test('@medicao desempenho do app', async ({ abrir, simulado }) => {
 
   for (let rodada = 1; rodada <= RODADAS; rodada++) {
     // a. Abrir o app até o Painel com o LIGAR na tela. b. Análise dos 150 mods.
-    {
+    if (!SO_TROCA) {
       const inicio = Date.now()
       const a = await abrirCopia(`a${rodada}`)
       await expect(painelPronto(a.janela)).toBeVisible({ timeout: 120_000 })
@@ -332,7 +334,7 @@ test('@medicao desempenho do app', async ({ abrir, simulado }) => {
       await a.app.close()
     }
     // e. Memória depois de 3 min parado e CPU com o fundo animado.
-    {
+    if (!SO_TROCA) {
       const a = await abrirCopia(`e${rodada}`)
       const j = a.janela
       await expect(painelPronto(j)).toBeVisible({ timeout: 120_000 })
@@ -374,6 +376,7 @@ test('@medicao desempenho do app', async ({ abrir, simulado }) => {
     }
   }
 
+  if (SO_TROCA) return console.log(`troca: ${mediana(r.troca)} ms (${r.troca.join(' · ')})`)
   const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
     cwd: RAIZ,
     encoding: 'utf8'

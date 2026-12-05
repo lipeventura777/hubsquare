@@ -59,6 +59,22 @@ export function mudarPropriedades(texto: string, mudancas: Record<string, string
   return novas.join(quebra) + quebra
 }
 
+// Troca o valor de uma chave sem tocar em nenhum outro byte: cada linha fica com o próprio fim de
+// linha, e o arquivo continua com ou sem a quebra no final.
+export function mudarSoUmaPropriedade(texto: string, chave: string, valor: string): string {
+  const pedacos = texto.split(/(\r\n|\n|\r)/) // linha, fim de linha, linha...
+  const nova = `${chave}=${codificar(valor)}`
+  let achou = false
+  for (let i = 0; i < pedacos.length; i += 2) {
+    if (chaveDaLinha(pedacos[i])?.chave !== chave) continue
+    pedacos[i] = nova
+    achou = true
+  }
+  if (achou) return pedacos.join('')
+  const quebra = pedacos[1] ?? '\r\n'
+  return texto + (texto && !/[\r\n]$/.test(texto) ? quebra : '') + nova + quebra
+}
+
 // Para o formulário de configs dos mods (Fase 25), que lê e grava .properties de qualquer mod.
 export const decodificarPropriedade = decodificar
 export const codificarPropriedade = codificar

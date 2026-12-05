@@ -6,11 +6,12 @@ import { BotaoRelatar } from '../componentes/RelatarProblema'
 import { BotaoRelatorio } from '../componentes/RelatorioErro'
 import { CorpoDeConfiguracoes, GrupoConfig, LinhaConfig } from '../componentes/ListaConfiguracoes'
 import { useIrAoGrupo } from '../componentes/contextosConfiguracoes'
-import { ModoDoApp } from '../playsquare/ModoDoApp'
 import { SecaoJogo, SecaoPastas } from '../playsquare/ConteudoDoJogo'
 import { AcoesDoApp } from '../registro/TelaRegistro'
 import { AjusteAtualizacoes, AjusteVersaoApp } from './AjusteAtualizacoes'
 import { ContaMicrosoft } from './OpcoesAvancadas'
+import { Botao } from '../componentes/ui'
+import { reverOTour } from '../estrutura/navegar'
 import { t } from '../../../shared/i18n'
 
 // Passo 57: o corpo de cada seção das Configurações do app (ESPEC-UI seção 2). "grupo" é o sub de
@@ -27,14 +28,6 @@ export function SecaoDoApp({ secao, grupo }: { secao: string; grupo?: string }):
       return <SecaoAtualizacoes />
     case 'Ajuda e problemas':
       return <SecaoAjuda grupo={grupo} />
-    case 'Avançado':
-      return (
-        <CorpoDeConfiguracoes>
-          <GrupoConfig>
-            <ModoDoApp />
-          </GrupoConfig>
-        </CorpoDeConfiguracoes>
-      )
     default:
       return <SecaoAparencia key={grupo} grupo={grupo} />
   }
@@ -73,6 +66,9 @@ function SecaoAjuda({ grupo }: { grupo?: string }): React.JSX.Element {
           explicacao={t('conteudoDoJogo.algoDeuErradoORelatorio')}
         >
           <BotaoRelatorio />
+        </LinhaConfig>
+        <LinhaConfig testid="opcao-tour" rotulo={t('tour.rever')}>
+          <Botao onClick={reverOTour}>{t('tour.comecar')}</Botao>
         </LinhaConfig>
       </GrupoConfig>
       <GrupoConfig titulo={t('configuracoes.acoesDoApp')} id="Ações do app">

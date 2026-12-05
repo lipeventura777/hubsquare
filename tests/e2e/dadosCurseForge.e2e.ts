@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { join } from 'node:path'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { criarPeloAssistente, expect, pagina, pastaServidor, test } from './apoio'
+import { criarPeloAssistente, expect, pagina, pastaServidor, test, virarAmigo } from './apoio'
 import { HOST_PROXY, MC, ligarCurseForge, type Simulado } from './simulado'
 
 // Passo 37: do CurseForge, em disco, só os ids. Nome, tamanho, hash e página vêm da API na hora e
@@ -484,7 +484,7 @@ for (const [rotulo, formato, manuais] of [
     try {
       const amigo = await abrir('amigo')
       const j = amigo.janela
-      await j.getByRole('button', { name: /Só vou jogar com amigos/ }).click()
+      await virarAmigo(j)
       await pagina(j, 'Instalações')
       await j.getByRole('button', { name: 'Entrar com convite' }).click()
       await j.getByLabel('Código ou link do convite').fill(dono.codigo)

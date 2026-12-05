@@ -9,7 +9,7 @@ import { useAvisarSalvo } from '../componentes/contextosConfiguracoes'
 import { avisarModo } from '../estrutura/navegar'
 import { t } from '../../../shared/i18n'
 
-// Configurações › Avançado › Modo do app (Fase M6; linha desde o Passo 57). Trocar só muda a tela e os serviços do ServSquare:
+// Configurações › Aparência › Modo do app, no fim (Fase M6; Passo 61). Trocar só muda a tela e os serviços do ServSquare:
 // nenhum servidor, backup ou configuração é apagado. Voltar ao amigo só com o servidor desligado.
 export function ModoDoApp(): React.JSX.Element {
   const [modo, setModo] = useState<ModoApp | null>(null)

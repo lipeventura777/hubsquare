@@ -223,6 +223,32 @@ export function servidorLigado(): boolean {
   return processo !== null
 }
 
+// Espera uma linha do console que combine com `ok` (ou falha com `erro`), até `ms`.
+export function esperarLinha(ok: RegExp, erro: RegExp | null, ms: number): Promise<void> {
+  return new Promise((resolver, falhar) => {
+    const ouvir = (texto: string): void => {
+      if (ok.test(texto)) fim(() => resolver())
+      else if (erro?.test(texto)) fim(() => falhar(new Error(texto)))
+    }
+    const limite = setTimeout(
+      () => fim(() => falhar(new Error(t('p.automacao.oServidorNaoRespondeuATempo')))),
+      ms
+    )
+    const parou = (estado: string): void => {
+      if (estado !== 'ligado')
+        fim(() => falhar(new Error(t('p.automacao.oServidorDesligouNoMeio'))))
+    }
+    const fim = (acao: () => void): void => {
+      clearTimeout(limite)
+      eventos.off('linha', ouvir)
+      eventos.off('estado', parou)
+      acao()
+    }
+    eventos.on('linha', ouvir)
+    eventos.on('estado', parou)
+  })
+}
+
 export function lerEstado(): EstadoServidor {
   return estado
 }

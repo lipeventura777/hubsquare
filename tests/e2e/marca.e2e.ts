@@ -4,8 +4,8 @@ import { type Page } from '@playwright/test'
 import { criarPeloAssistente, expect, test, pagina } from './apoio'
 import { MC } from './simulado'
 
-// Logo nova (cubo chunk): a marca aparece no topo da barra lateral (pequena, 32 px, com o nome),
-// nas boas-vindas (completa, 72 px) e em Sobre (completa, 64 px). Prints em .teste/prints-logo/.
+// Logo nova (cubo chunk): a marca aparece no topo da barra lateral (pequena, 32 px, com o nome)
+// e em Sobre (completa, 64 px). Prints em .teste/prints-logo/.
 
 const PRINTS = join(__dirname, '..', '..', '.teste', 'prints-logo')
 
@@ -21,7 +21,7 @@ const versoes = (j: Page): Promise<{ tamanho: number; versao: string }[]> =>
   )
 
 for (const bioma of ['diaClaro', 'noite'] as const) {
-  test(`marca na barra lateral, em Sobre e nas boas-vindas (${bioma})`, async ({ abrir }) => {
+  test(`marca na barra lateral e em Sobre (${bioma})`, async ({ abrir }) => {
     mkdirSync(PRINTS, { recursive: true })
     const a = await abrir(bioma, (p) => {
       const dados = join(p, 'appData', 'HubSquare')
@@ -30,15 +30,7 @@ for (const bioma of ['diaClaro', 'noite'] as const) {
     })
     const j = a.janela
 
-    // Boas-vindas: a completa de 56 px (Passo 58; a completa vale de 56 px para cima).
-    await expect(j.getByText('Bem-vindo ao HubSquare')).toBeVisible()
-    expect(await versoes(j)).toEqual([{ tamanho: 56, versao: 'completa' }])
-    await j.waitForTimeout(300)
-    await j.screenshot({ path: join(PRINTS, `boas-vindas-${bioma}.png`) })
-
-    // Barra lateral: a pequena de 32 px com o nome.
-    // Quem clica em "Vou hospedar servidores" é o criarPeloAssistente (clicar aqui também travava
-    // quando a tela antiga ainda estava saindo, num PC mais lento).
+    // Barra lateral: a pequena de 32 px com o nome (o criarPeloAssistente pula o tour).
     await criarPeloAssistente(j, 'Servidor Marca', MC)
     const nav = j.getByTestId('barra-lateral')
     await expect(nav.getByText('Hub', { exact: true })).toBeVisible()

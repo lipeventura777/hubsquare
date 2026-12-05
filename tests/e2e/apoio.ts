@@ -562,6 +562,9 @@ export const pagina = async (j: Page, nome: string, aba?: string): Promise<void>
   // Nome que só existe na outra área (ex.: "Ajustes do jogo"), ou cujo item não está na barra
   // (Servidores no modo amigo): vale o da outra área.
   const r = deAntigo(a, nome, aba)
+  // Importar e trocar o software recarregam a janela: sem a barra na tela, a contagem abaixo daria
+  // zero e o teste iria parar no Início.
+  await j.locator('[data-nav="Início"]').waitFor()
   const semItem = !(await j.locator(`[data-nav="${itemAtivo(completarRota(r))}"]`).count())
   return irParaRota(j, r.pagina === 'Início' || semItem ? deAntigo(outra, nome, aba) : r)
 }
@@ -571,17 +574,45 @@ export const pastaServidor = (raiz: string, nome: string): string =>
 
 // Assistente de primeira vez: Paper (recomendado), versão mais nova, nome, EULA e criar.
 // ramMinima: o servidor vai ligar de verdade (teste lento); a RAM mínima cabe em qualquer PC.
+// Passo 62: a primeira abertura mostra o tour. Esc fecha na hora e deixa no Início.
+export async function pularTour(j: Page): Promise<void> {
+  const tour = j.getByTestId('tour')
+  await expect(tour).toBeVisible()
+  await j.keyboard.press('Escape')
+  await expect(tour).toHaveCount(0)
+  await expect(j.locator('[data-nav="Início"]')).toHaveAttribute('aria-current', 'page')
+}
+
+// O modo só de jogo, trocado como em Configurações › Aparência (depois de pular o tour).
+export async function virarAmigo(j: Page): Promise<void> {
+  await pularTour(j)
+  await j.evaluate(async () => {
+    const r = await window.api.escolherModoApp('amigo')
+    if (r.ok) window.dispatchEvent(new CustomEvent('hubsquare:modo', { detail: r.valor }))
+  })
+  await expect(j.locator('[data-nav="Servidores"]')).toHaveCount(0)
+}
+
 export async function criarPeloAssistente(
   j: Page,
   nome: string,
   versao?: string,
   ramMinima = false
 ): Promise<void> {
-  // Fase M6: na primeira abertura, as boas-vindas; quem cria servidor escolhe o completo.
-  const hospedar = j.getByRole('button', { name: /Vou hospedar servidores/ })
-  await expect(j.getByText('Que tipo de servidor?').or(hospedar)).toBeVisible()
-  if (await hospedar.isVisible()) await hospedar.click()
-  await expect(j.getByText('Que tipo de servidor?')).toBeVisible()
+  // Na primeira abertura, o tour; fechado, o Início tem "Criar um servidor". O assistente nunca abre
+  // sozinho. Tenta de novo até abrir: o tour aparece um pouco depois da janela.
+  const assistente = j.getByText('Que tipo de servidor?')
+  const tour = j.getByTestId('tour')
+  await expect(async () => {
+    if (await assistente.isVisible()) return
+    if (await tour.isVisible()) await j.keyboard.press('Escape')
+    await j.locator('[data-nav="Início"]').click({ timeout: 2000 })
+    await j
+      .locator('[data-passo="servidor"]')
+      .getByRole('button', { name: 'Criar' })
+      .click({ timeout: 2000 })
+    await expect(assistente).toBeVisible({ timeout: 2000 })
+  }).toPass({ timeout: 60_000 })
   await j.getByRole('button', { name: 'Próximo' }).click()
   if (versao) await expect(j.getByLabel('Versão do jogo')).toContainText(versao)
   await j.getByRole('button', { name: 'Próximo' }).click()
@@ -638,7 +669,7 @@ export async function amigoAceita(
   recado = ''
 ): Promise<AppDeTeste> {
   const amigo = await abrir('amigo')
-  await amigo.janela.getByRole('button', { name: /Só vou jogar com amigos/ }).click()
+  await virarAmigo(amigo.janela)
   await pagina(amigo.janela, 'Instalações')
   await amigo.janela.getByRole('button', { name: 'Entrar com convite' }).click()
   await amigo.janela.getByLabel('Código ou link do convite').fill(texto)

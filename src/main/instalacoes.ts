@@ -15,6 +15,7 @@ import {
   type EstadoConviteInstalacao,
   type Manifesto,
   type Instalacao,
+  type AtualizacoesDeInstalacoes,
   type LoaderCliente,
   type PedidoInstalacao,
   type ResultadoJogar,
@@ -78,7 +79,7 @@ import { apagarEmTrabalhador, hashEmTrabalhador } from './hashTrabalhador'
 import * as modrinth from './modrinth'
 import { sha1 } from './mods'
 import { registrarPendencias, temCopiaDeDownloadManual } from './downloadsManuais'
-import { arquivosManuais } from './mods'
+import { arquivosManuais, listarAtualizacoes } from './mods'
 import { manifestoParaDisco } from '../shared/dadosCurseForgeRegras'
 import { javaDaVersao } from './mojang'
 import { faltandoDo } from './modsQueFaltam'
@@ -1152,6 +1153,38 @@ export async function definirRecomendados(
     fileSize: a.tamanho
   }))
   await aplicarConteudo(i.pasta, arquivos, [], null, aoProgredir)
+}
+
+// Passo 61: mods com versão nova nas instalações usadas por último, para o "Precisa de atenção" do
+// Início. Fica só na memória, enquanto a pasta mods não muda (no máximo 30 min).
+const CONFERIDAS = 5
+const VALE_MS = 30 * 60_000
+const conferidas = new Map<string, { chave: string; quando: number; mods: number }>()
+
+export async function atualizacoesDasInstalacoes(): Promise<AtualizacoesDeInstalacoes> {
+  const alvo = (await listarInstalacoes())
+    .filter((i) => i.instalada && i.loader !== 'vanilla' && i.mods > 0)
+    .sort((a, b) => (b.ultimoUso ?? b.criada).localeCompare(a.ultimoUso ?? a.criada))
+    .slice(0, CONFERIDAS)
+  const r: AtualizacoesDeInstalacoes = { itens: [], falhou: false }
+  // Uma de cada vez: é trabalho de fundo, com a tela já aberta.
+  for (const i of alvo) {
+    try {
+      const nomes = await readdir(join(i.pasta, 'mods')).catch(() => [])
+      const chave = [i.versao, i.loader, ...nomes].join('|')
+      let c = conferidas.get(i.id)
+      if (!c || c.chave !== chave || Date.now() - c.quando > VALE_MS) {
+        const mods = (await listarAtualizacoes(await infoDaInstalacao(i.id), true)).length
+        c = { chave, quando: Date.now(), mods }
+        conferidas.set(i.id, c)
+      }
+      r.itens.push({ id: i.id, nome: i.nome, mods: c.mods })
+    } catch (e) {
+      registrarErro('instalacoes.ts', 'conferir atualizações para o Início')(e)
+      r.falhou = true
+    }
+  }
+  return r
 }
 
 // A instalação no formato que as telas de mods do ServSquare usam (Explorar, Instalados, configs).

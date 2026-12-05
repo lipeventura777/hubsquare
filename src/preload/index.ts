@@ -14,6 +14,7 @@ import type {
   ConviteServidor,
   EdicaoInstalacao,
   Instalacao,
+  AtualizacoesDeInstalacoes,
   LoaderCliente,
   PedidoInstalacao,
   ResultadoJogar,
@@ -268,6 +269,7 @@ const api = {
   // Relatar problema (Fase R1): abre o e-mail ou a issue do GitHub; o app não envia nada.
   enviarRelato: (pedido: PedidoRelato): Promise<Resultado<RelatoEnviado>> =>
     ipcRenderer.invoke('relatar:enviar', pedido),
+  arrastarRelatorio: (): void => ipcRenderer.send('relatar:arrastar'),
   mostrarRelatorio: (): Promise<Resultado<void>> => ipcRenderer.invoke('relatar:mostrarArquivo'),
   // Apoiar o projeto: dados do Pix e do Sponsors; o Sponsors abre no navegador (link fixo do app).
   dadosApoio: (): Promise<Resultado<DadosApoio>> => ipcRenderer.invoke('apoio:dados'),
@@ -298,6 +300,12 @@ const api = {
   lerConfiguracoes: (): Promise<Resultado<DadosConfiguracoes>> => ipcRenderer.invoke('config:ler'),
   salvarConfiguracoes: (c: Configuracoes): Promise<Resultado<{ precisaReiniciar: boolean }>> =>
     ipcRenderer.invoke('config:salvar', c),
+  whitelistLigada: (): Promise<Resultado<boolean>> => ipcRenderer.invoke('whitelist:situacao'),
+  ligarWhitelist: (ligar: boolean): Promise<Resultado<boolean>> =>
+    ipcRenderer.invoke('whitelist:ligar', ligar),
+  quemJaEntrou: (): Promise<Resultado<Amigo[]>> => ipcRenderer.invoke('whitelist:quemJaEntrou'),
+  adicionarQuemJaEntrou: (nomes: string[]): Promise<Resultado<Amigo[]>> =>
+    ipcRenderer.invoke('whitelist:adicionarQuemEntrou', nomes),
   listarLista: (lista: ListaId): Promise<Resultado<Amigo[]>> =>
     ipcRenderer.invoke('listas:listar', lista),
   adicionarNaLista: (lista: ListaId, valor: string): Promise<Resultado<Amigo[]>> =>
@@ -522,6 +530,7 @@ const api = {
   limitesRam: (): Promise<LimitesRam> => ipcRenderer.invoke('config:limitesRam'),
   listarBackups: (): Promise<Resultado<Backup[]>> => ipcRenderer.invoke('backups:listar'),
   // Motivo do selo ⚠ em Cópias de segurança, ou null.,
+  fazerBackup: (): Promise<Resultado<string | null>> => ipcRenderer.invoke('backups:fazer'),
   alertaBackups: (): Promise<Resultado<string | null>> => ipcRenderer.invoke('backups:alerta'),
   // Passo 41: mods postos de lado e o aviso de online-mode=false.
   modsDesativados: (): Promise<Resultado<ModDesativado[]>> =>
@@ -572,6 +581,8 @@ const api = {
   // PlaySquare (Fase P1): instalações e Jogar pelo Minecraft Launcher oficial.,
   listarInstalacoes: (): Promise<Resultado<Instalacao[]>> =>
     ipcRenderer.invoke('instalacoes:listar'),
+  atualizacoesDasInstalacoes: (): Promise<Resultado<AtualizacoesDeInstalacoes>> =>
+    ipcRenderer.invoke('instalacoes:atualizacoes'),
   versoesDoLoader: (loader: LoaderCliente): Promise<Resultado<string[]>> =>
     ipcRenderer.invoke('instalacoes:versoes', loader),
   criarInstalacao: (pedido: PedidoInstalacao): Promise<Resultado<void>> =>

@@ -1094,6 +1094,7 @@ export function Dialogo({
   }
 }): React.JSX.Element {
   const ref = useRef<HTMLDialogElement>(null)
+  const idTitulo = useId()
 
   useEffect(() => {
     const dialogo = ref.current
@@ -1104,6 +1105,7 @@ export function Dialogo({
 
   return (
     <dialog
+      aria-labelledby={idTitulo}
       ref={ref}
       onCancel={(e) => {
         e.preventDefault()
@@ -1111,10 +1113,12 @@ export function Dialogo({
       }}
       className="m-auto max-h-[calc(100vh-48px)] w-[29.3333rem] max-w-[calc(100vw-32px)] flex-col p-6 open:flex"
     >
-      <h2 className="texto-pixel shrink-0 text-xl font-bold">{titulo}</h2>
+      <h2 id={idTitulo} className="texto-pixel shrink-0 text-xl font-bold">
+        {titulo}
+      </h2>
       {/* Rolagem interna: o diálogo cabe em 1024 × 640 mesmo com texto longo. */}
       <div className="mt-3 min-h-0 overflow-auto text-corpo">{children}</div>
-      <div className="mt-6 flex shrink-0 justify-end gap-2">
+      <div className="mt-6 flex shrink-0 flex-wrap justify-end gap-2">
         <Botao onClick={aoCancelar} disabled={acao.ocupado}>
           {rotuloCancelar ?? t('ui.cancelar')}
         </Botao>

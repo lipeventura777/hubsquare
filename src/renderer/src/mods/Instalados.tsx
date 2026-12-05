@@ -251,14 +251,17 @@ export function Instalados({
     } else setErro(r.erro)
     if (rem.ok) setRemovidos(rem.valor)
     if (EXTRAS_TIPOS[info.tipo]) {
-      const [t, pf] = await Promise.all([api.travamentoMods(), api.listarPerfisMods()])
+      const [t, pf] = await Promise.all([
+        api.travamentoMods(),
+        info.jogador ? Promise.resolve(null) : api.listarPerfisMods()
+      ])
       if (t.ok) {
         setTravamento(t.valor)
         setSuspeitos(new Set(t.valor?.suspeitos.map((x) => x.chave) ?? []))
       }
-      if (pf.ok) setPerfis(pf.valor)
+      if (pf?.ok) setPerfis(pf.valor)
     }
-  }, [api, info.tipo])
+  }, [api, info.tipo, info.jogador])
 
   // Ao desligar, as remoções agendadas acontecem logo depois do backup.
   useEffect(() => {
@@ -1264,7 +1267,8 @@ export function Instalados({
         </div>
       </div>
 
-      {deMods && (
+      {/* Passo 61: as instalações não mostram mais perfis; os salvos ficam no arquivo. */}
+      {deMods && !info.jogador && (
         <CardPainel titulo={t('instalados.perfisDeMods')}>
           <p className="mb-3 text-xs text-muted">{t('instalados.umPerfilGuardaQuaisMods')}</p>
           {perfis.length > 0 && (

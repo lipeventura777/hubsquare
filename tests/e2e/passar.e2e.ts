@@ -19,6 +19,7 @@ import {
   expect,
   pagina,
   pastaServidor,
+  pularTour,
   test,
   type AppDeTeste,
   soNoPc,
@@ -163,7 +164,8 @@ test('passar o servidor: sem segredos, outro PC hospeda, volta e atualiza o orig
   // 2. A Bia (outro PC, sem servidores) recebe pelo assistente: vira um servidor dela.
   const bia = await abrir('bia')
   const jb = bia.janela
-  await jb.getByRole('button', { name: /Vou hospedar servidores/ }).click()
+  await pularTour(jb)
+  await jb.locator('[data-passo="servidor"]').getByRole('button', { name: 'Criar' }).click()
   await expect(jb.getByText('Que tipo de servidor?')).toBeVisible()
   await bia.escolherArquivo(ida)
   await jb.getByRole('button', { name: 'Receber servidor (.hubserver)' }).click()
@@ -247,7 +249,8 @@ async function receberNoAssistente(
 ): Promise<AppDeTeste> {
   const b = await abrir(quem)
   const jb = b.janela
-  await jb.getByRole('button', { name: /Vou hospedar servidores/ }).click()
+  await pularTour(jb)
+  await jb.locator('[data-passo="servidor"]').getByRole('button', { name: 'Criar' }).click()
   await expect(jb.getByText('Que tipo de servidor?')).toBeVisible()
   await b.escolherArquivo(arquivo)
   await jb.getByRole('button', { name: 'Receber servidor (.hubserver)' }).click()

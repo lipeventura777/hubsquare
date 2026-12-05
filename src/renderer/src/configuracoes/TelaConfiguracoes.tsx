@@ -7,7 +7,7 @@ import { PaginaAjustes } from '../componentes/ui'
 import { CorpoDeConfiguracoes, GrupoConfig, LinhaConfig } from '../componentes/ListaConfiguracoes'
 import { EditorIcone } from './EditorIcone'
 import { OpcoesDoJogo } from './OpcoesDoJogo'
-import { ListaDoServidor } from './Whitelist'
+import { Whitelist } from './Whitelist'
 import { t } from '../../../shared/i18n'
 
 function useServidorAtual(): {
@@ -62,7 +62,7 @@ export function TelaConfiguracoes({ aba }: { aba: string }): React.JSX.Element {
     <PaginaAjustes>
       {erro && <MensagemErro erro={erro} />}
       {info === undefined && !erro && <Esqueleto linhas={4} />}
-      {info && aba === 'Whitelist' && <ListaDoServidor lista="whitelist" />}
+      {info && aba === 'Whitelist' && <Whitelist />}
     </PaginaAjustes>
   )
 }

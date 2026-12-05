@@ -198,11 +198,20 @@ export const TIPOS_BACKUP = [
   'mundos',
   'restaurar',
   'jogadores',
-  'apagar'
+  'apagar',
+  'manual' // Passo 61: pelo "Fazer backup" do Início
 ] as const
 export type TipoBackup = (typeof TIPOS_BACKUP)[number]
 
+export const NOMES_LOADER: Record<LoaderCliente, string> = {
+  vanilla: t('telaJogar.vanilla'),
+  fabric: t('telaJogar.fabric'),
+  forge: t('telaJogar.forge'),
+  neoforge: 'NeoForge'
+}
+
 export const NOMES_BACKUP: Record<TipoBackup, string> = {
+  manual: t('s.tipos.manual'),
   desligar: t('s.tipos.aoDesligar'),
   agendado: t('s.tipos.agendado'),
   atualizar: t('s.tipos.antesDeAtualizar'),
@@ -1247,6 +1256,13 @@ export interface Instalacao {
   instalada: boolean // a pasta já foi montada pelo INSTALAR (Correção P1)
   atualizar: boolean // instalada, mas o servidor ou a instalação mudou desde então
   mods: number // Passo 55: .jar ativos em mods/ (contado na hora, não é salvo)
+}
+
+// Passo 61: o que o Início sabe das atualizações das instalações. falhou: alguma não deu para
+// conferir (sem internet, por exemplo).
+export interface AtualizacoesDeInstalacoes {
+  itens: { id: string; nome: string; mods: number }[]
+  falhou: boolean
 }
 
 export interface PedidoInstalacao {

@@ -49,6 +49,11 @@ jobs:
       - name: Liberar o Electron dos testes no Firewall do runner
         shell: pwsh
         run: New-NetFirewallRule -DisplayName 'HubSquare e2e' -Direction Inbound -Action Allow -Profile Any -Program "$env:GITHUB_WORKSPACE\node_modules\electron\dist\electron.exe" | Out-Null
+      # A tela do runner é de 1024 × 768. Abaixo de 1180 de largura a barra lateral recolhe e os
+      # testes que esperam a barra aberta falham.
+      - name: Tela do runner em 1920 × 1080
+        shell: powershell
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       - run: npx playwright test -c tests/e2e/playwright.config.ts --project=rapido
       - name: Resultados das falhas
         if: failure()

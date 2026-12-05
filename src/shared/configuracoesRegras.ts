@@ -177,11 +177,11 @@ export const OPCOES_CONFIG: readonly OpcaoConfig[] = [
     grava: 'nada',
     salva: 'ação'
   },
-  // › Avançado
+  // › Aparência, no fim (Passo 61: antes em Configurações › Avançado)
   {
     id: 'modo-do-app',
     antes: 'Ajustes do jogo',
-    depois: app('Avançado'),
+    depois: app('Aparência'),
     grava: 'modo-app.json › modo',
     salva: 'na hora'
   },

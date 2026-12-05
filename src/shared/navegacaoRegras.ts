@@ -77,13 +77,13 @@ export const ABAS_INSTALACAO: Readonly<Record<string, Divisoes>> = {
 // Configurações do app: seções na lista da esquerda e, em cada uma, os grupos que um endereço
 // antigo pode pedir (Aparência › Idioma rola até o grupo Idioma). Desde o Passo 57 não são abas.
 export const SECOES_CONFIGURACOES: Divisoes = {
-  Aparência: ['Tema', 'Fundo', 'Animações', 'Idioma / Language'],
+  // Passo 61: o Modo do app saiu de Avançado e ficou no fim de Aparência.
+  Aparência: ['Tema', 'Fundo', 'Animações', 'Idioma / Language', 'Modo do app'],
   Jogo: [],
   'Pastas e downloads': [],
   'Conta Microsoft': [],
   Atualizações: [],
-  'Ajuda e problemas': ['Ajuda', 'Ações do app', 'Sobre'],
-  Avançado: []
+  'Ajuda e problemas': ['Ajuda', 'Ações do app', 'Sobre']
 }
 
 // A seção que abre primeiro quando a aba não diz qual (o resto abre na primeira).

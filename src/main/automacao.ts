@@ -11,7 +11,8 @@ import {
   eventos,
   lerEstado,
   reiniciar,
-  servidorAtual
+  servidorAtual,
+  esperarLinha
 } from './servidor'
 import { idiomaAtual, t } from '../shared/i18n'
 import { registrarErro } from './registroErros'
@@ -59,32 +60,6 @@ function avisarNoChat(texto: string): void {
   } catch {
     // o servidor saiu do ar no meio: nada para avisar
   }
-}
-
-// Espera uma linha do console que combine com `ok` (ou falha com `erro`), até `ms`.
-function esperarLinha(ok: RegExp, erro: RegExp | null, ms: number): Promise<void> {
-  return new Promise((resolver, falhar) => {
-    const ouvir = (texto: string): void => {
-      if (ok.test(texto)) fim(() => resolver())
-      else if (erro?.test(texto)) fim(() => falhar(new Error(texto)))
-    }
-    const limite = setTimeout(
-      () => fim(() => falhar(new Error(t('p.automacao.oServidorNaoRespondeuATempo')))),
-      ms
-    )
-    const parou = (estado: string): void => {
-      if (estado !== 'ligado')
-        fim(() => falhar(new Error(t('p.automacao.oServidorDesligouNoMeio'))))
-    }
-    const fim = (acao: () => void): void => {
-      clearTimeout(limite)
-      eventos.off('linha', ouvir)
-      eventos.off('estado', parou)
-      acao()
-    }
-    eventos.on('linha', ouvir)
-    eventos.on('estado', parou)
-  })
 }
 
 // Backup com o servidor ligado: pausa a gravação do mundo, força salvar tudo, compacta e volta.

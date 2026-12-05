@@ -38,6 +38,7 @@ test('relatar problema: e-mail com o relatório, GitHub e sem programa de e-mail
     /^HubSquare-relatorio-.*\.zip$/.test(n)
   )
   expect(zip, 'o .zip da M8 na Área de Trabalho').toBeTruthy()
+  await expect(dialogo.getByTestId('ficha-relatorio')).toContainText(zip!)
   const aberturas = await a.aberturas()
   const mailto = aberturas.find((x) => x.startsWith('openExternal mailto:'))!.slice(13)
   expect(mailto.startsWith('mailto:suporte.hubsquare@gmail.com?subject=')).toBe(true)
@@ -62,7 +63,52 @@ test('relatar problema: e-mail com o relatório, GitHub e sem programa de e-mail
   expect(qi.get('labels')).toBe('bug')
   expect(qi.get('oque')).toContain('O servidor não liga')
   expect(qi.get('relatorio')).toMatch(/HubSquare-relatorio-.*\.zip/)
-  await expect(dialogo.getByRole('button', { name: 'Mostrar o arquivo' })).toBeVisible()
+  // Passo 61: o .zip vira uma ficha. Arrastar entrega só o arquivo que o app gerou (a tela não
+  // manda caminho); o startDrag de verdade é trocado por uma anotação.
+  const ficha = dialogo.getByTestId('ficha-relatorio')
+  await expect(ficha).toContainText(/HubSquare-relatorio-.*\.zip/)
+  await expect(ficha).toContainText('Arraste para o e-mail ou para o GitHub')
+  await a.app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].webContents.startDrag = (item) => {
+      ;(globalThis as unknown as { __arrastado: string }).__arrastado = item.file
+    }
+  })
+  await ficha.dispatchEvent('dragstart')
+  const arrastado = (): Promise<string> =>
+    a.app.evaluate(() => (globalThis as unknown as { __arrastado: string }).__arrastado ?? '')
+  await expect.poll(arrastado).toContain(join(a.pasta, 'desktop', 'HubSquare-relatorio-'))
+  await ficha.getByRole('button', { name: 'Mostrar na pasta' }).click()
+  await expect
+    .poll(async () => (await a.aberturas()).at(-1))
+    .toBe(`showItemInFolder ${await arrastado()}`)
+
+  // O rodapé não corta botão em 1024 × 640 com a interface em 130%.
+  await a.app.evaluate(({ BrowserWindow }) => {
+    const janela = BrowserWindow.getAllWindows()[0]
+    if (janela.isMaximized()) janela.unmaximize()
+    janela.setContentSize(1024, 640)
+    janela.webContents.setZoomFactor(1.3)
+  })
+  const cortados = (): Promise<string[]> =>
+    dialogo.evaluate((d) => {
+      const caixa = d.getBoundingClientRect()
+      const folga = parseFloat(getComputedStyle(d).paddingLeft) - 1
+      return ['Cancelar', 'Abrir no GitHub', 'Enviar por e-mail'].filter((nome) => {
+        const b = [...d.querySelectorAll('button')].find((x) => x.textContent?.trim() === nome)
+        if (!b) return true
+        const r = b.getBoundingClientRect()
+        return (
+          r.left < caixa.left + folga ||
+          r.right > caixa.right - folga ||
+          r.bottom > Math.min(caixa.bottom, window.innerHeight) ||
+          r.right > window.innerWidth
+        )
+      })
+    })
+  await expect.poll(cortados).toEqual([])
+  // Um relatório novo com a janela pequena: a ficha rola para dentro da vista sozinha.
+  await dialogo.getByRole('button', { name: 'Abrir no GitHub' }).click()
+  await expect(ficha).toBeInViewport({ timeout: 60_000 })
 
   // Sem programa de e-mail: o Windows recusa o mailto: e a tela mostra o endereço com Copiar.
   await a.app.evaluate(({ shell }) => {

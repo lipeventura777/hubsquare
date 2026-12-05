@@ -1,7 +1,11 @@
 // Rode com: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { lerPropriedades, mudarPropriedades } from '../src/main/propriedades.ts'
+import {
+  lerPropriedades,
+  mudarPropriedades,
+  mudarSoUmaPropriedade
+} from '../src/main/propriedades.ts'
 
 const ORIGINAL = [
   '#Minecraft server properties',
@@ -54,4 +58,14 @@ test('acentos e § viram escapes u+XXXX e voltam iguais', () => {
     'motd=\\u00a76Ol\\u00e1, \\u00a7la\\u00e7\\u00e3o\\u00a7r\\n\\u00a7bsegunda linha \\u2713\n'
   )
   assert.equal(lerPropriedades(novo).get('motd'), motd)
+})
+
+test('mudar white-list não toca em nenhum outro byte do server.properties', () => {
+  const antes =
+    '#Minecraft server properties\r\nmotd=Ol\\u00e1 \xe7\nwhite-list=false\r\nonline-mode=true\nlevel-name=world'
+  const depois = mudarSoUmaPropriedade(antes, 'white-list', 'true')
+  assert.equal(depois, antes.replace('white-list=false', 'white-list=true'))
+  // Sem a linha, ela vai para o fim e o resto fica igual.
+  const sem = 'motd=a\nonline-mode=true'
+  assert.equal(mudarSoUmaPropriedade(sem, 'white-list', 'true'), sem + '\nwhite-list=true\n')
 })
