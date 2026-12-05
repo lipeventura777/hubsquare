@@ -12,7 +12,7 @@ export function AndamentoModpack({
 }): React.JSX.Element {
   const [cancelando, setCancelando] = useState(false)
   return (
-    <div className="flex flex-col gap-2 text-[13px]">
+    <div className="flex flex-col gap-2 text-meta">
       <div className="flex items-center gap-3">
         <span className="flex-1">{progresso?.etapa ?? t('andamentoModpack.preparando')}</span>
         <Botao

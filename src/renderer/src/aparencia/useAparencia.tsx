@@ -1,18 +1,10 @@
 import { voltouDoIdioma } from '../idioma'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { ajustarContraste, amostrarImagem, aplicarAccent, aplicarBioma } from './tema'
-import { ARTE, LOGO } from '../fundo/biomas'
+import { aplicarBioma, aplicarTema, temaDoWindows } from './tema'
 import { definirModo } from '../fundo/pausa'
 import { modoInicial } from '../../../shared/animacaoRegras'
-import { hex, luminancia, rgbDeTexto, superficies, type Rgb } from '../../../shared/contrasteRegras'
-import {
-  OFICIAIS,
-  VARIAVEIS,
-  nomeDaLogo,
-  paletaDaLogo,
-  type PaletaLogo
-} from '../../../shared/logoCoresRegras'
-import { camadaDeLuz, tomDoVidro, urlDoFundo, type EscolhaFundo } from '../../../shared/fundoRegras'
+import { temaEfetivo, type TemaEfetivo } from '../../../shared/temaRegras'
+import { urlDoFundo, type EscolhaFundo } from '../../../shared/fundoRegras'
 import type { Aparencia, ErroTela, Screenshot } from '../../../shared/tipos'
 
 // Área do app aberta agora: cada uma tem a própria cor de destaque.
@@ -20,6 +12,8 @@ export type Area = 'serv' | 'play'
 
 interface ContextoAparencia {
   aparencia: Aparencia | null
+  // Passo 53: o tema que a tela usa agora (Seguir o Windows já resolvido).
+  tema: TemaEfetivo
   area: Area
   setArea: (area: Area) => void
   // Banner do Painel: a imagem do fundo do app (ou a antiga, só do banner, de antes da V4).
@@ -31,6 +25,7 @@ interface ContextoAparencia {
   // O fundo próprio da tela aberta (o do servidor ativo no ServSquare); null: vale o do app.
   definirFundoTela: (escolha: EscolhaFundo | null) => void
   // Fase V11: modo vitrine (Jogar e Painel sem o painel por cima do fundo), lembrado por área.
+  // Passo 53: só no tema Minecraft (nos outros não há fundo para mostrar).
   vitrine: boolean
   definirVitrine: (ligada: boolean) => void
   imagemFalhou: () => void
@@ -43,10 +38,9 @@ interface ContextoAparencia {
   // O Windows pediu menos movimento: as animações ficam reduzidas mesmo com o interruptor desligado.
   windowsReduzAnimacoes: boolean
   erro: ErroTela | null
-  mudar: (mudancas: Partial<Omit<Aparencia, 'fundo'>>) => void
+  // jaSalvar: grava sem esperar o atraso (respostas de um clique, como a oferta do tema).
+  mudar: (mudancas: Partial<Omit<Aparencia, 'fundo'>>, jaSalvar?: boolean) => void
   usarScreenshot: (nome: string) => Promise<string | null>
-  // A paleta da logo que acompanha o fundo de agora (a prévia mostra mesmo com "Oficiais").
-  paletaFundo: PaletaLogo
 }
 
 const Contexto = createContext<ContextoAparencia | null>(null)
@@ -60,8 +54,7 @@ function lerVitrine(a: Area): boolean {
   }
 }
 
-// Carrega as preferências ao abrir o app e aplica a cor de destaque (com hover e sombra calculados).
-// O tema claro/escuro o processo principal já aplicou antes de a janela abrir.
+// Carrega as preferências ao abrir o app e aplica o tema e o bioma.
 const CHAVE_AREA = 'hubsquare:area'
 function lerAreaDaSessao(): Area {
   try {
@@ -101,9 +94,8 @@ export function AparenciaProvider({ children }: { children: React.ReactNode }): 
     }
   }
   const salvarDepois = useRef<NodeJS.Timeout | undefined>(undefined)
-  const [paletaFundo, setPaletaFundo] = useState<PaletaLogo>(OFICIAIS)
-  // As cores do nome na barra lateral (mesmo tom das faces, 4,5:1); null: as oficiais do nome.
-  const [nomeFundo, setNomeFundo] = useState<{ hub: string; square: string } | null>(null)
+  // O que mudou na tela e o processo principal ainda não confirmou.
+  const pendente = useRef<Aparencia | null>(null)
 
   useEffect(() => {
     window.api.lerAparencia().then((r) => (r.ok ? setAparencia(r.valor) : setErro(r.erro)))
@@ -122,69 +114,11 @@ export function AparenciaProvider({ children }: { children: React.ReactNode }): 
   const imagemVigente = fundoVigente?.tipo === 'imagem' ? fundoVigente : null
   const fundoUrl = imagemVigente ? urlDoFundo(imagemVigente.imagem) : fundoTela ? null : fundoAntigo
 
-  // Bioma, cor de destaque da área e contraste (o vidro fica mais opaco se o fundo pedir).
-  // Fase V4: sobre uma imagem, o tom do vidro (claro ou escuro) sai da luz da imagem.
+  // Bioma do céu (tema Minecraft): o do servidor nas telas dele (Fase V10), senão o do app.
   useEffect(() => {
     if (!aparencia) return
-    let ativo = true
-    const e = fundoTela ?? aparencia.fundoApp
-    const imagemApp = e?.tipo === 'imagem' && e.imagem !== falhou ? e : null
-    const luz = imagemApp ? camadaDeLuz(imagemApp.ajuste.luz) : null
-    const camada = luz
-      ? {
-          cor: (luz.cor === 'preto' ? [0, 0, 0] : [255, 255, 255]) as Rgb,
-          opacidade: luz.opacidade
-        }
-      : null
-    ;(imagemApp
-      ? amostrarImagem(urlDoFundo(imagemApp.imagem), camada)
-      : Promise.resolve([] as Rgb[])
-    ).then((amostra) => {
-      if (!ativo) return
-      const bioma = amostra.length
-        ? tomDoVidro(amostra.reduce((t, c) => t + luminancia(c), 0) / amostra.length)
-        : fundoTela?.tipo === 'bioma'
-          ? fundoTela.bioma // Fase V10: o bioma do servidor também dá o tom do vidro
-          : aparencia.bioma
-      aplicarBioma(bioma, aparencia.vidroLeve)
-      const accent = aplicarAccent(area === 'play' ? aparencia.destaquePlay : aparencia.destaque)
-      const fundos = amostra.length ? amostra : ARTE[bioma].paleta.map(hex)
-      ajustarContraste(fundos, accent)
-      // Logo e nome: o vidro da barra lateral sobre este fundo (para o contraste do nome).
-      const estilo = getComputedStyle(document.documentElement)
-      const sobre = superficies(
-        { cores: [rgbDeTexto(estilo.getPropertyValue('--vidro-rgb'))], textos: [] },
-        Number(estilo.getPropertyValue('--vidro-alfa')),
-        fundos
-      )
-      // As cores da cena do bioma; imagem do usuário não tem paleta própria (cores oficiais).
-      const cena = imagemApp ? null : LOGO[bioma]
-      const paleta = paletaDaLogo({ modo: 'fundo', cena })
-      setPaletaFundo(paleta)
-      setNomeFundo(cena ? nomeDaLogo(paleta, sobre) : null)
-    })
-    return () => {
-      ativo = false
-    }
-  }, [aparencia, area, falhou, fundoTela])
-
-  // Cores da logo dentro do app: com "Oficiais", as variáveis saem e vale o padrão do SVG.
-  const coresLogo = aparencia?.coresLogo
-  useEffect(() => {
-    const raiz = document.documentElement
-    for (const [k, v] of Object.entries(VARIAVEIS)) {
-      if (coresLogo === 'fundo') raiz.style.setProperty(v, paletaFundo[k as keyof PaletaLogo])
-      else raiz.style.removeProperty(v)
-    }
-    const nome = coresLogo === 'fundo' ? nomeFundo : null
-    for (const [v, cor] of [
-      ['--logo-nome-hub', nome?.hub],
-      ['--logo-nome-square', nome?.square]
-    ] as const) {
-      if (cor) raiz.style.setProperty(v, cor)
-      else raiz.style.removeProperty(v)
-    }
-  }, [paletaFundo, nomeFundo, coresLogo])
+    aplicarBioma(fundoTela?.tipo === 'bioma' ? fundoTela.bioma : aparencia.bioma)
+  }, [aparencia, fundoTela])
 
   const windowsReduzAnimacoes = useWindowsReduzAnimacoes()
   const reduzir = windowsReduzAnimacoes || !!aparencia?.reduzirAnimacoes
@@ -192,21 +126,53 @@ export function AparenciaProvider({ children }: { children: React.ReactNode }): 
     document.documentElement.toggleAttribute('data-reduzir-animacoes', reduzir)
   }, [reduzir])
 
+  // Passo 53: o tema muda na hora, sem recarregar. Antes das preferências chegarem, fica o que o
+  // main.tsx aplicou (o último usado).
+  const windowsEscuro = useWindowsEscuro()
+  const escolha = aparencia?.temaApp
+  const tema: TemaEfetivo = escolha
+    ? temaEfetivo(escolha, windowsEscuro)
+    : ((document.documentElement.dataset.tema as TemaEfetivo | undefined) ?? temaDoWindows())
+  const primeira = useRef(true)
+  useEffect(() => {
+    if (!escolha) return
+    aplicarTema(tema, escolha, !primeira.current && !reduzir)
+    primeira.current = false
+  }, [escolha, tema, reduzir])
+
   // Animação do fundo (Fase V2): a escolhida, ou leve quando o Windows (ou o app) pede menos movimento.
   useEffect(() => {
     if (aparencia) definirModo(modoInicial(aparencia.animacaoFundo, reduzir))
   }, [aparencia, reduzir])
 
-  function mudar(mudancas: Partial<Omit<Aparencia, 'fundo'>>): void {
+  async function salvar(): Promise<void> {
+    const nova = pendente.current
+    if (!nova) return
+    const r = await window.api.salvarAparencia(nova)
+    if (pendente.current === nova) pendente.current = null
+    setErro(r.ok ? null : r.erro)
+  }
+
+  // Fechar o app ou recarregar a tela antes da gravação: grava na hora, e a tela espera.
+  useEffect(() => {
+    const aoSair = (): void => {
+      clearTimeout(salvarDepois.current)
+      if (pendente.current) window.api.salvarAparenciaAoSair(pendente.current)
+      pendente.current = null
+    }
+    window.addEventListener('beforeunload', aoSair)
+    return () => window.removeEventListener('beforeunload', aoSair)
+  }, [])
+
+  function mudar(mudancas: Partial<Omit<Aparencia, 'fundo'>>, jaSalvar = false): void {
     if (!aparencia) return
     const nova = { ...aparencia, ...mudancas }
     setAparencia(nova) // aparece na hora
     // Salva só quando o usuário para de mexer (a barra e o seletor de cor mudam muito rápido).
+    pendente.current = nova
     clearTimeout(salvarDepois.current)
-    salvarDepois.current = setTimeout(async () => {
-      const r = await window.api.salvarAparencia(nova)
-      setErro(r.ok ? null : r.erro)
-    }, 300)
+    if (jaSalvar) void salvar()
+    else salvarDepois.current = setTimeout(() => void salvar(), 300)
   }
 
   // Print do jogo: guardado na pasta de fundos; devolve o nome para a tela usar.
@@ -224,13 +190,14 @@ export function AparenciaProvider({ children }: { children: React.ReactNode }): 
     <Contexto.Provider
       value={{
         aparencia,
+        tema,
         area,
         setArea,
         fundoUrl,
         fundoApp,
         fundoVigente,
         definirFundoTela: setFundoTela,
-        vitrine: vitrines[area],
+        vitrine: tema === 'minecraft' && vitrines[area],
         definirVitrine,
         imagemFalhou: () => imagemVigente && setFalhou(imagemVigente.imagem),
         falhou: !!falhou && escolhido?.tipo === 'imagem' && escolhido.imagem === falhou,
@@ -240,13 +207,25 @@ export function AparenciaProvider({ children }: { children: React.ReactNode }): 
         windowsReduzAnimacoes,
         erro,
         mudar,
-        usarScreenshot,
-        paletaFundo
+        usarScreenshot
       }}
     >
       {children}
     </Contexto.Provider>
   )
+}
+
+// Windows escuro ou claro (prefers-color-scheme), para "Seguir o Windows". O processo principal
+// deixa o nativeTheme em "system" nessa opção, então a consulta mostra o que o Windows usa.
+function useWindowsEscuro(): boolean {
+  const [escuro, setEscuro] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
+  useEffect(() => {
+    const consulta = matchMedia('(prefers-color-scheme: dark)')
+    const mudou = (): void => setEscuro(consulta.matches)
+    consulta.addEventListener('change', mudou)
+    return () => consulta.removeEventListener('change', mudou)
+  }, [])
+  return escuro
 }
 
 // Acompanha o pedido do Windows de menos movimento (prefers-reduced-motion).

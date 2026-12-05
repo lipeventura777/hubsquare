@@ -161,8 +161,8 @@ export function CriarModpack({
         <div className="flex items-center gap-3">
           <IconeMods className="h-8 w-8 text-accent" />
           <div>
-            <div className="texto-pixel text-[22px]">{t('criarModpack.servidorAPartirDeUm')}</div>
-            <div className="text-[13px] text-muted">{t('criarModpack.oAppInstalaOLoader')}</div>
+            <div className="texto-pixel text-secao">{t('criarModpack.servidorAPartirDeUm')}</div>
+            <div className="text-meta text-muted">{t('criarModpack.oAppInstalaOLoader')}</div>
           </div>
         </div>
         <BarraDeEtapas etapa={etapa} etapas={ETAPAS} />
@@ -170,13 +170,13 @@ export function CriarModpack({
 
       <div className="vidro-painel m-2.5 min-h-0 flex-1 overflow-auto">
         <div
-          className={`mx-auto flex w-full flex-col gap-10 p-10 ${etapa === 0 ? 'max-w-[1200px]' : 'max-w-[720px]'}`}
+          className={`mx-auto flex w-full flex-col gap-10 p-10 ${etapa === 0 ? 'max-w-[80rem]' : 'max-w-[48rem]'}`}
         >
           {etapa === 0 && (
             <Secao titulo={t('criarModpack.escolhaOModpack')}>
               <div className="flex flex-wrap gap-2">
                 <form
-                  className="flex min-w-[320px] flex-1 gap-2"
+                  className="flex min-w-[21.3333rem] flex-1 gap-2"
                   onSubmit={(e) => {
                     e.preventDefault()
                     setBusca({ procurado: termo, pagina: 1 }) // busca nova volta para a página 1
@@ -202,7 +202,11 @@ export function CriarModpack({
               </div>
               {abrindo && <Andamento progresso={progresso} />}
               {erro && <MensagemErro erro={erro} />}
-              <div ref={topo} className="scroll-mt-4">
+              <div
+                ref={topo}
+                tabIndex={-1}
+                className="flex scroll-mt-4 flex-col gap-3 outline-none focus-visible:rounded-(--raio-item) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-destaque"
+              >
                 <TopoDaLista
                   pagina={busca.pagina}
                   tamanho={tamanho}
@@ -212,6 +216,15 @@ export function CriarModpack({
                     setBusca((b) => ({ ...b, pagina: 1 }))
                   }}
                 />
+                {itens && (
+                  <BarraDePaginas
+                    pagina={busca.pagina}
+                    tamanho={tamanho}
+                    total={total}
+                    aoIr={(p) => setBusca((b) => ({ ...b, pagina: p }))}
+                    emCima
+                  />
+                )}
               </div>
               {!itens ? (
                 <Esqueleto linhas={6} />
@@ -240,7 +253,7 @@ export function CriarModpack({
                           · {p.loaders.map((l) => NOMES_TIPOS[l]).join(', ')}{' '}
                           {t('criarModpack.downloads', { format: numero.format(p.downloads) })}
                         </p>
-                        <p className="line-clamp-2 text-[13px]">{p.descricao}</p>
+                        <p className="line-clamp-2 text-meta">{p.descricao}</p>
                         <Botao
                           variante="primario"
                           tamanho="pequeno"
@@ -262,10 +275,8 @@ export function CriarModpack({
                   pagina={busca.pagina}
                   tamanho={tamanho}
                   total={total}
-                  aoIr={(p) => {
-                    setBusca((b) => ({ ...b, pagina: p }))
-                    topo.current?.scrollIntoView({ block: 'start' })
-                  }}
+                  aoIr={(p) => setBusca((b) => ({ ...b, pagina: p }))}
+                  inicio={topo}
                 />
               )}
             </Secao>
@@ -277,7 +288,7 @@ export function CriarModpack({
                 <CardPainel titulo={`${analise.nome} ${analise.versaoPack}`}>
                   <div className="flex gap-4">
                     <IconeProjeto url={analise.icone} titulo={analise.nome} tam={72} />
-                    <dl className="grid flex-1 grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13px]">
+                    <dl className="grid flex-1 grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-meta">
                       <dt className="text-muted">{t('criarModpack.jogo')}</dt>
                       <dd>{t('criarModpack.minecraft', { versaoJogo: analise.versaoJogo })}</dd>
                       <dt className="text-muted">{t('criarModpack.loader')}</dt>
@@ -294,9 +305,7 @@ export function CriarModpack({
                       </dd>
                     </dl>
                   </div>
-                  {analise.resumo && (
-                    <p className="mt-3 text-[13px] text-muted">{analise.resumo}</p>
-                  )}
+                  {analise.resumo && <p className="mt-3 text-meta text-muted">{analise.resumo}</p>}
                 </CardPainel>
                 <Aviso tipo={analise.ram.explicacao.includes('lento') ? 'atencao' : 'sucesso'}>
                   {t('criarModpack.daParaMudarDepoisEm', { explicacao: analise.ram.explicacao })}
@@ -320,9 +329,7 @@ export function CriarModpack({
                 />
               </Secao>
               <Secao titulo={t('criarModpack.termosDeUsoDoJogo')}>
-                <p className="text-[13px] text-muted">
-                  {t('criarModpack.paraRodarUmServidorVoce')}
-                </p>
+                <p className="text-meta text-muted">{t('criarModpack.paraRodarUmServidorVoce')}</p>
                 <CaixaSelecao marcada={eula} disabled={criando} aoMudar={setEula}>
                   {t('criarModpack.liEAceitoO')}{' '}
                   <a

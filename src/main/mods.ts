@@ -56,6 +56,7 @@ import { registrarPendencias } from './downloadsManuais'
 import { t, idiomaAtual } from '../shared/i18n'
 import { registrarErro } from './registroErros'
 import { metaDoJar } from './metaJar'
+import { guardado, guardar } from './cacheJar'
 import { semDadosDaApi } from '../shared/dadosCurseForgeRegras'
 
 // Tela Mods: mods (Fabric/Forge/NeoForge) e plugins (Paper), só do Modrinth.
@@ -310,7 +311,11 @@ async function identificar(
   const itens: Identificado[] = await Promise.all(
     arquivos.map(async (a) => {
       const s = await stat(a.caminho)
-      return { ...a, sha1: await sha1(a.caminho), tamanho: s.size, data: s.mtime.toISOString() }
+      const atual = { tamanho: s.size, mtimeMs: s.mtimeMs }
+      const g = await guardado(a.caminho, atual)
+      const hash = g?.sha1 ?? (await sha1(a.caminho))
+      if (!g?.sha1) void guardar(a.caminho, atual, { sha1: hash })
+      return { ...a, sha1: hash, tamanho: s.size, data: s.mtime.toISOString() }
     })
   )
   try {

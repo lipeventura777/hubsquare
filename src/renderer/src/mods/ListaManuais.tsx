@@ -24,7 +24,7 @@ export function ListaManuais({
 }): React.JSX.Element | null {
   if (!itens.length) return null
   return (
-    <div className="flex flex-col gap-1 text-[13px] text-warning">
+    <div className="flex flex-col gap-1 text-meta text-warning">
       <p>
         <IconeAtencao className="mr-1 inline h-[1em] w-[1em] align-[-0.125em]" />
         {texto}

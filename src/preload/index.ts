@@ -18,6 +18,7 @@ import type {
   PedidoInstalacao,
   ResultadoJogar,
   AjustesApp,
+  ContaTela,
   AvisoVersao,
   MotivoEspera,
   EstadoModo,
@@ -246,6 +247,9 @@ const api = {
     ipcRenderer.invoke('servidor:renomear', nome, id),
   listarServidores: (): Promise<Resultado<ItemServidor[]>> =>
     ipcRenderer.invoke('servidores:listar'),
+  // Passo 55: tamanho da pasta de cada servidor (id → bytes), à parte porque demora.
+  tamanhosDosServidores: (): Promise<Resultado<Record<string, number>>> =>
+    ipcRenderer.invoke('servidores:tamanhos'),
   ativarServidor: (id: string): Promise<Resultado<void>> =>
     ipcRenderer.invoke('servidores:ativar', id),
   // Desliga o servidor ligado (com backup), troca o ativo e, se pedido, liga o novo.,
@@ -476,7 +480,7 @@ const api = {
   atualizarBuild: (): Promise<Resultado<void>> => ipcRenderer.invoke('atualizacoes:build'),
   aoMudarAtualizacoes: (f: (a: AtualizacoesDisponiveis) => void) => ouvir('atualizacoes:mudou', f),
   lerAjustes: (): Promise<Resultado<AjustesApp>> => ipcRenderer.invoke('ajustes:ler'),
-  salvarAjustes: (ajustes: AjustesApp): Promise<Resultado<AjustesApp>> =>
+  salvarAjustes: (ajustes: Partial<AjustesApp>): Promise<Resultado<AjustesApp>> =>
     ipcRenderer.invoke('ajustes:salvar', ajustes),
   // Versão nova do HubSquare (Fase M2)
   avisoVersaoApp: (): Promise<Resultado<AvisoVersao | null>> =>
@@ -525,9 +529,10 @@ const api = {
   devolverMod: (arquivo: string): Promise<Resultado<void>> =>
     ipcRenderer.invoke('quarentena:devolver', arquivo),
   avisoOnline: (): Promise<Resultado<AvisoOnline>> => ipcRenderer.invoke('online:estado'),
-  ligarVerificacaoDeConta: (): Promise<Resultado<AvisoOnline>> =>
-    ipcRenderer.invoke('online:ligar'),
   esconderAvisoOnline: (): Promise<Resultado<void>> => ipcRenderer.invoke('online:esconder'),
+  contaEstado: (): Promise<Resultado<ContaTela>> => ipcRenderer.invoke('conta:estado'),
+  contaEntrar: (): Promise<Resultado<ContaTela>> => ipcRenderer.invoke('conta:entrar'),
+  contaSair: (): Promise<Resultado<ContaTela>> => ipcRenderer.invoke('conta:sair'),
   restaurarBackup: (arquivo: string): Promise<Resultado<void>> =>
     ipcRenderer.invoke('backups:restaurar', arquivo),
   aoMudarBackups: (f: () => void) => ouvir('backups:mudou', f),
@@ -539,6 +544,10 @@ const api = {
   lerAparencia: (): Promise<Resultado<Aparencia>> => ipcRenderer.invoke('aparencia:ler'),
   salvarAparencia: (a: Omit<Aparencia, 'fundo'>): Promise<Resultado<Aparencia>> =>
     ipcRenderer.invoke('aparencia:salvar', a),
+  // Só no fechar ou recarregar da tela: síncrono, para a gravação terminar antes de o app sair.
+  salvarAparenciaAoSair: (a: Omit<Aparencia, 'fundo'>): void => {
+    ipcRenderer.sendSync('aparencia:salvarAoSair', a)
+  },
   // Imagem de fundo como data URL (ou null se não houver).,
   lerFundo: (): Promise<Resultado<string | null>> => ipcRenderer.invoke('aparencia:fundo'),
   // Fundos (Fase V4): imagens guardadas na pasta de fundos (devolvem o nome guardado).
@@ -686,6 +695,8 @@ const api = {
     ipcRenderer.invoke('capturas:apagar', id, nome),
   usarCapturaComoFundo: (id: string, nome: string): Promise<Resultado<void>> =>
     ipcRenderer.invoke('capturas:usarComoFundo', id, nome),
+  definirLauncherOficial: (ligado: boolean): Promise<Resultado<AjustesJogo>> =>
+    ipcRenderer.invoke('ajustesJogo:launcherOficial', ligado),
   salvarAjustesJogo: (
     v: Pick<AjustesJogo, 'memoriaPadrao' | 'resolucao'>
   ): Promise<Resultado<AjustesJogo>> => ipcRenderer.invoke('ajustesJogo:salvar', v),

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { criarPeloAssistente, expect, pagina, pastaServidor, test } from './apoio'
+import { criarPeloAssistente, expect, pagina, pastaServidor, test, filtrarConteudo } from './apoio'
 import { arquivosFalsos, MC, type Simulado } from './simulado'
 
 // Passo 39: Mods › Atualizações. O plugin instalado é reconhecido pelo hash no Modrinth simulado,
@@ -78,7 +78,8 @@ test('atualizações: o plugin com versão nova aparece na lista e atualiza', as
   copyFileSync(arquivosFalsos().caminhoPlugin, join(servidor, 'plugins', 'PluginDeTeste-1.0.0.jar'))
 
   await pagina(j, 'Mods')
-  await j.getByRole('tab', { name: 'Atualizações', exact: true }).click()
+  // Passo 55: a etiqueta Atualizações do Conteúdo mostra as versões e o Atualizar de cada um.
+  await filtrarConteudo(j, /^Atualizações/)
   // A lista mostra o plugin com a versão de agora e a nova.
   await expect(j.getByText('Plugin de Teste').first()).toBeVisible()
   await expect(j.getByText(/2\.0\.0/).first()).toBeVisible()
@@ -96,4 +97,77 @@ test('atualizações: o plugin com versão nova aparece na lista e atualiza', as
     .toBe(false)
   // Com tudo em dia, a lista some e a tela diz isso.
   await expect(j.getByText('Tudo em dia')).toBeVisible()
+})
+
+// Passo 56: o nome na lista de Atualizações abre o painel do mod, com Atualizar fixo no rodapé.
+test('atualizações: o painel abre pela lista e atualiza pelo rodapé', async ({
+  abrir,
+  simulado
+}) => {
+  const velho = readFileSync(arquivosFalsos().caminhoPlugin)
+  const novo = Buffer.concat([velho, Buffer.from('versao-2')])
+  simularModrinth(simulado!, velho, novo)
+  const a = await abrir()
+  const j = a.janela
+  await criarPeloAssistente(j, 'Servidor Painel', MC)
+  const plugins = join(pastaServidor(a.pasta, 'Servidor Painel'), 'plugins')
+  mkdirSync(plugins, { recursive: true })
+  copyFileSync(arquivosFalsos().caminhoPlugin, join(plugins, 'PluginDeTeste-1.0.0.jar'))
+
+  await pagina(j, 'Mods')
+  await filtrarConteudo(j, /^Atualizações/)
+  const nome = j.getByRole('button', { name: 'Plugin de Teste', exact: true }).first()
+  await nome.click()
+  const painel = j.getByRole('dialog', { name: /Plugin de Teste/ })
+  await expect(painel.getByTestId('painel-conteudo')).toBeVisible()
+  await j.keyboard.press('Escape')
+  await expect(painel).toBeHidden()
+  await expect(nome).toBeFocused()
+
+  await nome.click()
+  await painel.getByRole('button', { name: 'Atualizar', exact: true }).click()
+  await expect
+    .poll(() => existsSync(join(plugins, 'PluginDeTeste-2.0.0.jar')), { timeout: 30_000 })
+    .toBe(true)
+  expect(existsSync(join(plugins, 'PluginDeTeste-1.0.0.jar'))).toBe(false)
+  // Passo 59: a lista por trás se atualiza sozinha.
+  await j.keyboard.press('Escape')
+  await expect(j.getByText('Tudo em dia')).toBeVisible()
+})
+
+// Passo 59: enquanto a aba Versões troca o arquivo, o Atualizar do rodapé espera.
+test('painel do mod: trocando de versão, o Atualizar do rodapé trava', async ({
+  abrir,
+  simulado
+}) => {
+  const velho = readFileSync(arquivosFalsos().caminhoPlugin)
+  const novo = Buffer.concat([velho, Buffer.from('versao-2')])
+  simularModrinth(simulado!, velho, novo)
+  simulado!.responder('api.modrinth.com/v2/project/PPPPPPPP/version', () => ({
+    json: [versao('BBBBBBBB', '2.0.0', '2026-11-01T00:00:00Z', novo, 'PluginDeTeste-2.0.0.jar')]
+  }))
+  const a = await abrir()
+  const j = a.janela
+  await criarPeloAssistente(j, 'Servidor Trava', MC)
+  const plugins = join(pastaServidor(a.pasta, 'Servidor Trava'), 'plugins')
+  mkdirSync(plugins, { recursive: true })
+  copyFileSync(arquivosFalsos().caminhoPlugin, join(plugins, 'PluginDeTeste-1.0.0.jar'))
+  await pagina(j, 'Mods')
+  await filtrarConteudo(j, /^Atualizações/)
+  await j.getByRole('button', { name: 'Plugin de Teste', exact: true }).first().click()
+  const painel = j.getByRole('dialog', { name: /Plugin de Teste/ })
+  const atualizar = painel.getByRole('button', { name: 'Atualizar', exact: true })
+  await expect(atualizar).toBeEnabled()
+  // Uma troca que não termina.
+  await a.app.evaluate(({ ipcMain }) => {
+    ipcMain.removeHandler('mods:trocarVersao')
+    ipcMain.handle('mods:trocarVersao', () => new Promise(() => {}))
+  })
+  await painel.getByRole('tab', { name: 'Versões' }).click()
+  await painel.getByRole('button', { name: 'Usar esta versão' }).first().click()
+  await expect(atualizar).toBeDisabled()
+  // Sair da aba e voltar não solta os botões.
+  await painel.getByRole('tab', { name: 'Visão geral' }).click()
+  await painel.getByRole('tab', { name: 'Versões' }).click()
+  await expect(painel.getByRole('button', { name: 'Usar esta versão' }).first()).toBeDisabled()
 })

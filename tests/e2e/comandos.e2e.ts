@@ -21,7 +21,9 @@ test('comandos: uma ação de cada aba e um atalho personalizado', async ({ abri
   await servidor.entrar('Alex')
 
   await pagina(j, 'Comandos')
-  const aba = (nome: string): ReturnType<typeof j.getByRole> => j.getByRole('tab', { name: nome })
+  // As divisões do Console vêm depois das abas da página (Jogadores existe nas duas).
+  const aba = (nome: string): ReturnType<typeof j.getByRole> =>
+    j.getByRole('tab', { name: nome, exact: true }).last()
   const recebeu = (comando: string): Promise<void> =>
     expect.poll(async () => (await servidor.comandos()).includes(comando)).toBe(true)
 

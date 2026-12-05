@@ -22,6 +22,7 @@ import {
 import { compararVersoes } from '../shared/versoes'
 import { compactarMundo, pastaBackups, tar as tarCriar } from './backup'
 import { gravarComSeguranca, gravarPropriedades, limitesRam } from './config'
+import { exigirOnlineMode } from './avisoOnline'
 import { ErroApp, detalhar } from './erros'
 import { nomeLimpo } from './nomeRegras'
 import { TAR, tar, temAtalho } from './importarZip'
@@ -878,6 +879,7 @@ export async function criarDeModpack(
       await aceitarEula(provisoria) // só chega aqui com a caixa do EULA marcada
       // Whitelist ligada por padrão, como em todo servidor novo do app.
       await gravarPropriedades(provisoria, { 'white-list': 'true', 'enforce-whitelist': 'true' })
+      const onlineModeLigadoAoImportar = await exigirOnlineMode(provisoria)
       const doCurseForge = a.origem?.fonte === 'curseforge'
       // CurseForge: os termos da API não deixam guardar dados dela; fica só o que foi instalado.
       await gravarEstado(provisoria, {
@@ -919,7 +921,8 @@ export async function criarDeModpack(
         ram: a.ram,
         javaOtimizado: true,
         ligouUmaVez: false, // o app só põe um mod de overrides de lado até o primeiro "Done"
-        modpack
+        modpack,
+        ...(onlineModeLigadoAoImportar && { onlineModeLigadoAoImportar })
       }
       // Gravado por último: a pasta só conta como servidor quando tudo acima deu certo.
       // Daqui em diante não dá mais para cancelar.

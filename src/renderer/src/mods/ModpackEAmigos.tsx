@@ -25,7 +25,7 @@ function BarraDoProgresso({
 }): React.JSX.Element | null {
   if (!progresso) return null
   return (
-    <div className="flex flex-col gap-1 text-[13px]">
+    <div className="flex flex-col gap-1 text-meta">
       <span>{progresso.etapa}</span>
       <BarraProgresso
         rotulo={progresso.etapa}
@@ -56,10 +56,12 @@ function textoDiscord(info: InfoServidor, pacote: PacoteAmigos, endereco: string
 
 export function BotaoPacoteAmigos({
   info,
-  ligado
+  ligado,
+  curto = false
 }: {
   info: InfoServidor
   ligado: boolean
+  curto?: boolean // só o botão (faixa do modpack); a frase vira a dica
 }): React.JSX.Element {
   const [gerando, setGerando] = useState(false)
   const [pacote, setPacote] = useState<PacoteAmigos | null>(null)
@@ -84,10 +86,18 @@ export function BotaoPacoteAmigos({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-3">
-        <Botao variante="destaque" onClick={gerar} disabled={gerando}>
+        <Botao
+          variante={curto ? 'secundario' : 'primario'}
+          tamanho={curto ? 'pequeno' : 'normal'}
+          title={curto ? t('modpackEAmigos.umArquivoMrpackComO') : undefined}
+          onClick={gerar}
+          disabled={gerando}
+        >
           {gerando ? t('modpackEAmigos.gerando') : t('modpackEAmigos.pacoteProsAmigos')}
         </Botao>
-        <span className="text-xs text-muted">{t('modpackEAmigos.umArquivoMrpackComO')}</span>
+        {!curto && (
+          <span className="text-xs text-muted">{t('modpackEAmigos.umArquivoMrpackComO')}</span>
+        )}
       </div>
       {erro && <MensagemErro erro={erro} />}
 
@@ -97,7 +107,7 @@ export function BotaoPacoteAmigos({
         aoCancelar={() => setPacote(null)}
         acao={{
           rotulo: copiado ? t('modpackEAmigos.copiado') : t('modpackEAmigos.copiarTexto'),
-          variante: 'destaque',
+          variante: 'primario',
           aoClicar: () => {
             navigator.clipboard.writeText(texto)
             setCopiado(true)
@@ -105,7 +115,7 @@ export function BotaoPacoteAmigos({
         }}
       >
         {pacote && (
-          <div className="flex flex-col gap-3 text-[13px]">
+          <div className="flex flex-col gap-3 text-meta">
             <p>
               <b>{pacote.arquivo}</b> {t('modpackEAmigos.foiSalvoCom', { mods: pacote.mods })}{' '}
               {pacote.mods === 1 ? t('modpackEAmigos.mod') : t('modpackEAmigos.mods')}
@@ -218,7 +228,7 @@ export function AtualizacaoDoModpack({
           </Botao>
         }
       >
-        <p className="text-[13px]">
+        <p className="text-meta">
           {nova.versaoAtual} → <b>{nova.versaoNova}</b>
         </p>
         <p className="mt-1 text-xs text-muted">
@@ -249,7 +259,7 @@ export function AtualizacaoDoModpack({
         }}
       >
         {plano && (
-          <div className="flex flex-col gap-3 text-[13px]">
+          <div className="flex flex-col gap-3 text-meta">
             <p>
               {plano.escrever}{' '}
               {plano.escrever === 1

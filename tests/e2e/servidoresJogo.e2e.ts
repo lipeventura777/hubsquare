@@ -59,7 +59,11 @@ test('servidores: o convite mostra o ping e o recado, e a lista atualiza com o r
     await j.clock.install()
     await pagina(j, 'Servidores')
 
-    const linha = j.getByRole('listitem').filter({ hasText: 'Servidor do Amigo' })
+    // A linha da lista (o caminho do cabeçalho também tem um item com o nome, sem botões).
+    const linha = j
+      .getByRole('listitem')
+      .filter({ hasText: 'Servidor do Amigo' })
+      .filter({ has: j.getByRole('button') })
     await expect(linha).toContainText('Convite')
     await expect(linha).toContainText('0/10 online')
     await expect(linha).toContainText(MC)
@@ -89,7 +93,11 @@ test('servidores: o meu servidor aparece desligado, ligado com os jogadores e ab
   await j.clock.install()
   await pagina(j, 'Servidores')
 
-  const linha = j.getByRole('listitem').filter({ hasText: 'Servidor Lista' })
+  // A linha da lista (o caminho do cabeçalho também tem um item com o nome, sem botões).
+  const linha = j
+    .getByRole('listitem')
+    .filter({ hasText: 'Servidor Lista' })
+    .filter({ has: j.getByRole('button') })
   await expect(linha).toContainText('Seu servidor')
   await expect(linha).toContainText('Servidor desligado')
   await expect(linha).toContainText('localhost:25565')
@@ -109,6 +117,6 @@ test('servidores: o meu servidor aparece desligado, ligado com os jogadores e ab
 
   // Gerenciar no ServSquare leva ao Painel do servidor.
   await linha.getByRole('button', { name: 'Gerenciar no ServSquare' }).click()
-  await expect(j.getByRole('tab', { name: 'ServSquare' })).toHaveAttribute('aria-selected', 'true')
+  await expect(j.locator('[data-nav="Servidores"]')).toHaveAttribute('aria-current', 'page')
   await expect(j.getByRole('button', { name: 'Desligar', exact: true })).toBeVisible()
 })

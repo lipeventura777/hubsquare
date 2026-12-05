@@ -21,8 +21,10 @@ const resultado = (j: Page): ReturnType<Page['getByRole']> =>
 async function naoConsigoEntrar(amigo: AppDeTeste): Promise<ReturnType<Page['getByRole']>> {
   const j = amigo.janela
   await pagina(j, 'Jogar')
-  await j.getByLabel('Instalação', { exact: true }).click()
-  await j.getByRole('option', { name: /Servidor Amigos/ }).click()
+  await j
+    .getByTestId('cartao-jogar')
+    .filter({ hasText: /Servidor Amigos/ })
+    .click()
   await j.getByRole('button', { name: 'Não consigo entrar' }).click()
   return resultado(j)
 }

@@ -1,3 +1,4 @@
+import { recarregarNoServidor } from '../estrutura/navegar'
 import { useEffect, useState } from 'react'
 import {
   NOMES_TIPOS,
@@ -71,7 +72,7 @@ export function DialogoPassar({
         aoClicar: gerar
       }}
     >
-      <div className="flex flex-col gap-3 text-[13px]">
+      <div className="flex flex-col gap-3 text-meta">
         {pronto ? (
           <Aviso tipo="sucesso">
             <span>
@@ -142,6 +143,24 @@ export function DialogoPassar({
 
 // "Receber servidor (.hubserver)": novo servidor, ou o meu atualizado (mesmo id) ou uma cópia.
 export function ReceberServidor({ bloqueado }: { bloqueado: boolean }): React.JSX.Element {
+  const { escolher, abrindo, elementos } = useReceberServidor()
+  return (
+    <>
+      <Botao onClick={escolher} disabled={bloqueado || abrindo} className="w-full">
+        {abrindo ? t('passarServidor.abrindo') : t('passarServidor.receberServidorHubserver')}
+      </Botao>
+      {elementos}
+    </>
+  )
+}
+
+// Passo 55: o mesmo, como gancho, para abrir do menu Importar da tela Servidores.
+// eslint-disable-next-line react-refresh/only-export-components
+export function useReceberServidor(): {
+  escolher: () => Promise<void>
+  abrindo: boolean
+  elementos: React.ReactNode
+} {
   const [analise, setAnalise] = useState<AnaliseHubserver | null>(null)
   const [modo, setModo] = useState<'novo' | 'copia' | 'atualizar'>('novo')
   const [nome, setNome] = useState('')
@@ -182,15 +201,12 @@ export function ReceberServidor({ bloqueado }: { bloqueado: boolean }): React.JS
     setRecebendo(false)
     setProgresso(null)
     if (!r.ok) return setErroDialogo(r.erro)
-    location.reload() // todas as telas leem o servidor de novo
+    recarregarNoServidor() // todas as telas leem o servidor de novo
   }
 
   const criaNovo = modo !== 'atualizar'
-  return (
+  const elementos = (
     <>
-      <Botao onClick={escolher} disabled={bloqueado || abrindo} className="w-full">
-        {abrindo ? t('passarServidor.abrindo') : t('passarServidor.receberServidorHubserver')}
-      </Botao>
       {erro && (
         <div className="mt-3">
           <MensagemErro erro={erro} />
@@ -213,7 +229,7 @@ export function ReceberServidor({ bloqueado }: { bloqueado: boolean }): React.JS
         }}
       >
         {analise && (
-          <div className="flex flex-col gap-3 text-[13px]">
+          <div className="flex flex-col gap-3 text-meta">
             <p>
               {t('passarServidor.em')} <b>{analise.arquivo}</b>
               {t('passarServidor.oServidor')} <b>{analise.nome}</b>{' '}
@@ -297,4 +313,5 @@ export function ReceberServidor({ bloqueado }: { bloqueado: boolean }): React.JS
       </Dialogo>
     </>
   )
+  return { escolher, abrindo, elementos }
 }

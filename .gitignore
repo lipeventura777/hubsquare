@@ -63,3 +63,6 @@ desktop.ini
 # Servidor passado entre amigos (Fase M7) e cobertura de testes
 *.hubserver
 coverage/
+
+# Prints das telas (npm run ui:prints): só no disco
+docs/ui/prints/

@@ -52,10 +52,11 @@ test('automação: desliga o servidor vazio depois do tempo e anota a ação', a
   const servidor = await ligarServidorFalso(a)
 
   await pagina(j, 'Automação')
-  await j.getByRole('tab', { name: 'Desligar quando vazio' }).click()
-  await j.getByRole('switch', { name: 'Desligar quando ninguém estiver jogando' }).click()
-  await j.getByRole('button', { name: 'Salvar', exact: true }).click()
-  await expect(j.getByText('Salvo!')).toBeVisible()
+  // Passo 57: cada grupo da lista tem o próprio Salvar.
+  const vazio = j.locator('[data-grupo="vazio"]')
+  await vazio.getByRole('switch', { name: 'Desligar quando ninguém estiver jogando' }).click()
+  await vazio.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect(j.getByTestId('salvo')).toHaveText('Salvo')
   const info = join(pastaServidor(a.pasta, 'Servidor Automacao'), 'hubsquare.json')
   await expect
     .poll(() => JSON.parse(readFileSync(info, 'utf8')).automacao?.vazio?.ligado)
@@ -71,8 +72,7 @@ test('automação: desliga o servidor vazio depois do tempo e anota a ação', a
   expect(acoes(a)).toContain('Desligado por ficar 15 min vazio.')
 
   // A ação aparece em Registro de eventos › Ações do app.
-  await pagina(j, 'Registro de eventos')
-  await j.getByRole('tab', { name: 'Ações do app' }).click()
+  await pagina(j, 'Registro de eventos', 'Ações do app')
   await expect(j.getByText('Desligado por ficar 15 min vazio.')).toBeVisible()
 })
 
@@ -83,10 +83,10 @@ test('automação: faz o backup agendado com o servidor ligado', async ({ abrir 
   const servidor = await ligarServidorFalso(a, SALVAR)
 
   await pagina(j, 'Automação')
-  await j.getByRole('tab', { name: 'Backup agendado' }).click()
-  await j.getByRole('switch', { name: 'Fazer backup com o servidor ligado' }).click()
-  await j.getByRole('button', { name: 'Salvar', exact: true }).click()
-  await expect(j.getByText('Salvo!')).toBeVisible()
+  const backup = j.locator('[data-grupo="backup"]')
+  await backup.getByRole('switch', { name: 'Fazer backup com o servidor ligado' }).click()
+  await backup.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect(j.getByTestId('salvo')).toHaveText('Salvo')
 
   await ligar(a)
   const pasta = join(

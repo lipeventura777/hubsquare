@@ -119,7 +119,7 @@ export function FundoDoApp(): React.JSX.Element | null {
         </div>
       )}
       {(falhou || avisosFundo.length > 0) && (
-        <div className="anim-aviso fixed bottom-4 left-4 z-(--z-avisos) flex w-[380px] max-w-[calc(100vw-32px)] flex-col gap-2">
+        <div className="anim-aviso fixed bottom-4 left-4 z-(--z-avisos) flex w-[25.3333rem] max-w-[calc(100vw-32px)] flex-col gap-2">
           {falhou && (
             <Aviso tipo="atencao">
               <span className="flex-1">{t('fundo.aImagemDeFundoNao')}</span>
@@ -136,7 +136,7 @@ export function FundoDoApp(): React.JSX.Element | null {
         </div>
       )}
       {aviso && (
-        <div className="anim-aviso fixed bottom-4 left-4 z-(--z-avisos) w-[380px] max-w-[calc(100vw-32px)]">
+        <div className="anim-aviso fixed bottom-4 left-4 z-(--z-avisos) w-[25.3333rem] max-w-[calc(100vw-32px)]">
           <Aviso tipo="atencao">
             <span className="flex-1">{t('fundo.oFundoAnimadoEstavaPesando')}</span>
             <Botao tamanho="pequeno" onClick={() => setAviso(false)}>

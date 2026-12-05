@@ -19,10 +19,12 @@ export function calcularPosicao(
   conteudo: { altura: number; largura: number },
   janela: { largura: number; altura: number },
   lado: LadoFlutuante,
-  alinhar: 'inicio' | 'fim' | 'centro'
+  alinhar: 'inicio' | 'fim' | 'centro',
+  // Passo 53: a área que rola em volta (o espaço vai até a borda dela, não da janela).
+  area: { top: number; bottom: number } = { top: 0, bottom: janela.altura }
 ): Omit<Posicao, 'minWidth'> {
-  const baixo = janela.altura - r.bottom - VAO - MARGEM
-  const cima = r.top - VAO - MARGEM
+  const baixo = Math.min(janela.altura, area.bottom) - r.bottom - VAO - MARGEM
+  const cima = r.top - Math.max(0, area.top) - VAO - MARGEM
   const paraCima =
     lado === 'cima'
       ? !(cima < conteudo.altura && baixo > cima)

@@ -7,6 +7,7 @@ import { tmpdir } from 'os'
 import { basename, join } from 'path'
 import type { AnaliseZip, InfoServidor, Progresso, TipoId } from '../shared/tipos'
 import { gravarPropriedades } from './config'
+import { exigirOnlineMode } from './avisoOnline'
 import { ErroApp, detalhar } from './erros'
 import { nomeLimpo } from './nomeRegras'
 import {
@@ -231,7 +232,16 @@ export async function criarDeZip(
       loaderDoPack
     )
     await aceitarEula(destino) // só chega aqui com a caixa do EULA marcada
-    const info = { nome, tipo, versao: versaoOk, java, versaoLoader, javaOtimizado: true }
+    const onlineModeLigadoAoImportar = await exigirOnlineMode(destino)
+    const info = {
+      nome,
+      tipo,
+      versao: versaoOk,
+      java,
+      versaoLoader,
+      javaOtimizado: true,
+      ...(onlineModeLigadoAoImportar && { onlineModeLigadoAoImportar })
+    }
     await writeFile(join(destino, ARQUIVO_INFO), JSON.stringify(info, null, 2))
 
     await rename(destino, pasta)

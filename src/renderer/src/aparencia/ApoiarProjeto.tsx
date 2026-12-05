@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { encode } from 'uqr'
 import { idiomaAtual, t } from '../../../shared/i18n'
 import type { DadosApoio } from '../../../shared/tipos'
-import { CardPainel } from '../componentes/paineis'
+import { LinhaConfig } from '../componentes/ListaConfiguracoes'
 import { Botao, Dialogo } from '../componentes/ui'
 import { IconeApoio } from '../icones'
 
@@ -100,15 +100,12 @@ export function ApoiarProjeto(): React.JSX.Element | null {
 
   return (
     <>
-      <CardPainel titulo={t('apoio.titulo')}>
-        <div className="flex flex-col items-start gap-3 text-[13px]">
-          <p className="max-w-[65ch]">{t('apoio.frase')}</p>
-          <Botao onClick={() => setAberto(true)}>
-            <IconeApoio className="h-4 w-4" />
-            {t('apoio.abrir')}
-          </Botao>
-        </div>
-      </CardPainel>
+      <LinhaConfig rotulo={t('apoio.titulo')} explicacao={t('apoio.frase')}>
+        <Botao onClick={() => setAberto(true)}>
+          <IconeApoio className="h-4 w-4" />
+          {t('apoio.abrir')}
+        </Botao>
+      </LinhaConfig>
       <Dialogo
         aberto={aberto}
         titulo={t('apoio.titulo')}

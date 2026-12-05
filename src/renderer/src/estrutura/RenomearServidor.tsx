@@ -48,7 +48,7 @@ export function DialogoRenomear({
         desabilitado: !nome.trim()
       }}
     >
-      <label className="flex flex-col gap-1 text-[13px]">
+      <label className="flex flex-col gap-1 text-meta">
         {t('renomearServidor.novoNomeAPastaDo')}
         <Campo
           value={nome}

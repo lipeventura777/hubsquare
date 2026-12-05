@@ -9,6 +9,7 @@ import type {
 } from '../../../shared/tipos'
 import { classesBotao } from '../componentes/estilos'
 import { Aviso, Botao, CaixaSelecao, Dialogo } from '../componentes/ui'
+import { MensagemErro } from '../componentes/MensagemErro'
 import { t } from '../../../shared/i18n'
 
 // Fluxo do Jogar (Fases P1 a P4), usado pelas telas Instalações e Jogar: chama o processo
@@ -18,7 +19,12 @@ import { t } from '../../../shared/i18n'
 
 export type ModoJogar = 'jogar' | 'ligar' | 'instalar'
 
-export type OpcoesJogar = { atualizar?: boolean; recusados?: string[]; copiarOpcoes?: boolean }
+export type OpcoesJogar = {
+  atualizar?: boolean
+  recusados?: string[]
+  copiarOpcoes?: boolean
+  launcherOficial?: boolean // passo 51: o direto falhou e a pessoa pediu o launcher oficial
+}
 
 const LINK_LAUNCHER = 'https://www.minecraft.net/download'
 
@@ -110,8 +116,8 @@ function DialogoJogar({
         aoCancelar={aoFechar}
         acao={{ rotulo: t('useJogar.tireiTentarDeNovo'), aoClicar: () => aoTentar() }}
       >
-        <p className="text-[13px]">{t('useJogar.oDonoDoServidorPediu', { nome: i.nome })}</p>
-        <ul className="my-2 list-disc pl-5 font-mono text-[13px]">
+        <p className="text-meta">{t('useJogar.oDonoDoServidorPediu', { nome: i.nome })}</p>
+        <ul className="my-2 list-disc pl-5 font-mono text-meta">
           {r.arquivos.map((a) => (
             <li key={a}>{a}</li>
           ))}
@@ -130,12 +136,12 @@ function DialogoJogar({
         aoCancelar={aoFechar}
         acao={{ rotulo: t('useJogar.jaInstaleiTentarDeNovo'), aoClicar: () => aoTentar() }}
       >
-        <p className="text-[13px]">{t('useJogar.oPlaysquareAbreOJogo')}</p>
+        <p className="text-meta">{t('useJogar.oPlaysquareAbreOJogo')}</p>
         <a
           href={LINK_LAUNCHER}
           target="_blank"
           rel="noreferrer"
-          className={`${classesBotao('destaque')} mt-3 self-start`}
+          className={`${classesBotao('primario')} mt-3 self-start`}
         >
           {t('useJogar.baixarOMinecraftLauncher')}
         </a>
@@ -154,10 +160,27 @@ function DialogoJogar({
           aoClicar: () => aoTentar({ copiarOpcoes: true })
         }}
       >
-        <p className="text-[13px]">{t('useJogar.aInstalacaoTemAPropria', { nome: i.nome })}</p>
+        <p className="text-meta">{t('useJogar.aInstalacaoTemAPropria', { nome: i.nome })}</p>
         <Botao className="mt-3 self-start" onClick={() => aoTentar({ copiarOpcoes: false })}>
           {t('useJogar.naoComecarDoPadrao')}
         </Botao>
+      </Dialogo>
+    )
+  }
+  // Passo 51: o JOGAR direto falhou antes de o jogo abrir. Só tenta de novo com o clique, e
+  // pelo launcher oficial.
+  if (r.situacao === 'diretoFalhou') {
+    return (
+      <Dialogo
+        aberto
+        titulo={t('useJogar.oJogoNaoAbriu')}
+        aoCancelar={aoFechar}
+        acao={{
+          rotulo: t('useJogar.abrirPeloLauncherOficial'),
+          aoClicar: () => aoTentar({ launcherOficial: true })
+        }}
+      >
+        <MensagemErro erro={r.erro} />
       </Dialogo>
     )
   }
@@ -169,7 +192,7 @@ function DialogoJogar({
         aoCancelar={aoFechar}
         acao={{ rotulo: t('useJogar.jaFechei'), aoClicar: () => aoTentar() }}
       >
-        <p className="text-[13px]">{t('useJogar.fecheOMinecraftLauncherPara', { nome: i.nome })}</p>
+        <p className="text-meta">{t('useJogar.fecheOMinecraftLauncherPara', { nome: i.nome })}</p>
       </Dialogo>
     )
   }
@@ -180,7 +203,8 @@ function DialogoJogar({
       aoCancelar={aoFechar}
       acao={{ rotulo: t('useJogar.ok'), aoClicar: aoFechar }}
     >
-      <p className="text-[13px]">{r.frase}</p>
+      <p className="text-meta">{r.frase}</p>
+      {r.motivo && <p className="text-meta text-muted">{r.motivo}</p>}
       {r.avisos.map((a) => (
         <Aviso key={a} tipo="atencao">
           {a}
@@ -210,7 +234,7 @@ function DialogoAtualizar({
     itens.length ? (
       <div>
         <div className="text-xs font-bold text-muted">{titulo}</div>
-        <ul className="max-h-32 list-disc overflow-y-auto pl-5 font-mono text-[13px]">
+        <ul className="max-h-32 list-disc overflow-y-auto pl-5 font-mono text-meta">
           {itens.map((n, k) => (
             <li key={`${n}-${k}`}>{n}</li>
           ))}
@@ -232,7 +256,7 @@ function DialogoAtualizar({
         aoClicar: () => aoAtualizar({ atualizar: true, recusados: [...recusados] })
       }}
     >
-      <div className="flex flex-col gap-3 text-[13px]">
+      <div className="flex flex-col gap-3 text-meta">
         <p>
           {c.versaoAplicada
             ? t('useJogar.versaoParaEntrarAInstalacao', {

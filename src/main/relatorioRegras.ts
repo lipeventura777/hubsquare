@@ -17,7 +17,7 @@ const escapar = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 // Nomes de campo que guardam segredo (no JSON e em "chave=valor" de texto).
 const NOME_SEGREDO =
-  '(?:[a-z_-]*token|secret|segredo|senha|password|passwd|pin|pin[-_]?hash|salt|api[-_]?key|chave(?:[-_]?secreta)?|cookies?|authorization|session[-_]?id|sessoes|sessions?)'
+  '(?:[a-z_-]*token|secret|segredo|senha|password|passwd|pin|pin[-_]?hash|salt|api[-_]?key|chave(?:[-_]?secreta)?|cookies?|authorization|session[-_]?id|sessoes|sessions?|rpsticket|uhs)'
 const CAMPO_SEGREDO = new RegExp(`^${NOME_SEGREDO}$`, 'i')
 const CHAVE_VALOR = new RegExp(
   `(["']?)\\b(${NOME_SEGREDO})\\1(\\s*[:=]\\s*)(?!\\[removido\\])("[^"]*"|'[^']*'|[^\\s,;}\\]]+)`,
@@ -45,9 +45,11 @@ export function limparTexto(texto: string, l: Limpeza): string {
   s = s.replace(/^(\s*(?:set-)?cookie:\s*|\s*authorization:\s*).*$/gim, `$1${REMOVIDO}`)
   // 4. Campos de segredo em texto ("password: x", "token=y", "\"pin\": ...").
   s = s.replace(CHAVE_VALOR, (_m, aspas, chave, sep) => `${aspas}${chave}${aspas}${sep}${REMOVIDO}`)
-  // 5. Formatos conhecidos: Bearer, JWT, argumentos do jogo e tokens de convite.
+  // 5. Formatos conhecidos: Bearer, JWT, o login do Xbox (XBL3.0 x=<uhs>;<token>), argumentos do
+  // jogo e tokens de convite.
   s = s
     .replace(/\b(Bearer\s+)[\w.~+/-]+=*/gi, `$1${REMOVIDO}`)
+    .replace(/\b(XBL3\.0\s+x=)[^\s"',}]+/gi, `$1${REMOVIDO}`)
     .replace(/\beyJ[\w-]{5,}\.[\w-]{5,}\.[\w-]*/g, REMOVIDO)
     .replace(/(--(?:accessToken|clientId|xuid|session))(\s+)\S+/gi, `$1$2${REMOVIDO}`)
     .replace(TOKEN_CONVITE, REMOVIDO)

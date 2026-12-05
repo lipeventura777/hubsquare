@@ -1,194 +1,295 @@
 @import 'tailwindcss';
 @import './tokens.css';
 
-/* Nomes do Tailwind ligados aos tokens do DESIGN.md (bg-panel, text-muted, bg-accent...). */
+/* Escala (DESIGN.md seção 4). A base é o tamanho de letra da raiz, que cresce com a largura da
+   janela: 14 px em 1024, 15 px em 1366 e 17 px em 1920. Espaço, letra e raio são em rem e crescem
+   junto. Os valores abaixo dão em 1366 os mesmos px de antes (15 px de base). */
+@theme {
+  --spacing: 0.2667rem; /* 4 px em 1366 */
+
+  --text-xs: 0.8rem; /* 12 px: mínimo absoluto, só selos */
+  --text-sm: 0.9333rem; /* 14 px */
+  --text-base: 1rem; /* 15 px */
+  --text-lg: 1.2rem; /* 18 px */
+  --text-xl: 1.3333rem; /* 20 px */
+  --text-2xl: 1.6rem; /* 24 px */
+  --text-3xl: 2rem; /* 30 px */
+  --text-4xl: 2.4rem; /* 36 px */
+  --text-5xl: 2.9333rem; /* 44 px */
+
+  /* Nomes por uso (ESPEC-UI seção 4). */
+  --text-selo: 0.8rem; /* 12 px */
+  --text-meta: 0.8667rem; /* 13 px: metadados */
+  --text-secundario: 0.9333rem; /* 14 px: texto de apoio */
+  --text-corpo: 1rem; /* 15 px: corpo e rótulos de controle */
+  --text-cartao: 1.2rem; /* 18 px: título de cartão ou de item de lista */
+  --text-secao: 1.3333rem; /* 20 px: título de seção */
+  --text-titulo: 2rem; /* 30 px: título de página */
+  --text-titulo-jogar: 2.9333rem; /* 44 px: título grande do Jogar */
+}
+
+/* Cores do Tailwind ligadas aos tokens por função (tokens.css). Os nomes antigos (panel, linha,
+   muted, accent...) continuam valendo e apontam para os novos. */
 @theme inline {
   --font-sans: var(--fonte-texto);
   --font-pixel: var(--fonte-pixel);
   --font-mono: var(--fonte-mono);
+  --font-titulo: var(--fonte-titulo);
 
-  --color-app: var(--bg-app);
-  --color-sidebar: var(--bg-sidebar);
-  --color-tile: var(--bg-tile);
-  --color-tile-active: var(--bg-tile-active);
-  --color-panel: var(--bg-panel);
-  --color-panel-2: var(--bg-panel-2);
-  --color-console: var(--bg-console);
+  --color-fundo: var(--fundo);
+  --color-barra: var(--barra);
+  --color-superficie: var(--superficie);
+  --color-superficie-2: var(--superficie-2);
+  --color-superficie-ativa: var(--superficie-ativa);
+  --color-flutuante: var(--flutuante);
+  --color-veu: var(--veu);
+  --color-borda: var(--borda);
+  --color-borda-campo: var(--borda-campo);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-destaque: var(--destaque);
+  --color-destaque-hover: var(--destaque-hover);
+  --color-texto-no-destaque: var(--texto-no-destaque);
+  --color-play: var(--play);
+  --color-sucesso: var(--sucesso);
+  --color-aviso: var(--aviso);
+  --color-perigo: var(--perigo);
+  --color-foco: var(--foco);
+  --color-interruptor-desligado: var(--interruptor-desligado);
+  --color-console: var(--console);
+
+  /* Nomes antigos. */
+  --color-app: var(--fundo);
+  --color-sidebar: var(--barra);
+  --color-tile: var(--superficie-2);
+  --color-tile-active: var(--superficie-ativa);
+  --color-panel: var(--superficie);
+  --color-panel-2: var(--superficie-2);
   --color-console-muted: var(--console-text-muted);
-  --color-checkbox: var(--border-checkbox);
-  --color-linha: var(--border);
-  --color-linha-clara: var(--border-light);
-  --color-texto: var(--text);
-  --color-muted: var(--text-muted);
-  --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-accent-shadow: var(--accent-shadow);
-  --color-accent-text: var(--accent-text);
-  --color-danger: var(--danger);
-  --color-danger-shadow: var(--danger-shadow);
-  --color-warning: var(--warning);
-  --color-warning-shadow: var(--warning-shadow);
-  --color-highlight: var(--highlight);
-  --color-highlight-shadow: var(--highlight-shadow);
-  --color-secondary: var(--secondary);
-  --color-secondary-shadow: var(--secondary-shadow);
+  --color-checkbox: var(--borda-campo);
+  --color-linha: var(--borda);
+  --color-linha-clara: var(--borda-campo);
+  --color-muted: var(--texto-suave);
+  --color-accent: var(--destaque);
+  --color-accent-hover: var(--destaque-hover);
+  --color-accent-shadow: var(--destaque-sombra);
+  --color-accent-text: var(--texto-no-destaque);
+  --color-danger: var(--perigo);
+  --color-warning: var(--aviso);
   --color-vida: var(--vida);
   --color-fome: var(--fome);
-  --color-online: var(--status-online);
-  --color-starting: var(--status-starting);
-  --color-offline: var(--status-offline);
-  --color-erro: var(--status-error);
+  --color-online: var(--sucesso);
+  --color-starting: var(--aviso);
+  --color-offline: var(--texto-suave);
+  --color-erro: var(--perigo);
   --color-on-light: var(--text-on-light);
   --color-on-dark: var(--text-on-dark);
 }
 
-body {
-  margin: 0;
-  /* Por baixo do fundo de bioma (Fundo.tsx), enquanto ele desenha. */
-  background: var(--fundo-base);
-  color: var(--text);
-  font-family: var(--fonte-texto);
-  font-size: 14px;
+/* Estados dos componentes base. Valem pelo mouse de verdade e também por data-estado, para a
+   vitrine (Galeria.tsx) mostrar cada estado parado, lado a lado. */
+@custom-variant passar {
+  &:hover {
+    @slot;
+  }
+  &[data-estado='hover'] {
+    @slot;
+  }
+}
+@custom-variant apertar {
+  &:active {
+    @slot;
+  }
+  &[data-estado='pressionado'] {
+    @slot;
+  }
+}
+@custom-variant grupo-passar {
+  :where(.group):hover & {
+    @slot;
+  }
+  :where(.group[data-estado='hover']) & {
+    @slot;
+  }
+}
+@custom-variant grupo-apertar {
+  :where(.group):active & {
+    @slot;
+  }
+  :where(.group[data-estado='pressionado']) & {
+    @slot;
+  }
+}
+[data-estado='foco'] {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
 }
 
-/* ---------- Vidro (DESIGN.md v4, seção 5) ----------
-   Fora das camadas do Tailwind de propósito: vale para todas as telas sem mexer nelas.
-   Painéis, barra lateral, diálogos, menus e listas flutuantes desfocam o fundo; vidro dentro
-   de vidro não desfoca de novo (custo e borrão duplo). "Vidro leve" tira o desfoque. */
+html {
+  font-size: clamp(14px, calc(0.55vw + 7.5px), 17px);
+}
+
+body {
+  margin: 0;
+  /* Minecraft: a cor de base do céu, por baixo do fundo animado (Fundo.tsx). */
+  background: var(--fundo-base);
+  color: var(--texto);
+  font-family: var(--fonte-texto);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+[data-tema='escuro'] body,
+[data-tema='claro'] body {
+  background: var(--fundo);
+}
+
+/* Troca de tema: as cores passam de um tema para o outro em 180 ms (useAparencia liga a classe só
+   durante a troca). Com "Reduzir animações", a troca é na hora. */
+.trocando-tema,
+.trocando-tema *,
+.trocando-tema *::before,
+.trocando-tema *::after {
+  transition:
+    background-color var(--dur-base) var(--ease-saida),
+    border-color var(--dur-base) var(--ease-saida),
+    color var(--dur-base) var(--ease-saida),
+    fill var(--dur-base) var(--ease-saida) !important;
+}
+
+/* ---------- Superfícies (DESIGN.md seção 3) ----------
+   Sólidas no Escuro e no Claro, quase opacas no Minecraft. Nada desfoca o que está atrás. */
 .bg-sidebar,
-.bg-panel,
-.bg-console,
+.bg-barra,
 .vidro-painel,
-.placa-vidro,
 dialog,
-[popover] {
-  -webkit-backdrop-filter: var(--vidro-desfoque);
-  backdrop-filter: var(--vidro-desfoque);
-}
-:is(.bg-sidebar, .bg-panel, .bg-console, .vidro-painel, dialog, [popover])
-  :is(.bg-panel, .bg-console, .placa-vidro) {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+.placa,
+.placa-vidro {
+  border: 1px solid var(--borda);
 }
 .bg-sidebar,
-.bg-panel,
+.bg-barra,
 .vidro-painel,
 dialog,
-[popover] {
-  background-image: var(--brilho-topo);
-  box-shadow:
-    inset 0 1px 0 var(--vidro-brilho),
-    inset 0 0 28px var(--vidro-brilho-interno),
-    0 12px 32px -16px var(--vidro-sombra);
-}
-.bg-sidebar,
-.vidro-painel,
-dialog,
-[popover] {
-  border: 1px solid var(--vidro-borda);
-}
-.bg-sidebar,
-.vidro-painel,
-dialog {
+.placa {
   border-radius: var(--raio-painel);
 }
-/* Área de conteúdo de cada tela (e do assistente): todo texto fica em cima de vidro. */
+/* Área de conteúdo de cada tela: no Minecraft, o véu escuro que separa o texto do céu. */
 .vidro-painel {
-  background-color: var(--bg-panel);
+  background-color: var(--painel-conteudo);
 }
-/* Placa do nome no banner: vidro com pelo menos 70% de opacidade, que dá 4,5:1 sobre
-   qualquer imagem (tests/contrasteRegras.test.ts). */
+[data-tema='escuro'] .vidro-painel,
+[data-tema='claro'] .vidro-painel {
+  border-color: transparent;
+}
+/* Passo 54: coluna de cada página. Ocupa a largura toda com --margem-pagina dos lados, até
+   --largura-trabalho (centralizada acima disso). Formulários trocam --largura-pagina pela
+   --largura-formulario e zeram a margem (a lista de seções já dá o recuo). */
+.coluna-pagina {
+  width: 100%;
+  max-width: var(--largura-pagina, var(--largura-trabalho));
+  margin-inline: auto;
+  padding-inline: var(--margem-pagina);
+}
+/* A área de conteúdo vai de ponta a ponta ao lado da barra: sem borda nem canto (ESPEC seção 5). */
+main.vidro-painel.moldura {
+  border: 0;
+  border-radius: 0;
+}
+/* Dica da barra recolhida: aparece também ao focar pelo teclado. */
+.group:focus-visible > .dica-barra {
+  opacity: 1;
+}
+/* Cartão solto no meio da tela (boas-vindas, idioma). */
+.placa {
+  background-color: var(--superficie);
+}
+/* Placa por cima de uma imagem (nome no banner, bloco da vitrine): opaca o bastante para 4,5:1
+   sobre qualquer imagem (tests/contrasteTemas.test.ts, superfície flutuante). */
 .placa-vidro {
-  background-color: rgb(var(--vidro-rgb) / max(var(--vidro-alfa), 0.7));
-  border: 1px solid var(--vidro-borda);
+  background-color: var(--flutuante);
   border-radius: var(--raio-item);
-  box-shadow: inset 0 1px 0 var(--vidro-brilho);
 }
 .bg-panel,
-[popover] {
+.bg-superficie,
+.bg-flutuante {
   border-radius: var(--raio-item);
 }
 .bg-panel-2,
+.bg-superficie-2,
 .bg-tile,
 .bg-tile-active,
 .bg-console {
   border-radius: var(--raio-pequeno);
 }
-
-/* Cores usadas como texto sobre o vidro: versões com 4,5:1 (tema.ts › ajustarContraste). */
-.text-accent {
-  color: var(--accent-legivel);
+dialog {
+  background-color: var(--flutuante);
+  color: var(--texto);
+  box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.5);
 }
-.text-danger {
-  color: var(--perigo-legivel);
-}
-.text-warning {
-  color: var(--atencao-legivel);
-}
-.text-online {
-  color: var(--online-legivel);
+dialog::backdrop {
+  background: var(--veu);
 }
 
 /* Status online: quadradinho com brilho. */
 .bg-online {
-  box-shadow: 0 0 8px var(--status-online);
+  box-shadow: 0 0 8px var(--sucesso);
 }
 
-/* JOGAR e os outros botões grandes de destaque: bloco com sombra por dentro embaixo e brilho. */
+/* JOGAR e os outros botões grandes de destaque: bloco com sombra por dentro embaixo. */
 .botao-grande.bg-accent {
   border-bottom-width: 0;
   box-shadow:
-    inset 0 -5px 0 var(--accent-shadow),
-    inset 0 1px 0 var(--relevo-brilho),
-    0 0 28px color-mix(in srgb, var(--accent) 55%, transparent);
+    inset 0 -5px 0 var(--destaque-sombra),
+    inset 0 1px 0 var(--relevo-brilho);
 }
 
-/* Foco visível em tudo (DESIGN.md, seção 9). */
+/* Foco visível em tudo: anel de 2 px em --foco, 2 px para fora. */
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--foco);
   outline-offset: 2px;
 }
 
-/* Slider (seção 6.7): trilho de 4px, preenchimento --accent até --preenchido, alça 14×24 com relevo. */
+/* Slider: trilho de 4 px, preenchimento em --destaque até --preenchido, alça redonda. */
 .slider {
   appearance: none;
-  height: 24px;
+  height: 1.6rem;
   background: transparent;
   cursor: pointer;
 }
 .slider::-webkit-slider-runnable-track {
   height: 4px;
+  border-radius: 999px;
   background: linear-gradient(
     to right,
-    var(--accent) var(--preenchido, 0%),
-    var(--bg-panel-2) var(--preenchido, 0%)
+    var(--destaque) var(--preenchido, 0%),
+    var(--borda-campo) var(--preenchido, 0%)
   );
 }
 .slider::-webkit-slider-thumb {
   appearance: none;
-  width: 14px;
-  height: 24px;
-  margin-top: -10px;
-  background: var(--secondary);
-  border-bottom: 3px solid var(--secondary-shadow);
-  box-shadow: inset 0 1px 0 var(--relevo-brilho);
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-top: calc(2px - 0.6rem);
+  border-radius: 999px;
+  background: var(--texto);
+  border: 2px solid var(--superficie);
 }
 .slider:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-/* Texto em pixel com sombra dura (seção 4). */
+/* Título: Pixelify com sombra dura no Minecraft, Inter sem sombra no Escuro e no Claro. */
 .texto-pixel {
-  font-family: var(--fonte-pixel);
+  font-family: var(--fonte-titulo);
   text-shadow: var(--brilho-titulo);
 }
 
-/* Fundo padrão do banner quando não há imagem (seção 6.3): blocos geométricos nos tons do accent. */
-/* Sem imagem: a arte do bioma do app (tema.ts gera --arte-bioma a partir do fundo/biomas.ts). */
+/* Banner e miniatura sem imagem própria: o --banner-padrao do tema (tokens.css). Minecraft: a arte do
+   bioma (tema.ts gera --arte-bioma). Escuro e Claro: um degradê calmo do verde para o azul. */
 .banner-padrao {
-  background: var(--fundo-base) var(--arte-bioma, none) center / cover no-repeat;
-  image-rendering: pixelated;
+  background: var(--banner-padrao);
+  image-rendering: var(--banner-desenho);
 }
 
 /* Gradiente escuro embaixo do banner, para o texto ficar legível sobre qualquer imagem. */
@@ -221,33 +322,13 @@ dialog {
 
 /* ---------- Catálogo de animações (seção 8) ---------- */
 
-/* Troca de página (Fase P8): a tela nova monta na hora e entra com fade + 6 px de baixo; a
-   antiga fica por cima, parada, e some num fade rápido (não espera nada para carregar). */
-.anim-pagina {
-  animation: entrar-pagina var(--dur-base) var(--ease-entrada) both;
-}
-.anim-pagina-saindo {
-  opacity: 0;
-  transition: opacity var(--dur-fast) var(--ease-saida);
-}
-@keyframes entrar-pagina {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
-/* Listas e grades: fade + 6px, escalonado em 30ms (o atraso vem de --ordem, no máximo 7).
-   "backwards" (e não "both"): depois de entrar, o transform fica livre para o hover e o clique. */
+/* Troca de página (Passo 59): a tela nova monta na hora do clique, já no lugar, e só clareia.
+   Nada se desloca nem fica por cima: o clique vale na hora. */
+.anim-pagina,
+/* Listas, grades e itens que chegam: o mesmo fade, sem atraso entre eles. "backwards" (e não
+   "both"): depois de entrar, a opacidade volta a ser a do próprio elemento. */
 .anim-item {
-  animation: entrar-item var(--dur-base) var(--ease-entrada) backwards;
-  animation-delay: calc(min(var(--ordem, 0), 7) * 30ms);
-}
-@keyframes entrar-item {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
+  animation: aparecer var(--dur-fast) var(--ease-entrada) backwards;
 }
 
 /* Avisos: entram 16 px da direita; saem com fade + 6 px, mais rápido. A barra de tempo esvazia
@@ -362,12 +443,8 @@ dialog {
   }
 }
 
-/* Esqueleto (Fase P8): ocupa o lugar desde o início (opacidade 0) e só aparece depois de 150 ms,
-   para um carregamento rápido não piscar. */
-.esqueleto-atraso {
-  animation: aparecer var(--dur-base) var(--ease-entrada) 150ms backwards;
-}
-/* Esqueleto de carregamento: faixa de brilho da esquerda para a direita a cada 1,4 s. */
+/* Esqueleto de carregamento (aparece na hora, Passo 59): faixa de brilho da esquerda para a
+   direita a cada 1,4 s. */
 .anim-esqueleto {
   position: relative;
   overflow: hidden;
@@ -415,18 +492,13 @@ dialog[open]::backdrop {
 [data-reduzir-animacoes] *::after {
   transition-property: color, background-color, border-color, opacity, box-shadow !important;
 }
-/* Entradas viram só um fade curto, sem deslizar nem crescer. */
+/* Trocar de tela: sem transição nenhuma. */
+[data-reduzir-animacoes] :is(.anim-pagina, .anim-item) {
+  animation: none;
+}
+/* As outras entradas viram só um fade curto, sem deslizar nem crescer. */
 [data-reduzir-animacoes]
-  :is(
-    .anim-pagina,
-    .anim-item,
-    .anim-aviso,
-    .anim-area-play,
-    .anim-area-serv,
-    .anim-estalo,
-    .anim-fundo,
-    .flutuante
-  ),
+  :is(.anim-aviso, .anim-area-play, .anim-area-serv, .anim-estalo, .anim-fundo, .flutuante),
 [data-reduzir-animacoes] dialog[open],
 [data-reduzir-animacoes] ::backdrop {
   animation: aparecer var(--dur-base) var(--ease-entrada) backwards !important;
@@ -460,14 +532,14 @@ dialog[open]::backdrop {
   margin-top: 1.25em;
 }
 .markdown h1 {
-  font-size: 20px;
+  font-size: 1.3333rem;
 }
 .markdown h2 {
-  font-size: 17px;
+  font-size: 1.1333rem;
 }
 .markdown h3,
 .markdown h4 {
-  font-size: 15px;
+  font-size: 1rem;
 }
 .markdown a {
   color: var(--accent);
@@ -490,7 +562,7 @@ dialog[open]::backdrop {
 .markdown :is(code, pre) {
   font-family: var(--font-mono, monospace);
   background: var(--bg-panel-2);
-  font-size: 12px;
+  font-size: 0.8rem;
 }
 .markdown code {
   padding: 0 4px;
@@ -585,48 +657,25 @@ dialog[open]::backdrop {
 }
 
 /* Logo e nome que acompanham o fundo: quando o fundo troca, as cores (--logo-*) mudam junto, em
-   300 ms, só por pintura. Com "Reduzir animações" (ou o Windows pedindo menos movimento), na hora. */
+   --dur-modal, só por pintura. Com "Reduzir animações" (ou o Windows pedindo menos movimento), na hora. */
 .logo-cores * {
   transition:
-    fill 300ms var(--ease-entrada),
-    stroke 300ms var(--ease-entrada);
+    fill var(--dur-modal) var(--ease-entrada),
+    stroke var(--dur-modal) var(--ease-entrada);
 }
 .wordmark > span {
-  transition: color 300ms var(--ease-entrada);
+  transition: color var(--dur-modal) var(--ease-entrada);
 }
 [data-reduzir-animacoes] :is(.logo-cores *, .wordmark > span) {
   transition: none !important;
 }
 
-/* ---------- Telas mais largas (Fase V8) ----------
-   Grade das telas de ajustes pela largura do painel (PaginaAjustes é o @container): até 900px,
-   uma coluna; de 900 a 1300px, duas; acima, três. Cada seção vira um subcartão de vidro com o
-   título dentro, e os da mesma linha ficam com a mesma altura. */
-@container (min-width: 900px) {
-  .grade-de-secoes {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    align-items: stretch;
-  }
-  .grade-de-secoes > :not(.secao) {
-    grid-column: 1 / -1;
-  }
-  .grade-de-secoes > .secao {
-    border: 1px solid var(--border);
-    border-radius: var(--raio-item);
-    background-color: var(--bg-panel-2);
-    padding: 24px;
-  }
-  /* Quantas colunas: uma por seção, até duas (três acima de 1300px). */
-  .grade-de-secoes:has(> .secao ~ .secao) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@container (min-width: 1300px) {
-  .grade-de-secoes:has(> .secao ~ .secao ~ .secao) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+/* ---------- Telas de ajustes (Fase V8; Passo 58) ----------
+   As seções ficam numa coluna só, separadas por uma linha, sem a caixa de antes (ESPEC-UI: nada
+   de configurações em caixas). PaginaAjustes continua sendo o @container das telas. */
+.grade-de-secoes > .secao + .secao {
+  border-top: 1px solid var(--borda);
+  padding-top: 28px;
 }
 /* Campos, listas e barras com largura de conteúdo, mesmo num cartão largo. */
 .grade-de-secoes :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
@@ -640,18 +689,6 @@ dialog[open]::backdrop {
 main p {
   max-width: 65ch;
 }
-/* Software: "Atual" e "Trocar" empilhados até 1300px; acima, lado a lado (1/3 e 2/3). */
-@container (min-width: 900px) {
-  .grade-software:has(> .secao ~ .secao) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@container (min-width: 1300px) {
-  .grade-software:has(> .secao ~ .secao) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  }
-}
-
 /* ---------- Modo vitrine (Fase V11) ----------
    Jogar e Painel com o fundo do app à mostra: o fundo (FundoDoApp) nunca é trocado, pausado nem
    remontado; a vitrine só esconde o que está por cima dele. Somem com fade de 250 ms o
@@ -670,11 +707,9 @@ main p {
   transform: translateY(12px);
   pointer-events: none;
 }
-.vitrine-titulo,
 .vitrine-some {
   transition: opacity 250ms var(--ease-saida);
 }
-.vitrine-titulo[data-escondido],
 [data-vitrine] .vitrine-some {
   opacity: 0;
   pointer-events: none;
@@ -701,10 +736,46 @@ main.vidro-painel {
     transform: translateY(12px);
   }
 }
-[data-reduzir-animacoes] :is(.vitrine-sai, .vitrine-titulo, .vitrine-some),
+[data-reduzir-animacoes] :is(.vitrine-sai, .vitrine-some),
 [data-reduzir-animacoes] main.vidro-painel {
   transition: none !important;
 }
 [data-reduzir-animacoes] .vitrine-bloco {
   animation: none;
+}
+
+/* ---------- Passo 53: giro, véu e painel lateral ---------- */
+.giro {
+  animation: girar 0.7s linear infinite;
+}
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+[data-reduzir-animacoes] .giro {
+  animation-duration: 1.6s;
+}
+.anim-veu {
+  animation: aparecer var(--dur-modal) var(--ease-entrada) both;
+}
+/* Painel lateral: entra da direita em 220 ms (só transform e opacidade). */
+.anim-painel-lateral {
+  animation: painel-entrar var(--dur-modal) var(--ease-entrada) both;
+}
+@keyframes painel-entrar {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+[data-reduzir-animacoes] .anim-painel-lateral {
+  animation: aparecer var(--dur-base) var(--ease-entrada) both !important;
+}
+
+/* Passo 54: grade de cartões (instalações, mundos, backups). Ganha colunas com a largura: 3 em 1366. */
+.grade-cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
 }

@@ -4,25 +4,26 @@ import { join } from 'node:path'
 import { criarPeloAssistente, expect, test } from './apoio'
 import { MC } from './simulado'
 
-// Fase V3: troca Serv/Play. Nos cinco biomas: nenhuma aba corta letras, as duas áreas pelo
-// clique e pelo teclado (setas), e prints da barra lateral em .teste/prints-v3/ (PRINTS_V3=antes
-// gera os do código antigo, para comparar).
+// Passo 54: a troca Serv/Play virou os grupos ServSquare e PlaySquare da barra lateral. Nos cinco
+// biomas: os nomes dos grupos e dos itens cabem inteiros, o item ativo segue o clique, o canto do
+// item vem do token e os prints da barra vão para .teste/prints-v3/.
 
 const PASTA = join(__dirname, '..', '..', '.teste', 'prints-v3')
-const QUANDO = process.env.PRINTS_V3 ?? 'depois'
 const BIOMAS = ['diaClaro', 'dia', 'noite', 'mar', 'nether'] as const
 
 const fotoDaBarra = async (j: Page, nome: string): Promise<void> => {
-  await j.waitForTimeout(450) // a troca termina de deslizar
-  const caixa = await j.locator('[role="tablist"][aria-label="Área do app"]').boundingBox()
+  await j.waitForTimeout(450) // a cor do item ativo termina de trocar
+  const caixa = await j.getByTestId('barra-lateral').boundingBox()
   await j.screenshot({
     path: join(PASTA, `${nome}.png`),
-    clip: { x: 0, y: 0, width: (caixa?.x ?? 0) + (caixa?.width ?? 180) + 24, height: 400 }
+    clip: { x: 0, y: 0, width: (caixa?.width ?? 232) + 24, height: caixa?.height ?? 640 }
   })
 }
 
 for (const bioma of BIOMAS) {
-  test(`troca Serv/Play no bioma ${bioma}: abas inteiras, clique e teclado`, async ({ abrir }) => {
+  test(`grupos Serv/Play no bioma ${bioma}: nomes inteiros e item ativo pelo clique`, async ({
+    abrir
+  }) => {
     mkdirSync(PASTA, { recursive: true })
     const a = await abrir(bioma, (p) => {
       const dados = join(p, 'appData', 'HubSquare')
@@ -31,58 +32,46 @@ for (const bioma of BIOMAS) {
     })
     const j = a.janela
     await criarPeloAssistente(j, 'Servidor Abas', MC)
-    const serv = j.getByRole('tab', { name: 'ServSquare' })
-    const play = j.getByRole('tab', { name: 'PlaySquare' })
+    const barra = j.getByTestId('barra-lateral')
+    const servidores = j.locator('[data-nav="Servidores"]')
+    const jogar = j.locator('[data-nav="Jogar"]')
 
-    // Nenhuma aba corta letras: o texto cabe inteiro (scrollWidth ≤ clientWidth).
-    const inteiras = (): Promise<boolean> =>
+    // Os dois grupos, com o nome escrito, e nenhum rótulo cortado.
+    await expect(barra.getByText('ServSquare', { exact: true })).toBeVisible()
+    await expect(barra.getByText('PlaySquare', { exact: true })).toBeVisible()
+    const inteiros = (): Promise<string[]> =>
       j.evaluate(() =>
-        [...document.querySelectorAll('[role="tablist"][aria-label="Área do app"] [role="tab"]')]
-          .map((b) => b as HTMLElement)
-          .every((b) => b.scrollWidth <= b.clientWidth + 1)
+        [...document.querySelectorAll('[data-testid="barra-lateral"] [data-nav] span.truncate')]
+          .map((s) => s as HTMLElement)
+          .filter((s) => s.scrollWidth > s.clientWidth + 1)
+          .map((s) => s.textContent ?? '')
       )
-    await expect(serv).toHaveAttribute('aria-selected', 'true')
-    await fotoDaBarra(j, `${QUANDO}-${bioma}-serv`)
-    if (QUANDO === 'antes') {
-      await play.click()
-      await fotoDaBarra(j, `antes-${bioma}-play`)
-      return
-    }
-    await expect(serv).toHaveText('ServSquare')
-    await expect(play).toHaveText('Play')
-    expect(await inteiras(), 'aba cortada no ServSquare').toBe(true)
-    // Cantos pelos tokens: trilho = --raio-item; aba = --raio-item − 4px (paralelos).
+    expect(await inteiros(), 'rótulo cortado na barra').toEqual([])
+
+    // Canto do item pelo token --raio-item (Passo 53, em rem: medido num elemento de prova).
+    // A prova fica dentro do item: o token pode depender da fonte de quem usa.
     const raios = await j.evaluate(() => {
-      const trilho = document.querySelector(
-        '[role="tablist"][aria-label="Área do app"]'
-      ) as HTMLElement
-      const item = parseFloat(
-        getComputedStyle(document.documentElement).getPropertyValue('--raio-item')
-      )
-      return {
-        item,
-        trilho: parseFloat(getComputedStyle(trilho).borderTopLeftRadius),
-        aba: parseFloat(getComputedStyle(trilho.querySelector('[role="tab"]')!).borderTopLeftRadius)
-      }
+      const botao = document.querySelector('[data-nav="Servidores"]')!
+      const prova = document.createElement('div')
+      prova.style.borderRadius = 'var(--raio-item)'
+      botao.append(prova)
+      const item = parseFloat(getComputedStyle(prova).borderTopLeftRadius)
+      prova.remove()
+      return { item, botao: parseFloat(getComputedStyle(botao).borderTopLeftRadius) }
     })
-    expect(raios.trilho).toBe(raios.item)
-    expect(raios.aba).toBe(raios.item - 4)
+    expect(raios.botao).toBeCloseTo(raios.item, 2)
 
-    // Clique.
-    await play.click()
-    await expect(play).toHaveAttribute('aria-selected', 'true')
-    await expect(play).toHaveText('PlaySquare')
-    await expect(serv).toHaveText('Serv')
-    await fotoDaBarra(j, `${QUANDO}-${bioma}-play`)
-    expect(await inteiras(), 'aba cortada no PlaySquare').toBe(true)
+    await expect(servidores).toHaveAttribute('aria-current', 'page')
+    await fotoDaBarra(j, `depois-${bioma}-serv`)
+    await jogar.click()
+    await expect(jogar).toHaveAttribute('aria-current', 'page')
+    await expect(servidores).not.toHaveAttribute('aria-current')
+    await fotoDaBarra(j, `depois-${bioma}-play`)
+    expect(await inteiros(), 'rótulo cortado no PlaySquare').toEqual([])
 
-    // Teclado: foco na aba selecionada, seta para a esquerda volta ao ServSquare (e o foco vai junto).
-    await play.focus()
-    await j.keyboard.press('ArrowLeft')
-    await expect(serv).toHaveAttribute('aria-selected', 'true')
-    await expect(serv).toBeFocused()
-    await j.keyboard.press('ArrowRight')
-    await expect(play).toHaveAttribute('aria-selected', 'true')
-    await expect(play).toBeFocused()
+    // Teclado: Enter no item focado também troca.
+    await servidores.focus()
+    await j.keyboard.press('Enter')
+    await expect(servidores).toHaveAttribute('aria-current', 'page')
   })
 }

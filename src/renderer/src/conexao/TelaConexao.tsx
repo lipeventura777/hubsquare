@@ -70,9 +70,9 @@ export function TelaConexao({ aba }: { aba: string }): React.JSX.Element {
   return (
     <PaginaAjustes>
       <div className="flex items-center gap-4 border border-linha bg-panel p-4">
-        <p className="flex-1 text-[13px]">{descricao}</p>
+        <p className="flex-1 text-meta">{descricao}</p>
         {emUso ? (
-          <span className="text-[13px] font-bold">
+          <span className="text-meta font-bold">
             <IconeOk className="mr-1 inline h-[1em] w-[1em] align-[-0.125em]" />
             {t('telaConexao.emUsoSeusAmigosEntram')}
           </span>
@@ -142,7 +142,7 @@ function PainelPlayit({ estado, recarregar }: PropsPainel): React.JSX.Element {
           <Aviso tipo="sucesso">{t('telaConexao.contaDoPlayitGgVinculada')}</Aviso>
         ) : (
           <>
-            <p className="text-[13px] text-muted">{t('telaConexao.oAppBaixaOPrograma')}</p>
+            <p className="text-meta text-muted">{t('telaConexao.oAppBaixaOPrograma')}</p>
             <Botao
               variante="primario"
               onClick={vincular}
@@ -165,7 +165,7 @@ function PainelPlayit({ estado, recarregar }: PropsPainel): React.JSX.Element {
       </Secao>
 
       <Secao titulo={t('telaConexao.n2CriarOTunelNo')}>
-        <p className="text-[13px] text-muted">
+        <p className="text-meta text-muted">
           {t('telaConexao.no')}{' '}
           <a
             href="https://playit.gg/account"
@@ -195,7 +195,7 @@ function PainelPlayit({ estado, recarregar }: PropsPainel): React.JSX.Element {
       </Secao>
 
       <Secao titulo={t('telaConexao.n3PassarOEnderecoPara')}>
-        <p className="text-[13px] text-muted">
+        <p className="text-meta text-muted">
           {t('telaConexao.oPlayitGgLigaJunto')}{' '}
           {playit.agenteLigado
             ? t('telaConexao.agoraEleEstaLigado')
@@ -274,7 +274,7 @@ function PainelPorta({ estado, recarregar }: PropsPainel): React.JSX.Element {
         {ipPublico ? (
           <Endereco endereco={`${ipPublico}:${estado.porta}`} />
         ) : (
-          <p className="text-[13px] text-muted">{t('telaConexao.descobrindoOSeuIpPublico')}</p>
+          <p className="text-meta text-muted">{t('telaConexao.descobrindoOSeuIpPublico')}</p>
         )}
       </Secao>
 
@@ -287,7 +287,7 @@ function PainelPorta({ estado, recarregar }: PropsPainel): React.JSX.Element {
       </Secao>
 
       <Secao titulo={t('telaConexao.abrirAPortaAMao')}>
-        <ol className="flex list-decimal flex-col gap-1 pl-5 text-[13px]">
+        <ol className="flex list-decimal flex-col gap-1 pl-5 text-meta">
           <li>{t('telaConexao.abraAPaginaDoRoteador')}</li>
           <li>{t('telaConexao.procureRedirecionamentoDePortaPort')}</li>
           <li>
@@ -298,7 +298,7 @@ function PainelPorta({ estado, recarregar }: PropsPainel): React.JSX.Element {
           </li>
           <li>{t('telaConexao.salveLibereOJavaNo')}</li>
         </ol>
-        <p className="text-[13px] text-muted">{t('telaConexao.seMesmoAssimNaoFuncionar')}</p>
+        <p className="text-meta text-muted">{t('telaConexao.seMesmoAssimNaoFuncionar')}</p>
       </Secao>
 
       <Firewall liberado={estado.firewallLiberado} aoLiberar={recarregar} />

@@ -3,11 +3,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  ajustarAoFundo,
   contraste,
   hex,
   piorContraste,
-  rgbDeTexto,
   superficies,
   type Rgb
 } from '../src/shared/contrasteRegras.ts'
@@ -21,44 +19,24 @@ import {
   type PaletaLogo
 } from '../src/shared/logoCoresRegras.ts'
 import { ARTE, LOGO } from '../src/renderer/src/fundo/biomas.ts'
-import { BIOMAS, type Bioma } from '../src/shared/tipos.ts'
+import { BIOMAS } from '../src/shared/tipos.ts'
 
 // Logo e nome que acompanham o fundo (DESIGN.md 1.1): cada um dos 12 fundos tem a paleta tirada
 // à mão das cores da própria cena (LOGO em fundo/biomas.ts). Regra 3: o nome ("Hub" na cor da face
-// do H, "Square" na da face do S) com 4,5:1 sobre o vidro da barra lateral, e as letras H e S com
+// do H, "Square" na da face do S) com 4,5:1 sobre a barra lateral do tema Minecraft, e as letras H e S com
 // 3:1 sobre a face; regra 7: na versão pequena, as letras continuam brancas e também com 3:1.
 
 const RAIZ = join(import.meta.dirname, '..')
 const CSS = readFileSync(join(RAIZ, 'src', 'renderer', 'src', 'assets', 'tokens.css'), 'utf8')
 
-function variaveis(bloco: string): Record<string, string> {
-  const v: Record<string, string> = {}
-  for (const m of bloco.matchAll(/(--[\w-]+):\s*([^;]+);/g)) v[m[1]] = m[2].trim()
-  return v
-}
-function tokens(bioma: string): Record<string, string> {
-  const raiz = variaveis(/:root \{([\s\S]*?)\n\}/.exec(CSS)![1])
-  const seletor = bioma === 'dia' ? ":root,\n[data-bioma='dia'] {" : `[data-bioma='${bioma}'] {`
-  const inicio = CSS.indexOf(seletor)
-  return { ...raiz, ...variaveis(CSS.slice(inicio, CSS.indexOf('}', inicio))) }
-}
+// Passo 53: a barra lateral do tema Minecraft tem uma cor só (--barra, translúcida) em todos os
+// fundos. O nome da logo precisa de 4,5:1 sobre ela, com cada cor da cena atrás.
+const inicio = CSS.indexOf("[data-tema='minecraft'] {")
+const barra = /--barra:\s*rgba\(([^)]+)\);/.exec(CSS.slice(inicio, CSS.indexOf('}', inicio)))![1]
+const [r, g, b, alfa] = barra.split(',').map(Number)
 
-// O vidro da barra lateral sobre o fundo, com a opacidade que a tela usa (a do contraste do texto).
-function vidroSobre(bioma: Bioma, fundos: Rgb[]): Rgb[] {
-  const t = tokens(bioma)
-  const vidro = rgbDeTexto(t['--vidro-rgb'])
-  const { alfa } = ajustarAoFundo(
-    {
-      vidro,
-      vidro2: rgbDeTexto(t['--vidro-2-rgb']),
-      alfa: Number(t['--vidro-alfa']),
-      texto: hex(t['--text']),
-      textoApagado: hex(t['--text-muted'])
-    },
-    fundos,
-    {}
-  )
-  return superficies({ cores: [vidro], textos: [] }, alfa, fundos)
+function vidroSobre(fundos: Rgb[]): Rgb[] {
+  return superficies({ cores: [[r, g, b]], textos: [] }, alfa, fundos)
 }
 
 const matiz = (c: Rgb): number => {
@@ -75,7 +53,7 @@ for (const bioma of BIOMAS) {
     for (const k of ['h', 's', 'topo'] as const) {
       assert.ok(daCena.has(cena[k].toLowerCase()), `${bioma}: ${k} ${cena[k]} não é da cena`)
     }
-    const sobre = vidroSobre(bioma, ARTE[bioma].paleta.map(hex))
+    const sobre = vidroSobre(ARTE[bioma].paleta.map(hex))
     const p = paletaDaLogo({ modo: 'fundo', cena })
     const c = (k: keyof PaletaLogo): Rgb => hex(p[k])
     const nomes = nomeDaLogo(p, sobre)

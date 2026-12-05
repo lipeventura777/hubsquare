@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fonteDosLinks, metadadosDoJar, vencido } from '../src/main/instaladosRegras'
+import {
+  faltaIconeDoModrinth,
+  fonteDosLinks,
+  metadadosDoJar,
+  vencido
+} from '../src/main/instaladosRegras'
 import { dependentes } from '../src/shared/dependentes'
 
 test('removidos vencem depois de 7 dias', () => {
@@ -8,6 +13,15 @@ test('removidos vencem depois de 7 dias', () => {
   assert.equal(vencido('2026-11-14T12:00:00Z', agora), false)
   assert.equal(vencido('2026-11-13T11:00:00Z', agora), true)
   assert.equal(vencido('lixo', agora), true)
+})
+
+test('ícone só é buscado no Modrinth para o que veio dele', () => {
+  const sem = { projetoId: '777', icone: null }
+  assert.equal(faltaIconeDoModrinth({ ...sem, fonte: 'modrinth' }), true)
+  for (const fonte of ['hangar', 'curseforge', 'manual'] as const)
+    assert.equal(faltaIconeDoModrinth({ ...sem, fonte }), false)
+  assert.equal(faltaIconeDoModrinth({ fonte: 'modrinth', projetoId: null }), false)
+  assert.equal(faltaIconeDoModrinth({ ...sem, fonte: 'modrinth', icone: 'x.png' }), false)
 })
 
 test('fonte pelos links do autor', () => {

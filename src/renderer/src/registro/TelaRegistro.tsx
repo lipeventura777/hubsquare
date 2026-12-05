@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ArteHubSquare } from '../componentes/ArteHubSquare'
 import type { AcaoApp, ArquivoLog, ErroTela, RelatorioTravamento } from '../../../shared/tipos'
 import { NIVEIS, niveisDasLinhas, type NivelLog } from '../../../shared/logs'
 import { MensagemErro } from '../componentes/MensagemErro'
@@ -15,13 +16,14 @@ type Tipo = 'logs' | 'travamentos'
 // travar com logs enormes; "Baixar" e "Copiar" levam tudo o que passou no filtro.
 const MAX_LINHAS = 5000
 
-// Registro de eventos: abas Logs (latest.log e .log.gz), Relatórios de travamento e Ações do app.
+// Registro de eventos: Logs (latest.log e .log.gz) e Relatórios de travamento. As Ações do app
+// ficam em Configurações › Ajuda e problemas desde o Passo 57.
 export function TelaRegistro({ aba }: { aba: string }): React.JSX.Element {
-  return aba === 'Ações do app' ? <AcoesDoApp /> : <ArquivosDoRegistro aba={aba} />
+  return <ArquivosDoRegistro aba={aba} />
 }
 
 // O que o app fez sozinho (automação), as mais recentes primeiro.
-function AcoesDoApp(): React.JSX.Element {
+export function AcoesDoApp(): React.JSX.Element {
   const [acoes, setAcoes] = useState<AcaoApp[] | null>(null)
   const [erro, setErro] = useState<ErroTela | null>(null)
 
@@ -35,21 +37,19 @@ function AcoesDoApp(): React.JSX.Element {
   }, [])
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto p-10">
+    <div data-testid="acoes-do-app">
       {erro ? (
         <MensagemErro erro={erro} />
       ) : !acoes ? (
         <Esqueleto linhas={6} />
       ) : !acoes.length ? (
-        <EstadoVazio
-          icone={<IconeRegistro />}
-          titulo={t('telaRegistro.nadaPorAquiAinda')}
-          texto={t('telaRegistro.quandoATelaAutomacaoDesligar')}
-        />
+        <p className="text-secundario text-texto-suave">
+          {t('telaRegistro.nadaPorAquiAinda')}. {t('telaRegistro.quandoATelaAutomacaoDesligar')}
+        </p>
       ) : (
-        <ul className="flex max-w-[900px] flex-col divide-y divide-linha border border-linha bg-panel">
+        <ul className="flex flex-col divide-y divide-linha">
           {acoes.map((a, i) => (
-            <li key={`${a.data}-${i}`} className="flex gap-4 px-4 py-2 text-[13px]">
+            <li key={`${a.data}-${i}`} className="flex gap-4 py-2 text-meta">
               <span className="w-36 shrink-0 font-mono text-xs text-muted">{dataHora(a.data)}</span>
               <span>{a.texto}</span>
             </li>
@@ -102,7 +102,7 @@ function ArquivosDoRegistro({ aba }: { aba: string }): React.JSX.Element {
                 type="button"
                 aria-current={a.nome === aberto ? 'true' : undefined}
                 onClick={() => setAberto(a.nome)}
-                className={`flex w-full flex-col px-4 py-2 text-left text-[13px] hover:bg-tile-active ${
+                className={`flex w-full flex-col px-4 py-2 text-left text-meta hover:bg-tile-active ${
                   a.nome === aberto ? 'bg-tile-active font-bold' : ''
                 }`}
               >
@@ -203,7 +203,7 @@ function VisualizadorLog({ nome }: { nome: string }): React.JSX.Element {
         <div className="ml-auto flex gap-2">
           <Botao
             tamanho="pequeno"
-            variante="destaque"
+            variante="primario"
             onClick={() => {
               void window.api.copiar(filtradas.join('\n'))
               setCopiado(true)
@@ -225,7 +225,8 @@ function VisualizadorLog({ nome }: { nome: string }): React.JSX.Element {
             toLocaleString: MAX_LINHAS.toLocaleString(idiomaAtual())
           })}
       </p>
-      <pre className="min-h-0 flex-1 overflow-auto bg-console p-3 font-mono text-[13px] leading-5 whitespace-pre-wrap break-all">
+      <pre className="min-h-0 flex-1 overflow-auto bg-console p-3 font-mono text-meta leading-5 whitespace-pre-wrap break-all">
+        <ArteHubSquare onde="registro" />
         {visiveis.map((l, i) => (
           <div key={i} className={corDaLinha(l)}>
             {l || ' '}
@@ -255,12 +256,12 @@ function Travamento({ nome }: { nome: string }): React.JSX.Element {
           </span>
         </Aviso>
       ) : (
-        <p className="text-[13px] text-muted">{t('telaRegistro.naoDeuParaIdentificarA')}</p>
+        <p className="text-meta text-muted">{t('telaRegistro.naoDeuParaIdentificarA')}</p>
       )}
       <div className="flex justify-end gap-2">
         <Botao
           tamanho="pequeno"
-          variante="destaque"
+          variante="primario"
           onClick={() => void window.api.copiar(relatorio.texto)}
         >
           {t('telaRegistro.copiar')}
@@ -270,7 +271,7 @@ function Travamento({ nome }: { nome: string }): React.JSX.Element {
         </Botao>
       </div>
       {download.erro && <MensagemErro erro={download.erro} />}
-      <pre className="min-h-0 flex-1 overflow-auto bg-console p-3 font-mono text-[13px] leading-5 whitespace-pre-wrap break-all text-console-muted">
+      <pre className="min-h-0 flex-1 overflow-auto bg-console p-3 font-mono text-meta leading-5 whitespace-pre-wrap break-all text-console-muted">
         {relatorio.texto}
       </pre>
     </>

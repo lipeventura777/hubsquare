@@ -43,7 +43,10 @@ test('ícone e MOTD: trocar os dois grava server-icon.png e o motd do server.pro
   // MOTD: duas linhas com acento; salva e confere no server.properties.
   await j.getByRole('textbox', { name: /^Linha 1/ }).fill('Olá, mundo!')
   await j.getByRole('textbox', { name: /^Linha 2/ }).fill('Servidor de teste')
-  await j.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await j
+    .getByTestId('opcoes-do-servidor')
+    .getByRole('button', { name: 'Salvar', exact: true })
+    .click()
   const propriedades = join(servidor, 'server.properties')
   await expect
     .poll(() => {

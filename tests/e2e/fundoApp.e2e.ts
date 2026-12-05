@@ -34,8 +34,7 @@ test('fundo do app: bioma com desfazer, imagem minha, Jogar igual ao app e image
   await expect(html).toHaveAttribute('data-bioma', padrao)
   const dados = join(a.pasta, 'appData', 'HubSquare')
 
-  await j.getByRole('button', { name: 'Aparência' }).click()
-  await j.getByRole('tab', { name: 'Fundo' }).click()
+  await pagina(j, 'Aparência', 'Fundo')
 
   // Bioma: muda na hora; "Desfazer" volta ao anterior.
   await j.getByRole('radio', { name: 'Noite' }).click()

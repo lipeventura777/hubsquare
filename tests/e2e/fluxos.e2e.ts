@@ -18,7 +18,10 @@ import {
   pastaServidor,
   prepararLauncherFalso,
   test,
-  soNoPc
+  soNoPc,
+  importarPor,
+  filtrarConteudo,
+  removerDoConteudo
 } from './apoio'
 import { arquivosFalsos, MC } from './simulado'
 
@@ -31,9 +34,9 @@ test('abre e troca entre ServSquare e PlaySquare', async ({ abrir }) => {
   // Na primeira abertura só existe o assistente; as áreas aparecem com um servidor criado.
   await criarPeloAssistente(j, 'Servidor Teste')
   await area(j, 'PlaySquare')
-  await expect(j.getByRole('tab', { name: 'PlaySquare' })).toHaveAttribute('aria-selected', 'true')
+  await expect(j.locator('[data-nav="Jogar"]')).toHaveAttribute('aria-current', 'page')
   await area(j, 'ServSquare')
-  await expect(j.getByRole('tab', { name: 'ServSquare' })).toHaveAttribute('aria-selected', 'true')
+  await expect(j.locator('[data-nav="Servidores"]')).toHaveAttribute('aria-current', 'page')
 })
 
 test('cria um servidor Paper pelo assistente', async ({ abrir }) => {
@@ -60,11 +63,9 @@ test('apaga um plugin e desfaz', async ({ abrir }) => {
   copyFileSync(arquivosFalsos().caminhoPlugin, join(plugins, 'PluginDeTeste-1.0.0.jar'))
 
   await pagina(j, 'Mods')
-  await j.getByRole('tab', { name: 'Instalados' }).click()
-  // Jar posto à mão (não instalado pelo app) aparece em "Outros".
-  await j.getByRole('tab', { name: /^Outros/ }).click()
-  await j.getByRole('button', { name: 'Remover', exact: true }).first().click()
-  await j.getByRole('dialog').getByRole('button', { name: 'Remover', exact: true }).click()
+  // Passo 55: o jar posto à mão aparece em Plugins (origem "Instalado manualmente").
+  await filtrarConteudo(j, /^Plugins/)
+  await removerDoConteudo(j)
   await expect(j.getByRole('button', { name: 'Desfazer' })).toBeVisible()
   expect(existsSync(join(plugins, 'PluginDeTeste-1.0.0.jar'))).toBe(false)
 
@@ -130,9 +131,8 @@ test('cria servidor a partir de um modpack pequeno (.mrpack)', async ({ abrir })
   const a = await abrir()
   const j = a.janela
   await criarPeloAssistente(j, 'Primeiro')
-  await j.getByText('Primeiro').first().click()
-  await j.getByRole('button', { name: 'Criar servidor' }).click()
-  await j.getByText('A partir de um modpack').click()
+  await j.locator('[data-nav="Servidores"]').click()
+  await importarPor(j, 'A partir de um modpack')
   await a.escolherArquivo(arquivosFalsos().caminhoMrpack)
   await j.getByRole('button', { name: 'Abrir arquivo .mrpack' }).click()
   await expect(j.getByText('Pack de Teste').first()).toBeVisible({ timeout: 60_000 })
@@ -174,7 +174,7 @@ test('convite: o dono convida e o amigo, em outra instância, entra', async ({ a
   expect(existsSync(inst.pasta)).toBe(true)
 })
 
-test('aparência: migra o tema antigo, troca o bioma, vidro leve e banner por instalação', async ({
+test('aparência: migra o tema antigo, troca o bioma, o tema e o banner por instalação', async ({
   abrir
 }) => {
   // Preferências de antes da Fase V1: tema claro, cor padrão antiga e uma cor própria no Play.
@@ -206,17 +206,20 @@ test('aparência: migra o tema antigo, troca o bioma, vidro leve e banner por in
   })
 
   await criarPeloAssistente(j, 'Servidor Visual')
-  await j.getByRole('button', { name: 'Aparência' }).click()
-  // Fase V4: o bioma do app fica na aba Fundo.
-  await j.getByRole('tab', { name: 'Fundo' }).click()
+  // Passo 57: o bioma do app fica na linha Fundo da seção Aparência.
+  await pagina(j, 'Aparência', 'Fundo')
   await j.getByRole('radio', { name: 'Nether' }).click()
   await expect(j.locator('html')).toHaveAttribute('data-bioma', 'nether')
   await expect.poll(() => salvo().bioma).toBe('nether')
 
-  await j.getByRole('tab', { name: 'Tema' }).click()
-  await j.getByRole('switch', { name: 'Vidro leve' }).click()
-  await expect(j.locator('html')).toHaveAttribute('data-vidro-leve', '')
-  await expect.poll(() => salvo().vidroLeve).toBe(true)
+  // Passo 53: quem já usava o app fica no Minecraft; o tema troca na hora e fica salvo.
+  expect(salvo().temaApp).toBe('minecraft')
+  await expect(j.getByRole('switch', { name: 'Vidro leve' })).toHaveCount(0)
+  await j.locator('[data-tema-opcao="escuro"]').click()
+  await expect(j.locator('html')).toHaveAttribute('data-tema', 'escuro')
+  await expect.poll(() => salvo().temaApp).toBe('escuro')
+  await j.locator('[data-tema-opcao="minecraft"]').click()
+  await expect.poll(() => salvo().temaApp).toBe('minecraft')
 
   // Bioma próprio no banner da instalação do servidor (PlaySquare › Jogar › Fundo, Fase V4).
   await area(j, 'PlaySquare')

@@ -83,7 +83,7 @@ function DialogoRelatorio({ aoFechar }: { aoFechar: () => void }): React.JSX.Ele
         aoClicar: gerar
       }}
     >
-      <div className="flex flex-col gap-3 text-[13px]">
+      <div className="flex flex-col gap-3 text-meta">
         {pronto ? (
           <>
             <Aviso tipo="sucesso">

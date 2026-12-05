@@ -4,20 +4,20 @@ import { IconeServidor } from '../icones'
 import { MensagemErro } from '../componentes/MensagemErro'
 import { BotaoDiagnostico } from '../componentes/Diagnostico'
 import { BarraProgresso, BolinhaStatus, Esqueleto } from '../componentes/movimento'
-import { CabecaJogador, TituloPagina } from '../componentes/paineis'
+import { CabecaJogador } from '../componentes/paineis'
 import { Botao, EstadoVazio } from '../componentes/ui'
 import { irPara } from '../estrutura/navegar'
 import { desatualizada, useJogar } from './useJogar'
 import { JogarEmBreve, precisaInstalar, rotuloInstalar, useAbrirLauncherLigado } from './Instalar'
 import { t } from '../../../shared/i18n'
 
-// PlaySquare › Servidores (Fase P5, DESIGN.md seção 6.1.6): os servidores das minhas instalações
-// (os meus, do ServSquare, e os de convites), com status, jogadores, recado do dono, versão do
-// pacote e Jogar. Atualiza a cada 30 s, só com a tela aberta.
+// Página da instalação › Visão geral (Fase P5, DESIGN.md seção 6.1.6): o servidor da instalação
+// aberta (o meu, do ServSquare, ou o de um convite), com status, jogadores, recado do dono, versão
+// do pacote e Jogar. Atualiza a cada 30 s, só com a tela aberta.
 
 const INTERVALO = 30_000
 
-export function TelaServidoresJogo(): React.JSX.Element {
+export function TelaServidoresJogo({ instalacaoId }: { instalacaoId?: string }): React.JSX.Element {
   const [lista, setLista] = useState<Instalacao[] | null>(null)
   const [status, setStatus] = useState<Record<string, StatusServidorJogo | null>>({})
   const [erro, setErro] = useState<ErroTela | null>(null)
@@ -26,7 +26,7 @@ export function TelaServidoresJogo(): React.JSX.Element {
     const r = await window.api.listarInstalacoes()
     if (!r.ok) return setErro(r.erro)
     const deServidor = r.valor.filter(
-      (i) => i.origem.tipo === 'servidor' || i.origem.tipo === 'convite'
+      (i) => i.id === instalacaoId && (i.origem.tipo === 'servidor' || i.origem.tipo === 'convite')
     )
     setLista(deServidor)
     const pares = await Promise.all(
@@ -36,7 +36,7 @@ export function TelaServidoresJogo(): React.JSX.Element {
       })
     )
     setStatus(Object.fromEntries(pares))
-  }, [])
+  }, [instalacaoId])
 
   useEffect(() => {
     let vivo = true
@@ -58,9 +58,8 @@ export function TelaServidoresJogo(): React.JSX.Element {
 
   return (
     <div className="min-h-0 flex-1 overflow-auto">
-      <div className="mx-auto flex max-w-[860px] flex-col gap-4 p-10">
-        <TituloPagina>{t('telaServidoresJogo.servidores')}</TituloPagina>
-        <p className="-mt-6 text-[13px] text-muted">
+      <div className="coluna-pagina flex flex-col gap-4 py-8">
+        <p className="text-secundario text-texto-suave">
           {t('telaServidoresJogo.osServidoresDasSuasInstalacoes')}
         </p>
         {erro && <MensagemErro erro={erro} />}
@@ -82,11 +81,10 @@ export function TelaServidoresJogo(): React.JSX.Element {
           />
         ) : (
           <ul className="flex flex-col gap-3">
-            {lista.map((i, n) => (
+            {lista.map((i) => (
               <LinhaServidor
                 key={i.id}
                 i={i}
-                ordem={n}
                 status={status[i.id]}
                 ocupado={!!fluxo.ocupado}
                 aoJogar={() => void fluxo.jogar(i)}
@@ -103,14 +101,12 @@ export function TelaServidoresJogo(): React.JSX.Element {
 
 function LinhaServidor({
   i,
-  ordem,
   status,
   ocupado,
   aoJogar,
   aoInstalar
 }: {
   i: Instalacao
-  ordem: number
   status: StatusServidorJogo | null | undefined
   ocupado: boolean
   aoJogar: () => void
@@ -136,17 +132,14 @@ function LinhaServidor({
     const r = await window.api.ativarServidor(i.origem.servidorId)
     if (!r.ok) {
       setErro(r.erro)
-      irPara({ area: 'serv', pagina: t('telaServidoresJogo.servidores') })
+      irPara({ area: 'serv', pagina: 'Servidores' })
       return
     }
     irPara({ area: 'serv', pagina: 'Painel' })
   }
 
   return (
-    <li
-      className="anim-item flex list-none flex-wrap items-center gap-4 border border-linha bg-panel p-4"
-      style={{ '--ordem': ordem } as React.CSSProperties}
-    >
+    <li className="anim-item flex list-none flex-wrap items-center gap-4 border border-linha bg-panel p-4">
       {i.imagem ? (
         <img src={i.imagem} alt="" className="h-12 w-12 shrink-0 [image-rendering:pixelated]" />
       ) : (

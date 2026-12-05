@@ -1,7 +1,7 @@
 {
   "name": "hubsquare",
   "productName": "HubSquare",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Minecraft Java server (ServSquare) and launcher (PlaySquare) for Windows, to play with friends.",
   "author": "lipeventura777",
   "license": "GPL-3.0-or-later",
@@ -34,10 +34,13 @@
     "test:e2e": "npm run build && playwright test -c tests/e2e/playwright.config.ts --project=rapido",
     "test:e2e:lento": "npm run build && playwright test -c tests/e2e/playwright.config.ts --project=lento",
     "desempenho:fundo": "npm run build && playwright test -c tests/e2e/playwright.config.ts --project=desempenho",
+    "medir:desempenho": "npm run build && playwright test -c tests/e2e/playwright.config.ts --project=medicao",
+    "ui:prints": "node scripts/ui/prints.mjs",
     "ativar:sponsors": "node scripts/ativar-sponsors.mjs",
     "ler-relatorio": "node scripts/ler-relatorio.mjs"
   },
   "dependencies": {
+    "@azure/msal-node": "^7.2.4",
     "@electron-toolkit/utils": "^4.0.0",
     "electron-updater": "^6.8.11"
   },

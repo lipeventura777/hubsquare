@@ -197,7 +197,7 @@ function AbaMundo({ central }: { central: Central }): React.JSX.Element {
 
       <CardPainel titulo={t('telaComandos.clima')}>
         <div className="flex flex-col gap-4">
-          <label className="flex flex-col gap-1 text-[13px]">
+          <label className="flex flex-col gap-1 text-meta">
             {t('telaComandos.duracaoEmMinutosVazioO')}
             <Campo
               inputMode="numeric"
@@ -249,7 +249,10 @@ function AbaMundo({ central }: { central: Central }): React.JSX.Element {
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-3 gap-2">
             {(['x', 'y', 'z'] as const).map((k) => (
-              <label key={k} className="flex flex-col gap-1 text-[13px] uppercase">
+              <label
+                key={k}
+                className="flex flex-col gap-1 text-meta font-semibold text-texto-suave"
+              >
                 {k}
                 <Campo
                   inputMode="numeric"
@@ -284,7 +287,7 @@ function AbaMundo({ central }: { central: Central }): React.JSX.Element {
       <CardPainel titulo={t('telaComandos.bordaDoMundo')}>
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-2">
-            <label className="flex flex-col gap-1 text-[13px]">
+            <label className="flex flex-col gap-1 text-meta">
               {t('telaComandos.tamanhoBlocosDeLado')}
               <Campo
                 inputMode="numeric"
@@ -292,7 +295,7 @@ function AbaMundo({ central }: { central: Central }): React.JSX.Element {
                 onChange={(e) => setBorda({ ...borda, tamanho: e.target.value })}
               />
             </label>
-            <label className="flex flex-col gap-1 text-[13px]">
+            <label className="flex flex-col gap-1 text-meta">
               {t('telaComandos.mudarAosPoucosEmSegundos')}
               <Campo
                 inputMode="numeric"
@@ -313,7 +316,7 @@ function AbaMundo({ central }: { central: Central }): React.JSX.Element {
           />
           <div className="grid grid-cols-2 gap-2">
             {(['x', 'z'] as const).map((k) => (
-              <label key={k} className="flex flex-col gap-1 text-[13px]">
+              <label key={k} className="flex flex-col gap-1 text-meta">
                 {t('telaComandos.centro', { toUpperCase: k.toUpperCase() })}
                 <Campo
                   inputMode="numeric"
@@ -396,7 +399,10 @@ function AbaJogadores({ central }: { central: Central }): React.JSX.Element {
             )}
             <div className="grid grid-cols-3 gap-2">
               {(['x', 'y', 'z'] as const).map((k) => (
-                <label key={k} className="flex flex-col gap-1 text-[13px] uppercase">
+                <label
+                  key={k}
+                  className="flex flex-col gap-1 text-meta font-semibold text-texto-suave"
+                >
                   {k}
                   <Campo
                     inputMode="decimal"
@@ -466,7 +472,7 @@ function AbaJogadores({ central }: { central: Central }): React.JSX.Element {
               acao={{ tipo: 'limpar', jogadores }}
               confirmar={t('telaComandos.todosOsItensDoInventario')}
             />
-            <label className="flex flex-col gap-1 text-[13px]">
+            <label className="flex flex-col gap-1 text-meta">
               {t('telaComandos.motivoOpcional')}
               <Campo value={motivo} maxLength={100} onChange={(e) => setMotivo(e.target.value)} />
             </label>
@@ -545,7 +551,7 @@ function AbaItens({
                   type="button"
                   onClick={() => setItem(i)}
                   aria-pressed={item?.id === i.id}
-                  className={`flex w-full items-center gap-2 border-2 px-2 py-1 text-left text-[13px] ${
+                  className={`flex w-full items-center gap-2 border-2 px-2 py-1 text-left text-meta ${
                     item?.id === i.id
                       ? 'border-accent bg-panel-2'
                       : 'border-transparent hover:bg-panel-2'
@@ -563,15 +569,15 @@ function AbaItens({
             ))}
           </ul>
           {!resultados.length && (
-            <p className="mt-3 text-[13px] text-muted">{t('telaComandos.nenhumItemComEsseNome')}</p>
+            <p className="mt-3 text-meta text-muted">{t('telaComandos.nenhumItemComEsseNome')}</p>
           )}
         </CardPainel>
         <CardPainel titulo={t('telaComandos.dar')}>
           <div className="flex flex-col gap-4">
-            <p className="text-[13px]">
+            <p className="text-meta">
               {item ? <b>{item.nome}</b> : t('telaComandos.escolhaUmItemNaLista')}
             </p>
-            <label className="flex flex-col gap-1 text-[13px]">
+            <label className="flex flex-col gap-1 text-meta">
               {t('telaComandos.quantidade1A6400')}
               <Campo
                 inputMode="numeric"
@@ -642,7 +648,7 @@ function AbaEfeitos({
                   type="button"
                   onClick={() => setEfeito(e)}
                   aria-pressed={efeito?.id === e.id}
-                  className={`flex w-full items-center gap-2 border-2 px-2 py-1 text-left text-[13px] ${
+                  className={`flex w-full items-center gap-2 border-2 px-2 py-1 text-left text-meta ${
                     efeito?.id === e.id
                       ? 'border-accent bg-panel-2'
                       : 'border-transparent hover:bg-panel-2'
@@ -661,7 +667,7 @@ function AbaEfeitos({
         </CardPainel>
         <CardPainel titulo={t('telaComandos.aplicar')}>
           <div className="flex flex-col gap-4">
-            <p className="text-[13px]">
+            <p className="text-meta">
               {efeito ? <b>{efeito.nome}</b> : t('telaComandos.escolhaUmEfeitoNaLista')}
             </p>
             <Slider
@@ -673,7 +679,7 @@ function AbaEfeitos({
               aoMudar={setNivel}
               formatar={(v) => String(v)}
             />
-            <label className="flex flex-col gap-1 text-[13px]">
+            <label className="flex flex-col gap-1 text-meta">
               {t('telaComandos.duracaoSegundos')}
               <Campo
                 inputMode="numeric"
@@ -867,7 +873,7 @@ function Previa3({
 }): React.JSX.Element {
   return (
     <div
-      className="bg-console px-3 py-2 text-[13px]"
+      className="bg-console px-3 py-2 text-meta"
       style={{ color: cor, fontWeight: negrito ? 700 : 400 }}
     >
       {children || <span className="text-console-muted">{t('telaComandos.previa')}</span>}

@@ -1,8 +1,6 @@
-/* Tokens do HubSquare (DESIGN.md versão 4, seções 3 e 7). Único lugar com cores em hex no
-   renderer, lido pelo Tailwind (main.css › @theme) e pelo teste de contraste
-   (tests/contrasteRegras.test.ts). Um conjunto por bioma em [data-bioma]; as superfícies são
-   vidro: --vidro-rgb com --vidro-alfa. A tela pode subir o --vidro-alfa (e trocar as cores
-   "-legivel") quando o fundo pede, para o texto manter 4,5:1 (contrasteRegras.ts). */
+/* Tokens do HubSquare (DESIGN.md, seções 2 e 3). Único lugar com cores em hex no renderer. O
+   Tailwind lê daqui (main.css › @theme) e o teste de contraste também (tests/contrasteTemas.test.ts).
+   Três temas em [data-tema]: escuro, claro e minecraft. Os nomes dizem a função, não a cor. */
 
 @font-face {
   font-family: 'Inter';
@@ -18,57 +16,23 @@
   font-display: block;
 }
 
+/* ---------- Iguais nos três temas ---------- */
 :root {
-  /* ---------- Superfícies de vidro (iguais em todos os biomas; os valores vêm do bioma) ---------- */
-  --bg-app: transparent;
-  --bg-sidebar: rgb(var(--vidro-rgb) / var(--vidro-alfa));
-  --bg-panel: rgb(var(--vidro-rgb) / var(--vidro-alfa));
-  --bg-panel-2: rgb(var(--vidro-2-rgb) / var(--vidro-alfa));
-  --bg-tile: rgb(var(--vidro-2-rgb) / var(--vidro-alfa));
-  --bg-tile-active: rgb(var(--vidro-2-rgb) / calc(var(--vidro-alfa) + 0.18));
-  /* Console e editores: vidro bem mais opaco, para leitura longa. */
-  --bg-console: rgb(var(--console-rgb) / 0.88);
-  --vidro-desfoque: blur(var(--vidro-blur)) saturate(150%);
-  --raio-painel: 22px;
-  --raio-item: 16px;
-  --raio-pequeno: 12px;
-  --brilho-topo: none; /* degradê claro por cima do vidro (Mar, Geodo de Ametista) */
-  --vidro-brilho-interno: transparent; /* luz por dentro do vidro (Deep Dark) */
-  --brilho-titulo: 2px 2px 0 var(--sombra-texto);
-
-  /* Cor de destaque. A tela troca --accent pela cor do bioma ou pela escolhida (useAparencia). */
-  --accent: var(--accent-padrao);
-  --accent-hover: var(--accent-padrao);
-  --accent-shadow: var(--accent-padrao);
-  --accent-text: var(--text-on-light);
-
-  --danger: #c42b2b;
-  --danger-shadow: #7a1717;
-  --warning: #e8c22b;
-  --warning-shadow: #b08f12;
-  --highlight: #7e3ff2;
-  --highlight-shadow: #5a2ab0;
-  --secondary: #d0d1d4;
-  --secondary-shadow: #8c8d90;
-
-  /* Ícones de vida e fome do jogador (seção 6.11). */
+  /* Ícones de vida e fome do jogador. */
   --vida: #e03c3c;
   --fome: #e8892b;
 
-  --status-online: #52a535;
-  --status-starting: #e8c22b;
-  --status-offline: #8a8a8a;
-  --status-error: #c42b2b;
-
-  /* Texto sobre fundos claros (secundário, atenção, accent claro) e escuros. */
+  /* Texto sobre cores fortes fixas (cabeça do jogador, ícone do servidor). */
   --text-on-light: #0f172a;
   --text-on-dark: #ffffff;
-  /* Texto INFO do console: o console é escuro em todos os biomas. */
-  --console-text-muted: #b4bcc8;
+  /* Arte do nome no topo dos consoles (sempre escuros). */
+  --arte-topo: #bfe3c9;
+  --arte-hub: #45a55a;
+  --arte-square: #2f95c8;
   --relevo-brilho: rgba(255, 255, 255, 0.25);
   --sombra-texto: rgba(0, 0, 0, 0.6);
 
-  /* Etiquetas dos mods (Fase 25): conteúdo do usuário, iguais em todos os biomas. */
+  /* Etiquetas dos mods: conteúdo do usuário. */
   --etiqueta-vermelho: #d9534f;
   --etiqueta-laranja: #f0883e;
   --etiqueta-amarelo: #e3b341;
@@ -77,12 +41,12 @@
   --etiqueta-roxo: #a371f7;
   --etiqueta-cinza: #8b949e;
 
-  /* Espaço do inventário (seção 6.18): sombra em cima e brilho embaixo, por dentro. */
+  /* Espaço do inventário: sombra em cima e brilho embaixo, por dentro. */
   --slot-sombra: rgba(0, 0, 0, 0.3);
   --slot-brilho: rgba(255, 255, 255, 0.12);
   --sombra-numero: rgba(0, 0, 0, 0.7);
 
-  /* Sugestões de cor de destaque (seção 7). */
+  /* Cor do quadrado de cada jogador sem skin (paineis.tsx › corDoNome). */
   --sugestao-verde: #22c55e;
   --sugestao-azul: #60a5fa;
   --sugestao-roxo: #a78bfa;
@@ -90,359 +54,214 @@
   --sugestao-vermelho: #f87171;
   --sugestao-ciano: #5eead4;
 
-  /* Ordem das camadas (seção 8.1). */
+  /* Ordem das camadas. */
   --z-painel-lateral: 30;
   --z-avisos: 40;
   --z-flutuante: 50;
 
-  /* Animações (seção 8). Com "Reduzir animações", as durações viram 0 (main.css). */
-  /* Fase P8: três durações e duas curvas para todo o app (DESIGN.md seção 8; os mesmos valores
-     em DURACOES, src/shared/animacaoRegras.ts). Só opacity e transform se movem. */
-  --dur-fast: 120ms; /* rápida: saídas, menus, hover, selos, pressionar */
-  --dur-base: 180ms; /* normal: entrada de tela, aba, área, listas e avisos */
-  --dur-modal: 220ms; /* entrada de modal */
-  --ease-entrada: cubic-bezier(0.23, 1, 0.32, 1); /* começa rápido e assenta devagar */
-  --ease-saida: cubic-bezier(0.33, 1, 0.68, 1); /* mais leve: sai sem arrastar no fim */
+  /* Movimento (DESIGN.md seção 6; os mesmos valores em DURACOES, src/shared/animacaoRegras.ts).
+     Só opacity, transform e cor se movem. */
+  --dur-fast: 120ms; /* saídas, menus, hover, selos, pressionar */
+  --dur-base: 180ms; /* entrada de tela, aba, listas, avisos e troca de tema */
+  --dur-modal: 220ms; /* entrada de diálogo e painel lateral */
+  --ease-entrada: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-saida: cubic-bezier(0.33, 1, 0.68, 1);
 
   --fonte-texto: 'Inter', 'Segoe UI', sans-serif;
   --fonte-pixel: 'Pixelify Sans', 'Inter', sans-serif;
   --fonte-mono: 'Cascadia Mono', Consolas, monospace;
 
-  /* Marca (DESIGN.md, seção Marca): o wordmark "HubSquare". O light-dark() segue o color-scheme do
-     bioma: tons escuros sobre vidro claro, tons claros sobre vidro escuro. */
-  --marca-hub: light-dark(#2e7a41, #45a55a);
-  --marca-square: light-dark(#1f6a93, #2f95c8);
+  /* Raios (DESIGN.md seção 4). Em rem: crescem com a janela. */
+  --raio-controle-pequeno: 0.5333rem; /* 8 px em 1366 */
+  --raio-pequeno: 0.6667rem; /* 10 px: botões e campos */
+  --raio-item: 0.8667rem; /* 13 px: cartões e linhas */
+  --raio-painel: 1.2rem; /* 18 px: seções e o destaque do Jogar */
+
+  /* Alvo de clique mínimo (seção 4): nunca menor que 40 px, nem em 1024. */
+  --alvo: max(40px, 2.6667rem);
+  --alvo-principal: max(44px, 2.9333rem);
+
+  /* Moldura (Passo 54, ESPEC-UI seções 4 e 5). Valores de 1366 em rem: crescem com a janela. */
+  --barra-aberta: 15.4667rem; /* 232 px */
+  --barra-recolhida: max(64px, 4.8rem); /* 72 px */
+  --item-barra: max(42px, 3.0667rem); /* 46 px */
+  --icone-barra: 1.4667rem; /* 22 px */
+  --margem-pagina: 2.6667rem; /* 40 px dos lados do conteúdo */
+  --largura-trabalho: 106.6667rem; /* 1600 px: listas, grades e telas de trabalho */
+  --largura-formulario: 58.6667rem; /* 880 px: coluna de formulário e configurações */
+  --largura-secoes: 14.6667rem; /* 220 px: lista de seções à esquerda */
 }
 
-/* ---------- Os cinco biomas ---------- */
+/* ---------- Minecraft: o céu do bioma atrás, superfícies quase opacas por cima ---------- */
+:root,
+[data-tema='minecraft'] {
+  color-scheme: dark;
+  --fundo: transparent;
+  --painel-conteudo: rgba(11, 14, 19, 0.84);
+  --barra: rgba(14, 17, 23, 0.92);
+  --superficie: rgba(17, 21, 28, 0.93);
+  --superficie-2: rgba(40, 46, 58, 0.95);
+  --flutuante: rgb(19, 23, 30); /* opaco: listas e painéis não deixam ver o que está atrás (Passo 58) */
+  --veu: rgba(5, 6, 8, 0.6);
+  --borda: rgba(255, 255, 255, 0.12);
+  --borda-campo: #858e9b;
+  --texto: #f3f5f8;
+  --texto-suave: #bac2cd;
+  --destaque: #4ade80;
+  --texto-no-destaque: #052e16;
+  --play: #60a5fa;
+  --sucesso: #4ade80;
+  --aviso: #fbbf24;
+  --perigo: #ff8a80;
+  --foco: #60a5fa;
+  --interruptor-desligado: rgba(60, 68, 82, 0.95);
+  --console: rgba(6, 8, 11, 0.96);
+  --fonte-titulo: var(--fonte-pixel);
+  --brilho-titulo: 2px 2px 0 var(--sombra-texto);
+  --banner-padrao: var(--fundo-base) var(--arte-bioma, none) center / cover no-repeat;
+  --banner-desenho: pixelated;
+}
 
+/* ---------- Escuro (depois do Minecraft: no <html> ele vence o :root) ---------- */
+[data-tema='escuro'] {
+  color-scheme: dark;
+  --fundo: #0e1014;
+  --painel-conteudo: transparent;
+  --barra: #13161b;
+  --superficie: #181b21;
+  --superficie-2: #232831;
+  --flutuante: #1b1f26;
+  --veu: rgba(5, 6, 8, 0.62);
+  --borda: #2b3039;
+  --borda-campo: #737b87;
+  --texto: #eceef1;
+  --texto-suave: #9ba3ae;
+  --destaque: #3ddc84;
+  --texto-no-destaque: #052814;
+  --play: #5aa9ff;
+  --sucesso: #3ddc84;
+  --aviso: #f5b83d;
+  --perigo: #ff7a70;
+  --foco: #5aa9ff;
+  --interruptor-desligado: #2b3039;
+  --console: #0b0d11;
+  --fonte-titulo: var(--fonte-texto);
+  --brilho-titulo: none;
+  --banner-padrao: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--destaque) 28%, var(--superficie-2)),
+    color-mix(in srgb, var(--play) 28%, var(--superficie-2))
+  );
+  --banner-desenho: auto;
+}
+
+/* ---------- Claro ---------- */
+[data-tema='claro'] {
+  color-scheme: light;
+  --fundo: #f3f4f6;
+  --painel-conteudo: transparent;
+  --barra: #ffffff;
+  --superficie: #ffffff;
+  --superficie-2: #eef0f3;
+  --flutuante: #ffffff;
+  --veu: rgba(20, 23, 28, 0.38);
+  --borda: #dfe2e7;
+  --borda-campo: #7a828e;
+  --texto: #14171c;
+  --texto-suave: #59616e;
+  --destaque: #157a3a;
+  --texto-no-destaque: #ffffff;
+  --play: #1d4ed8;
+  --sucesso: #157a3a;
+  --aviso: #9a5b00;
+  --perigo: #b42318;
+  --foco: #1d4ed8;
+  --interruptor-desligado: #e5e8ec;
+  --console: #1a1d23;
+  --fonte-titulo: var(--fonte-texto);
+  --brilho-titulo: none;
+  --banner-padrao: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--destaque) 28%, var(--superficie-2)),
+    color-mix(in srgb, var(--play) 28%, var(--superficie-2))
+  );
+  --banner-desenho: auto;
+}
+
+/* ---------- Nomes derivados e os nomes antigos ----------
+   Declarados em cada [data-tema] (e não só no :root) para a vitrine mostrar os três temas lado a
+   lado: uma variável que usa outra é resolvida onde é declarada. */
+:root,
+[data-tema] {
+  --destaque-hover: color-mix(in srgb, var(--destaque) 88%, var(--texto));
+  --destaque-sombra: color-mix(in srgb, var(--destaque) 62%, black);
+  --superficie-ativa: color-mix(in srgb, var(--texto) 10%, var(--superficie-2));
+  --marca-hub: var(--destaque);
+  --marca-square: var(--play);
+
+  /* Nomes antigos, que as telas ainda usam (Passos 54 a 58 trocam pelos novos). */
+  --bg-app: var(--fundo);
+  --bg-sidebar: var(--barra);
+  --bg-panel: var(--superficie);
+  --bg-panel-2: var(--superficie-2);
+  --bg-tile: var(--superficie-2);
+  --bg-tile-active: var(--superficie-ativa);
+  --bg-console: var(--console);
+  --text: var(--texto);
+  --text-muted: var(--texto-suave);
+  --border: var(--borda);
+  --border-light: var(--borda-campo);
+  --border-checkbox: var(--borda-campo);
+  --vidro-borda: var(--borda);
+  --overlay: var(--veu);
+  --accent: var(--destaque);
+  --accent-hover: var(--destaque-hover);
+  --accent-shadow: var(--destaque-sombra);
+  --accent-text: var(--texto-no-destaque);
+  --danger: var(--perigo);
+  --warning: var(--aviso);
+  --status-online: var(--sucesso);
+  --status-starting: var(--aviso);
+  --status-offline: var(--texto-suave);
+  --status-error: var(--perigo);
+  --console-text-muted: #b4bcc8;
+}
+
+/* ---------- Biomas (só no tema Minecraft): a cor de base do céu, por baixo da arte ---------- */
 :root,
 [data-bioma='dia'] {
-  color-scheme: dark;
   --fundo-base: #6a8fae;
-  --vidro-rgb: 12 20 28;
-  --vidro-2-rgb: 30 41 52;
-  --vidro-alfa: 0.42;
-  --vidro-blur: 20px;
-  --vidro-borda: rgb(255 255 255 / 0.16);
-  --vidro-brilho: rgb(255 255 255 / 0.22);
-  --vidro-sombra: rgb(0 0 0 / 0.35);
-  --console-rgb: 8 12 18;
-  --text: #f8fafc;
-  --text-muted: #cbd5e1;
-  --accent-padrao: #4ade80;
-  --border: rgb(255 255 255 / 0.12);
-  --border-light: rgb(255 255 255 / 0.25);
-  --border-checkbox: #94a3b8;
-  --overlay: rgb(0 0 0 / 0.5);
-  /* Cores usadas como texto sobre o vidro (a tela recalcula se o fundo mudar). */
-  --accent-legivel: #4ade80;
-  --perigo-legivel: #fca5a5;
-  --atencao-legivel: #fcd34d;
-  --online-legivel: #86efac;
 }
-
 [data-bioma='diaClaro'] {
-  color-scheme: light;
   --fundo-base: #bce5ff;
-  --vidro-rgb: 255 255 255;
-  --vidro-2-rgb: 241 245 249;
-  --vidro-alfa: 0.58;
-  --vidro-blur: 24px;
-  --vidro-borda: rgb(255 255 255 / 0.75);
-  --vidro-brilho: rgb(255 255 255 / 0.9);
-  --vidro-sombra: rgb(15 23 42 / 0.18);
-  --console-rgb: 15 23 42;
-  --text: #0f172a;
-  --text-muted: #334155;
-  --accent-padrao: #22c55e;
-  --border: rgb(15 23 42 / 0.14);
-  --border-light: rgb(255 255 255 / 0.8);
-  --border-checkbox: #64748b;
-  --overlay: rgb(15 23 42 / 0.35);
-  --sombra-texto: rgb(255 255 255 / 0.6);
-  --accent-legivel: #15803d;
-  --perigo-legivel: #b91c1c;
-  --atencao-legivel: #92400e;
-  --online-legivel: #166534;
 }
-
 [data-bioma='noite'] {
-  color-scheme: dark;
   --fundo-base: #1b1a45;
-  --vidro-rgb: 14 10 32;
-  --vidro-2-rgb: 34 26 66;
-  --vidro-alfa: 0.48;
-  --vidro-blur: 20px;
-  --vidro-borda: rgb(167 139 250 / 0.3);
-  --vidro-brilho: rgb(196 181 253 / 0.25);
-  --vidro-sombra: rgb(0 0 0 / 0.45);
-  --console-rgb: 10 7 24;
-  --text: #f5f3ff;
-  --text-muted: #cfc8ef;
-  --accent-padrao: #a78bfa;
-  --border: rgb(196 181 253 / 0.14);
-  --border-light: rgb(196 181 253 / 0.3);
-  --border-checkbox: #a5a0c8;
-  --overlay: rgb(4 3 12 / 0.55);
-  --brilho-titulo: 0 0 12px rgb(167 139 250 / 0.75), 2px 2px 0 var(--sombra-texto);
-  --accent-legivel: #c4b5fd;
-  --perigo-legivel: #fca5a5;
-  --atencao-legivel: #fcd34d;
-  --online-legivel: #86efac;
 }
-
 [data-bioma='mar'] {
-  color-scheme: dark;
   --fundo-base: #17708f;
-  --vidro-rgb: 4 34 50;
-  --vidro-2-rgb: 10 52 70;
-  --vidro-alfa: 0.3;
-  --vidro-blur: 20px;
-  --vidro-borda: rgb(255 255 255 / 0.28);
-  --vidro-brilho: rgb(255 255 255 / 0.55);
-  --vidro-sombra: rgb(2 22 32 / 0.35);
-  --console-rgb: 4 26 36;
-  --text: #f0fdfa;
-  --text-muted: #ccfbf1;
-  --accent-padrao: #5eead4;
-  --border: rgb(255 255 255 / 0.16);
-  --border-light: rgb(255 255 255 / 0.3);
-  --border-checkbox: #99c9c4;
-  --overlay: rgb(2 22 32 / 0.5);
-  --raio-painel: 28px;
-  --raio-item: 20px;
-  --brilho-topo: linear-gradient(to bottom, rgb(255 255 255 / 0.12), transparent 45%);
-  --accent-legivel: #5eead4;
-  --perigo-legivel: #fecaca;
-  --atencao-legivel: #fde68a;
-  --online-legivel: #bbf7d0;
 }
-
 [data-bioma='nether'] {
-  color-scheme: dark;
   --fundo-base: #4a1208;
-  --vidro-rgb: 30 6 8;
-  --vidro-2-rgb: 52 14 14;
-  --vidro-alfa: 0.5;
-  --vidro-blur: 20px;
-  --vidro-borda: rgb(251 146 60 / 0.32);
-  --vidro-brilho: rgb(253 186 116 / 0.22);
-  --vidro-sombra: rgb(0 0 0 / 0.45);
-  --console-rgb: 20 4 6;
-  --text: #fff7ed;
-  --text-muted: #fed7aa;
-  --accent-padrao: #fb923c;
-  --border: rgb(253 186 116 / 0.14);
-  --border-light: rgb(253 186 116 / 0.3);
-  --border-checkbox: #c9a08a;
-  --overlay: rgb(12 2 2 / 0.55);
-  --brilho-titulo: 0 0 12px rgb(251 146 60 / 0.75), 2px 2px 0 var(--sombra-texto);
-  --accent-legivel: #fdba74;
-  --perigo-legivel: #fecaca;
-  --atencao-legivel: #fde68a;
-  --online-legivel: #bbf7d0;
 }
-
-/* ---------- Os sete biomas da Fase V5 ----------
-   --accent-padrao-texto: o texto do botão na cor do bioma. Quem muda a saturação ou o brilho do
-   vidro troca o --vidro-desfoque inteiro (o Vidro leve, no fim do arquivo, continua vencendo). */
-
 [data-bioma='cerejeira'] {
-  color-scheme: light;
   --fundo-base: #ffe3ef;
-  --vidro-rgb: 255 246 250;
-  --vidro-2-rgb: 251 233 242;
-  --vidro-alfa: 0.74;
-  --vidro-blur: 22px;
-  --vidro-borda: rgb(255 255 255 / 0.85);
-  --vidro-brilho: rgb(255 255 255 / 0.9);
-  --vidro-sombra: rgb(170 60 120 / 0.22);
-  --console-rgb: 42 12 30;
-  --text: #3a0f2a;
-  --text-muted: #6b2d52;
-  --accent-padrao: #db2777;
-  --accent-padrao-texto: #ffffff;
-  --border: rgb(58 15 42 / 0.14);
-  --border-light: rgb(255 255 255 / 0.8);
-  --border-checkbox: #8a5a76;
-  --overlay: rgb(58 15 42 / 0.35);
-  --sombra-texto: rgb(255 255 255 / 0.6);
-  --accent-legivel: #a3144f;
-  --perigo-legivel: #b91c1c;
-  --atencao-legivel: #92400e;
-  --online-legivel: #166534;
 }
-
 [data-bioma='caverna'] {
-  color-scheme: dark;
   --fundo-base: #112419;
-  --vidro-rgb: 10 24 15;
-  --vidro-2-rgb: 24 44 30;
-  --vidro-alfa: 0.56;
-  --vidro-blur: 20px;
-  --vidro-desfoque: blur(var(--vidro-blur)) saturate(140%);
-  --vidro-borda: rgb(255 184 74 / 0.32);
-  --vidro-brilho: rgb(255 210 122 / 0.22);
-  --vidro-sombra: rgb(0 0 0 / 0.45);
-  --console-rgb: 6 14 9;
-  --text: #f7fee7;
-  --text-muted: #d9e6c8;
-  --accent-padrao: #ffb84a;
-  --accent-padrao-texto: #2a1703;
-  --border: rgb(255 184 74 / 0.14);
-  --border-light: rgb(255 184 74 / 0.3);
-  --border-checkbox: #a8b89a;
-  --overlay: rgb(3 8 5 / 0.55);
-  --brilho-titulo: 0 0 12px rgb(255 184 74 / 0.75), 2px 2px 0 var(--sombra-texto);
-  --accent-legivel: #ffb84a;
-  --perigo-legivel: #fca5a5;
-  --atencao-legivel: #fcd34d;
-  --online-legivel: #86efac;
 }
-
 [data-bioma='deepDark'] {
-  color-scheme: dark;
   --fundo-base: #051419;
-  --vidro-rgb: 3 14 18;
-  --vidro-2-rgb: 10 32 38;
-  --vidro-alfa: 0.66;
-  --vidro-blur: 16px;
-  --vidro-desfoque: blur(var(--vidro-blur)) saturate(120%);
-  --vidro-borda: rgb(41 223 235 / 0.42);
-  --vidro-brilho: rgb(125 249 255 / 0.25);
-  --vidro-brilho-interno: rgb(41 223 235 / 0.1);
-  --vidro-sombra: rgb(0 0 0 / 0.5);
-  --console-rgb: 2 9 12;
-  --text: #ecfeff;
-  --text-muted: #bfd9dd;
-  --accent-padrao: #29dfeb;
-  --accent-padrao-texto: #02161a;
-  --border: rgb(41 223 235 / 0.14);
-  --border-light: rgb(41 223 235 / 0.3);
-  --border-checkbox: #8fb3b8;
-  --overlay: rgb(1 4 5 / 0.6);
-  --brilho-titulo: 0 0 12px rgb(41 223 235 / 0.75), 2px 2px 0 var(--sombra-texto);
-  --accent-legivel: #29dfeb;
-  --perigo-legivel: #fca5a5;
-  --atencao-legivel: #fcd34d;
-  --online-legivel: #86efac;
 }
-
 [data-bioma='deserto'] {
-  color-scheme: dark;
   --fundo-base: #9a3412;
-  --vidro-rgb: 38 16 8;
-  --vidro-2-rgb: 62 30 16;
-  --vidro-alfa: 0.62;
-  --vidro-blur: 22px;
-  --vidro-borda: rgb(253 186 116 / 0.38);
-  --vidro-brilho: rgb(253 186 116 / 0.25);
-  --vidro-sombra: rgb(0 0 0 / 0.45);
-  --console-rgb: 22 9 4;
-  --text: #fff7ed;
-  --text-muted: #fde6cf;
-  --accent-padrao: #fbbf24;
-  --accent-padrao-texto: #2a1203;
-  --border: rgb(253 186 116 / 0.14);
-  --border-light: rgb(253 186 116 / 0.3);
-  --border-checkbox: #c9a58a;
-  --overlay: rgb(14 5 2 / 0.55);
-  --brilho-titulo: 0 0 12px rgb(251 146 60 / 0.75), 2px 2px 0 var(--sombra-texto);
-  --accent-legivel: #fbbf24;
-  --perigo-legivel: #fecaca;
-  --atencao-legivel: #fde68a;
-  --online-legivel: #bbf7d0;
 }
-
 [data-bioma='aurora'] {
-  color-scheme: dark;
   --fundo-base: #0c2444;
-  --vidro-rgb: 8 24 48;
-  --vidro-2-rgb: 20 44 76;
-  --vidro-alfa: 0.5;
-  --vidro-blur: 12px;
-  --vidro-desfoque: blur(var(--vidro-blur)) saturate(170%) brightness(1.05);
-  --vidro-borda: rgb(224 242 254 / 0.5);
-  --vidro-brilho: rgb(240 249 255 / 0.85); /* vidro de gelo: reflexo forte na borda de cima */
-  --vidro-sombra: rgb(2 8 20 / 0.45);
-  --console-rgb: 5 14 30;
-  --text: #f8fafc;
-  --text-muted: #d5e3f2;
-  --accent-padrao: #34d399;
-  --accent-padrao-texto: #03241a;
-  --border: rgb(224 242 254 / 0.16);
-  --border-light: rgb(224 242 254 / 0.32);
-  --border-checkbox: #9fb4cc;
-  --overlay: rgb(2 8 20 / 0.55);
-  --brilho-titulo: 0 0 12px rgb(34 211 238 / 0.75), 2px 2px 0 var(--sombra-texto);
-  --accent-legivel: #34d399;
-  --perigo-legivel: #fecaca;
-  --atencao-legivel: #fde68a;
-  --online-legivel: #bbf7d0;
 }
-
 [data-bioma='ametista'] {
-  color-scheme: dark;
   --fundo-base: #24124a;
-  --vidro-rgb: 30 14 62;
-  --vidro-2-rgb: 50 28 94;
-  --vidro-alfa: 0.6;
-  --vidro-blur: 20px;
-  --vidro-borda: rgb(221 214 254 / 0.42);
-  --vidro-brilho: rgb(221 214 254 / 0.3);
-  --vidro-sombra: rgb(0 0 0 / 0.45);
-  --console-rgb: 14 7 30;
-  --text: #faf5ff;
-  --text-muted: #e0d4f5;
-  --accent-padrao: #c4b5fd;
-  --accent-padrao-texto: #1e0e3e;
-  --border: rgb(221 214 254 / 0.14);
-  --border-light: rgb(221 214 254 / 0.3);
-  --border-checkbox: #a99cc8;
-  --overlay: rgb(8 4 18 / 0.55);
-  /* Efeito lapidado: lilás nos dois cantos, o vidro escuro no meio. */
-  --brilho-topo: linear-gradient(
-    135deg,
-    rgb(196 181 253 / 0.2),
-    transparent 50%,
-    rgb(196 181 253 / 0.14)
-  );
-  --brilho-titulo: 0 0 12px rgb(196 181 253 / 0.75), 2px 2px 0 var(--sombra-texto);
-  --accent-legivel: #c4b5fd;
-  --perigo-legivel: #fecaca;
-  --atencao-legivel: #fde68a;
-  --online-legivel: #bbf7d0;
 }
-
 [data-bioma='pantano'] {
-  color-scheme: dark;
   --fundo-base: #2c3f2a;
-  --vidro-rgb: 16 28 18;
-  --vidro-2-rgb: 32 50 34;
-  --vidro-alfa: 0.58;
-  --vidro-blur: 24px;
-  --vidro-desfoque: blur(var(--vidro-blur)) saturate(130%);
-  --vidro-borda: rgb(234 255 122 / 0.26);
-  --vidro-brilho: rgb(234 255 122 / 0.2);
-  --vidro-sombra: rgb(0 0 0 / 0.45);
-  --console-rgb: 8 15 10;
-  --text: #f7fee7;
-  --text-muted: #dbe6c4;
-  --accent-padrao: #bef264;
-  --accent-padrao-texto: #16210a;
-  --border: rgb(234 255 122 / 0.12);
-  --border-light: rgb(234 255 122 / 0.26);
-  --border-checkbox: #a3b594;
-  --overlay: rgb(5 9 6 / 0.55);
-  --brilho-titulo: 0 0 12px rgb(190 242 100 / 0.75), 2px 2px 0 var(--sombra-texto);
-  --accent-legivel: #bef264;
-  --perigo-legivel: #fca5a5;
-  --atencao-legivel: #fcd34d;
-  --online-legivel: #86efac;
-}
-
-/* Vidro leve (Aparência): sem desfoque, só o fundo translúcido, para PCs fracos. */
-[data-vidro-leve] {
-  --vidro-desfoque: none;
 }

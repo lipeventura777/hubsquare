@@ -1,4 +1,4 @@
-import { execFile } from 'child_process'
+import { execFile, type ChildProcess } from 'child_process'
 import { connect } from 'net'
 import { promisify } from 'util'
 import type { EstadoJogo, InfoServidor } from '../shared/tipos'
@@ -6,8 +6,8 @@ import { lerRespostaDeStatus, pedidoDeStatus, separarEndereco, type StatusLido }
 import { listarTravamentos } from './logs'
 
 // Tela Jogar (Fase P4): o status de um servidor (o mesmo "ping" da lista de Multijogador) e a
-// sessão do jogo. Quem abre o jogo é o launcher oficial; o app só observa se o Java da pasta da
-// instalação está rodando, para mostrar "Jogando" e o tempo da sessão.
+// sessão do jogo. Aberto pelo launcher oficial, o app observa se o Java da pasta da instalação
+// está rodando; aberto direto pelo HubSquare (passo 51), acompanha o próprio processo.
 
 const rodar = promisify(execFile)
 
@@ -109,20 +109,34 @@ export function vigiarJogo(id: string, pasta: string): void {
       }
     } else if (!aberto) {
       vigiando.delete(id)
-      const desde = jogandoDesde
-      // Travou se apareceu um relatório de travamento depois que o jogo abriu.
-      const relatorios = await listarTravamentos({ pasta } as InfoServidor).catch(() => [])
-      const travou = relatorios.some((r) => Date.parse(r.data) >= desde - 5000)
-      return mudar(id, {
-        fase: 'fechou',
-        duracaoMs: Date.now() - desde,
-        travou,
-        quando: new Date().toISOString()
-      })
+      return fechou(id, pasta, jogandoDesde)
     }
     setTimeout(() => void passo(), 4000)
   }
   setTimeout(() => void passo(), 4000)
+}
+
+// Travou se apareceu um relatório de travamento depois que o jogo abriu.
+async function fechou(id: string, pasta: string, desde: number): Promise<void> {
+  const relatorios = await listarTravamentos({ pasta } as InfoServidor).catch(() => [])
+  const travou = relatorios.some((r) => Date.parse(r.data) >= desde - 5000)
+  mudar(id, {
+    fase: 'fechou',
+    duracaoMs: Date.now() - desde,
+    travou,
+    quando: new Date().toISOString()
+  })
+}
+
+// JOGAR direto: o jogo já abriu; "Jogando" até o processo fechar.
+export function acompanharJogo(id: string, pasta: string, processo: ChildProcess): void {
+  const desde = Date.now()
+  vigiando.add(id)
+  mudar(id, { fase: 'jogando', desde: new Date(desde).toISOString() })
+  processo.once('exit', () => {
+    vigiando.delete(id)
+    void fechou(id, pasta, desde)
+  })
 }
 
 // A tela fechou o card de "sessão encerrada".

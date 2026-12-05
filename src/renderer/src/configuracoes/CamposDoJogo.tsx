@@ -30,7 +30,7 @@ export function CamposDoJogo({
     <>
       <Secao titulo={t('camposDoJogo.jogo')}>
         <div className="grid grid-cols-2 gap-4">
-          <label className="flex flex-col gap-1 text-[13px]">
+          <label className="flex flex-col gap-1 text-meta">
             {t('camposDoJogo.modoDeJogo')}
             <Selecao
               value={config.modoDeJogo}
@@ -43,7 +43,7 @@ export function CamposDoJogo({
               ))}
             </Selecao>
           </label>
-          <label className="flex flex-col gap-1 text-[13px]">
+          <label className="flex flex-col gap-1 text-meta">
             {t('camposDoJogo.dificuldade')}
             <Selecao
               value={config.dificuldade}
@@ -57,7 +57,7 @@ export function CamposDoJogo({
             </Selecao>
           </label>
         </div>
-        <label className="flex flex-col gap-1 text-[13px]">
+        <label className="flex flex-col gap-1 text-meta">
           {t('camposDoJogo.maximoDeJogadores')}
           <Campo
             type="number"
@@ -68,7 +68,7 @@ export function CamposDoJogo({
             className="w-32"
           />
         </label>
-        <label className="flex flex-col gap-1 text-[13px]">
+        <label className="flex flex-col gap-1 text-meta">
           {t('camposDoJogo.portaDoServidor')}
           <Campo
             type="number"

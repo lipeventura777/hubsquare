@@ -1,5 +1,6 @@
 import { BIOMAS, TEMAS, type Aparencia, type Bioma, type Tema } from '../shared/tipos'
 import { MODOS_ANIMACAO, type ModoAnimacao } from '../shared/animacaoRegras'
+import { ehTemaApp, temaAoLer, tamanhoValido } from '../shared/temaRegras'
 
 // Migração do aparencia.json (Fase V1), sem Electron: testada em tests/aparenciaRegras.test.ts.
 // Claro vira Dia claro e escuro vira Dia ("seguir o Windows" usa o que o Windows mostra agora).
@@ -12,6 +13,9 @@ export const DESTAQUE_PLAY_ANTIGO = '#2f6fd6'
 
 export const PADRAO: Aparencia = {
   tema: 'sistema',
+  temaApp: 'sistema',
+  tamanhoInterface: 1,
+  oferecerMinecraft: false,
   bioma: 'dia',
   vidroLeve: false,
   particulasSobreImagem: true,
@@ -30,11 +34,16 @@ const ehCor = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{
 export const biomaDoTema = (tema: Tema, windowsEscuro: boolean): Bioma =>
   tema === 'claro' ? 'diaClaro' : tema === 'escuro' ? 'dia' : windowsEscuro ? 'dia' : 'diaClaro'
 
-// Devolve as preferências já no formato novo e se o arquivo precisa ser regravado.
+// Devolve as preferências já no formato novo e se o arquivo precisa ser regravado (migrou: os
+// biomas da Fase V1; temaNovo: o tema do Passo 53 foi decidido agora e precisa ficar gravado, para
+// uma instalação nova não virar "quem já usa" na segunda abertura).
 export function migrarAparencia(
   salvo: Record<string, unknown>,
-  windowsEscuro: boolean
-): { aparencia: Aparencia; migrou: boolean } {
+  windowsEscuro: boolean,
+  jaUsaOApp = true
+): { aparencia: Aparencia; migrou: boolean; temaNovo: boolean } {
+  const temaNovo = !ehTemaApp(salvo.temaApp)
+  const decidido = temaAoLer(salvo.temaApp, jaUsaOApp)
   const tema = TEMAS.includes(salvo.tema as Tema) ? (salvo.tema as Tema) : PADRAO.tema
   const antigo = !BIOMAS.includes(salvo.bioma as Bioma)
   const cor = (v: unknown, padraoAntigo: string): string | null =>
@@ -53,7 +62,10 @@ export function migrarAparencia(
     destaquePlay: cor(salvo.destaquePlay, DESTAQUE_PLAY_ANTIGO),
     // Logo (sem valor no arquivo: quem já usa o app fica com ela visível e acompanhando o fundo).
     logoNaBarra: salvo.logoNaBarra !== false,
-    coresLogo: salvo.coresLogo === 'oficiais' ? 'oficiais' : 'fundo'
+    coresLogo: salvo.coresLogo === 'oficiais' ? 'oficiais' : 'fundo',
+    temaApp: decidido.tema,
+    tamanhoInterface: tamanhoValido(salvo.tamanhoInterface),
+    oferecerMinecraft: decidido.oferecerMinecraft || salvo.oferecerMinecraft === true
   }
-  return { aparencia, migrou: antigo }
+  return { aparencia, migrou: antigo, temaNovo }
 }

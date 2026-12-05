@@ -45,7 +45,7 @@ export function DialogoPlano({
       }}
     >
       {plano && (
-        <div className="flex flex-col gap-3 text-[13px]">
+        <div className="flex flex-col gap-3 text-meta">
           {plano.itens.length > 0 && (
             <>
               <p>{t('dialogoPlano.estesArquivosVaoParaA', { extras })}</p>

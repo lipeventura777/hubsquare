@@ -42,8 +42,8 @@ export function PedidosParaEntrar(): React.JSX.Element | null {
           >
             <CabecaJogador nome={p.nick} uuid={p.uuid} />
             <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-bold">{p.nick}</div>
-              {p.recado && <div className="text-[13px] break-words">“{p.recado}”</div>}
+              <div className="text-meta font-bold">{p.nick}</div>
+              {p.recado && <div className="text-meta break-words">“{p.recado}”</div>}
               <div className="text-xs text-muted">
                 {t('pedidosParaEntrar.pediuEm')} {new Date(p.em).toLocaleString(idiomaAtual())}
               </div>

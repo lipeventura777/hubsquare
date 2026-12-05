@@ -1,22 +1,22 @@
 import type { AvisoOnline, InfoServidor } from '../shared/tipos'
+import { precisaLigarOnlineMode } from '../shared/onlineModeRegras'
 import { gravarPropriedades, lerArquivoPropriedades } from './config'
-import { atualizarInfo, lerEstado } from './servidor'
+import { atualizarInfo } from './servidor'
 
-// Passo 41 (B4): servidor importado (.zip, .hubserver ou modpack) com online-mode=false. Nesse modo
-// qualquer pessoa entra sem ter o Minecraft original e com qualquer nome. O app nunca grava
-// online-mode=false; aqui só avisa e, com o clique, grava true.
+// Servidor importado (.zip, .hubserver ou modpack) com online-mode desligado: o app grava
+// online-mode=true antes do primeiro LIGAR, porque o HubSquare só cria servidores que exigem o
+// Minecraft original. Não existe opção para desligar. O Painel só explica o que foi feito.
 
-export async function estadoOnlineMode(info: InfoServidor): Promise<AvisoOnline> {
-  const valor = (await lerArquivoPropriedades(info.pasta)).get('online-mode')?.trim().toLowerCase()
-  return {
-    mostrar: valor === 'false' && !info.avisoOnlineOculto,
-    ligado: lerEstado() !== 'desligado'
-  }
+// Chamado na importação, logo depois do EULA. Devolve se precisou ligar.
+export async function exigirOnlineMode(pasta: string): Promise<boolean> {
+  const valor = (await lerArquivoPropriedades(pasta)).get('online-mode')
+  if (!precisaLigarOnlineMode(valor)) return false
+  await gravarPropriedades(pasta, { 'online-mode': 'true' })
+  return true
 }
 
-export async function ligarVerificacaoDeConta(info: InfoServidor): Promise<AvisoOnline> {
-  await gravarPropriedades(info.pasta, { 'online-mode': 'true' })
-  return estadoOnlineMode(info)
+export async function estadoOnlineMode(info: InfoServidor): Promise<AvisoOnline> {
+  return { mostrar: info.onlineModeLigadoAoImportar === true && !info.avisoOnlineOculto }
 }
 
 export async function esconderAvisoOnline(info: InfoServidor): Promise<void> {

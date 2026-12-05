@@ -4,7 +4,7 @@ import { app } from 'electron'
 // (app.isPackaged) elas não existem, mesmo que alguém as defina no Windows.
 // Os e2e abrem o app pela pasta do projeto (_electron.launch com a raiz), então isPackaged é false.
 export function variavelDeTeste(
-  nome: 'HUBSQUARE_DADOS' | 'HUBSQUARE_DOWNLOADS'
+  nome: 'HUBSQUARE_DADOS' | 'HUBSQUARE_DOWNLOADS' | 'HUBSQUARE_TEMA_INICIAL'
 ): string | undefined {
   return app.isPackaged ? undefined : process.env[nome] || undefined
 }

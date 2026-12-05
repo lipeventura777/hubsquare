@@ -58,7 +58,7 @@ export function EditorMotd({
 
   return (
     <div className="flex flex-col gap-3">
-      <span className="text-[13px]">{t('editorMotd.mensagemDoServidorMotd')}</span>
+      <span className="text-meta">{t('editorMotd.mensagemDoServidorMotd')}</span>
       <div className="flex flex-wrap items-center gap-1" aria-label={t('editorMotd.cores')}>
         {CORES_MOTD.map((c) => (
           <button
@@ -82,7 +82,7 @@ export function EditorMotd({
             aria-label={e.nome}
             onMouseDown={(ev) => ev.preventDefault()}
             onClick={() => inserir(e.codigo)}
-            className="h-8 min-w-8 border border-linha bg-panel-2 px-2 text-[13px] transition-[background-color,transform] duration-(--dur-fast) hover:bg-tile-active active:translate-y-px active:duration-(--dur-fast)"
+            className="h-8 min-w-8 border border-linha bg-panel-2 px-2 text-meta transition-[background-color,transform] duration-(--dur-fast) hover:bg-tile-active active:translate-y-px active:duration-(--dur-fast)"
           >
             {ROTULO_ESTILO[e.codigo]}
           </button>
@@ -92,7 +92,7 @@ export function EditorMotd({
       {linhas.map((linha, i) => {
         const visiveis = semCodigos(linha).length
         return (
-          <label key={i} className="flex flex-col gap-1 text-[13px]">
+          <label key={i} className="flex flex-col gap-1 text-meta">
             <span className="flex justify-between text-xs text-muted">
               <span>{t('editorMotd.linha', { v: i + 1 })}</span>
               <span className={visiveis > CARACTERES_POR_LINHA ? 'text-warning' : ''}>
@@ -101,6 +101,8 @@ export function EditorMotd({
             </span>
             <Campo
               ref={campos[i]}
+              // Dentro da linha de configuração o Campo pegaria o nome da linha; cada campo tem o seu.
+              aria-label={t('editorMotd.linha', { v: i + 1 })}
               value={linha}
               maxLength={MAX_MOTD}
               onFocus={() => setFoco(i)}
@@ -138,7 +140,7 @@ function PreviaLista({
   return (
     <div className="flex flex-col gap-1">
       <span className="text-xs text-muted">{t('editorMotd.previaNaListaDeServidores')}</span>
-      <div className="flex max-w-[620px] gap-3 border border-linha bg-console p-2">
+      <div className="flex max-w-[41.3333rem] gap-3 border border-linha bg-console p-2">
         <IconeDoServidor icone={icone} nome={nome} tam={64} />
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-center gap-2">
@@ -148,7 +150,7 @@ function PreviaLista({
             <span className="text-xs text-console-muted">0/{maxJogadores}</span>
             <Sinal />
           </div>
-          <MotdFormatado motd={motd} corPadrao="#aaaaaa" className="text-[13px] leading-5" />
+          <MotdFormatado motd={motd} corPadrao="#aaaaaa" className="text-meta leading-5" />
         </div>
       </div>
     </div>

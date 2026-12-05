@@ -70,7 +70,7 @@ export function AcoesDaInstalada({
         <Botao
           tamanho={compacto ? 'pequeno' : 'normal'}
           // Compacto (com o JOGAR ligado): opção secundária, sem destaque.
-          variante={compacto ? undefined : 'destaque'}
+          variante={compacto ? undefined : 'primario'}
           disabled={exportando}
           onClick={async () => {
             setExportando(true)

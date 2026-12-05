@@ -2,6 +2,7 @@ import { ehForgeAntigo } from '../../../shared/forgeAntigoRegras'
 import { DURACOES } from '../../../shared/animacaoRegras'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type {
+  ContaTela,
   ErroTela,
   EstadoJogo,
   Instalacao,
@@ -11,6 +12,12 @@ import type {
   StatusServidorJogo,
   TravamentoMods
 } from '../../../shared/tipos'
+import {
+  comoOJogoAbre,
+  fraseDaInstalacao,
+  instalacoesRecentes,
+  oQueEInstalacao
+} from '../../../shared/instanciasRegras'
 import { FundoAnimado } from '../fundo/Fundo'
 import { CamadaFundo } from '../fundo/CamadaFundo'
 import { escolhaDeImagem, PainelFundo, useImagensFundo } from '../fundo/EscolherFundo'
@@ -23,9 +30,10 @@ import { classesBotao } from '../componentes/estilos'
 import { IconeAtencao, IconeInstalacoes, IconeOk } from '../icones'
 import { MensagemErro } from '../componentes/MensagemErro'
 import { BarraProgresso, BolinhaStatus, Esqueleto } from '../componentes/movimento'
-import { CabecaJogador } from '../componentes/paineis'
-import { Aviso, Botao, CaixaSelecao, EstadoVazio, Menu, Selecao, Slider } from '../componentes/ui'
+import { CabecaJogador, corDoNome } from '../componentes/paineis'
+import { Aviso, Botao, CaixaSelecao, EstadoVazio, Menu, Selo, Slider } from '../componentes/ui'
 import { abrirDownloads, useDownloads } from '../mods/DownloadsNecessarios'
+import { irPara, pedirNovaInstalacao } from '../estrutura/navegar'
 import { desatualizada, useJogar, type ModoJogar } from './useJogar'
 import {
   AcoesDaInstalada,
@@ -36,10 +44,10 @@ import {
 } from './Instalar'
 import { t } from '../../../shared/i18n'
 
-// Tela Jogar do PlaySquare (Fase P4, DESIGN.md seção 6.1.3), no modelo do launcher oficial:
-// banner com o fundo da instalação, barra de ação (seletor, JOGAR, status do servidor) e os cards
-// das instalações embaixo. O JOGAR só abre o jogo: nunca liga nem desliga o servidor. Só o dono
-// tem o botão separado "Ligar servidor e jogar".
+// Tela Jogar do PlaySquare (Passo 56, ESPEC-UI seção 7): o destaque com a capa da instalação
+// escolhida, o JOGAR e como ele vai abrir; embaixo, "Suas instalações" para trocar com um clique
+// e, por último, Memória, Servidor e Conta, uma linha cada. O JOGAR só abre o jogo: nunca liga nem
+// desliga o servidor. Só o dono tem o botão separado "Ligar servidor e jogar".
 
 const NOMES_LOADER: Record<LoaderCliente, string> = {
   vanilla: t('telaJogar.vanilla'),
@@ -48,6 +56,7 @@ const NOMES_LOADER: Record<LoaderCliente, string> = {
   neoforge: 'NeoForge'
 }
 const CHAVE = 'hubsquare:instalacaoEscolhida' // a mesma do Explorar e do Conteúdo
+const RECENTES = 3 // cartões da fileira, além do "Nova instalação"
 
 function lerEscolhida(): string | null {
   try {
@@ -115,6 +124,20 @@ function useVelocidade(p: Progresso | null): { porSegundo: number; restante: num
   return r
 }
 
+// A conta e a opção "Abrir o jogo pelo launcher oficial": as mesmas entradas do jogar() do
+// processo principal, para a frase de como o JOGAR vai abrir.
+function useComoAbre(): { conta: ContaTela | null; abre: 'direto' | 'launcher' } {
+  const [conta, setConta] = useState<ContaTela | null>(null)
+  const [sempreLauncher, setSempreLauncher] = useState(false)
+  useEffect(() => {
+    window.api.contaEstado().then((r) => r.ok && setConta(r.valor))
+    window.api
+      .lerAjustesJogo()
+      .then((r) => r.ok && setSempreLauncher(r.valor.sempreLauncherOficial))
+  }, [])
+  return { conta, abre: comoOJogoAbre(conta?.estado ?? null, sempreLauncher) }
+}
+
 export function TelaJogar(): React.JSX.Element {
   const [lista, setLista] = useState<Instalacao[] | null>(null)
   const [erro, setErro] = useState<ErroTela | null>(null)
@@ -144,10 +167,7 @@ export function TelaJogar(): React.JSX.Element {
     )
   }, [])
 
-  const fluxo = useJogar(carregar)
   const escolhida = lista?.find((i) => i.id === id) ?? lista?.[0] ?? null
-  // Fase V11: modo vitrine (só o banner, com o JOGAR no bloco do canto; a tela não rola).
-  const { vitrine } = useAparencia()
 
   if (!lista) {
     return (
@@ -166,94 +186,155 @@ export function TelaJogar(): React.JSX.Element {
     )
   }
 
-  function escolher(novo: string): void {
-    setId(novo)
-    guardarEscolhida(novo)
-  }
+  return (
+    <JogarCom
+      i={escolhida}
+      lista={lista}
+      estado={estados[escolhida.id] ?? null}
+      carregar={carregar}
+      aoEscolher={(novo) => {
+        setId(novo)
+        guardarEscolhida(novo)
+      }}
+    />
+  )
+}
+
+function JogarCom({
+  i,
+  lista,
+  estado,
+  carregar,
+  aoEscolher
+}: {
+  i: Instalacao
+  lista: Instalacao[]
+  estado: EstadoJogo | null
+  carregar: () => Promise<void>
+  aoEscolher: (id: string) => void
+}): React.JSX.Element {
+  const fluxo = useJogar(carregar)
+  // Fase V11: modo vitrine (só o bloco com o JOGAR; a tela não rola).
+  const { vitrine, definirVitrine } = useAparencia()
+  const { conta, abre } = useComoAbre()
+  const status = useStatus(i)
+  const abrirLigado = useAbrirLauncherLigado()
+  const ocupado = fluxo.ocupado === i.id
+  const outroOcupado = !!fluxo.ocupado && !ocupado
+  const jogando = estado?.fase === 'jogando'
+  const abrindo = estado?.fase === 'abrindo'
+  const clicavel = !ocupado && !jogando && !outroOcupado
+  // Dono com o servidor desligado: o botão separado liga pelo ServSquare e só então prepara o jogo.
+  const mostrarLigar =
+    abrirLigado && !!status?.dono && !status.online && status.podeLigar && clicavel && !abrindo
+  const jogar = (modo: ModoJogar): void => void fluxo.jogar(i, undefined, modo)
+  const principal = (
+    <BotaoJogar
+      i={i}
+      estado={estado}
+      ocupado={ocupado}
+      outroOcupado={outroOcupado}
+      mostrarLigar={mostrarLigar}
+      aoJogar={jogar}
+    />
+  )
 
   return (
     <div
       ref={(el) => {
         if (el && vitrine) el.scrollTop = 0
       }}
-      className={`min-h-0 flex-1 ${vitrine ? 'overflow-hidden' : 'overflow-auto'}`}
+      className={`relative min-h-0 flex-1 ${vitrine ? 'overflow-hidden' : 'overflow-auto'}`}
     >
-      <Banner
-        i={escolhida}
-        aoMudar={carregar}
-        vitrine={vitrine}
-        principal={
-          <BotaoJogar
-            i={escolhida}
-            estado={estados[escolhida.id] ?? null}
-            ocupado={fluxo.ocupado === escolhida.id}
-            outroOcupado={!!fluxo.ocupado && fluxo.ocupado !== escolhida.id}
-            compacto
-            aoJogar={(modo) => void fluxo.jogar(escolhida, undefined, modo)}
-          />
-        }
-      />
       <div
-        className="vitrine-sai"
-        style={{ '--ordem': 1 } as React.CSSProperties}
+        className="vitrine-sai coluna-pagina flex flex-col gap-5 py-6"
         data-escondido={vitrine || undefined}
         inert={vitrine}
       >
-        <BarraJogar
-          i={escolhida}
-          lista={lista}
-          estado={estados[escolhida.id] ?? null}
-          ocupado={fluxo.ocupado === escolhida.id}
-          outroOcupado={!!fluxo.ocupado && fluxo.ocupado !== escolhida.id}
-          progresso={fluxo.progresso}
-          aoEscolher={escolher}
-          aoJogar={(modo) => void fluxo.jogar(escolhida, undefined, modo)}
+        <Destaque
+          i={i}
+          status={status}
+          aoMudar={carregar}
+          principal={principal}
+          comoAbre={
+            abrirLigado && (abre === 'direto' ? t('jogar.abreDireto') : t('jogar.abrePeloLauncher'))
+          }
         />
-        <div className="mx-auto flex max-w-[1100px] flex-col gap-4 px-6 py-6">
-          {fluxo.erro && <MensagemErro erro={fluxo.erro} />}
-          <CardModsFaltando i={escolhida} />
-          <CardSessao
-            i={escolhida}
-            estado={estados[escolhida.id] ?? null}
-            aoJogarDeNovo={() => void fluxo.jogar(escolhida)}
+        {fluxo.ocupado && (
+          <AndamentoJogar
+            progresso={fluxo.progresso}
+            de={outroOcupado ? lista.find((x) => x.id === fluxo.ocupado)?.nome : undefined}
           />
-          <CardMemoria key={escolhida.id} i={escolhida} />
-          <h2 className="mt-2 text-xs font-bold tracking-wider text-muted uppercase">
-            {t('telaJogar.instalacoes')}
-          </h2>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
-            {lista.map((i, n) => (
-              <CardInstalacao
-                key={i.id}
-                i={i}
-                ordem={n}
-                selecionada={i.id === escolhida.id}
-                aoEscolher={() => escolher(i.id)}
-              />
-            ))}
+        )}
+        {fluxo.erro && <MensagemErro erro={fluxo.erro} />}
+        <CardModsFaltando i={i} status={status} />
+        <CardSessao i={i} estado={estado} aoJogarDeNovo={() => void fluxo.jogar(i)} />
+        <SuasInstalacoes lista={lista} escolhida={i.id} aoEscolher={aoEscolher} />
+        {/* Memória e Conta lado a lado (mockup); o Servidor, com mais a dizer, na largura toda. */}
+        <div className="grid grid-cols-2 gap-3">
+          <LinhaMemoria key={i.id} i={i} />
+          <LinhaConta conta={conta} abre={abre} />
+          <div className="col-span-2">
+            <LinhaServidor i={i} status={status} aoAtualizar={() => jogar('instalar')} />
           </div>
         </div>
       </div>
+      {vitrine && (
+        <BlocoVitrine
+          icone={
+            i.imagem ? (
+              <img
+                src={i.imagem}
+                alt=""
+                className="h-14 w-14 shrink-0 border-2 border-linha object-cover [image-rendering:pixelated]"
+              />
+            ) : (
+              <IconeDoServidor icone={null} nome={i.nome} tam={56} />
+            )
+          }
+          nome={i.nome}
+          principal={principal}
+          aoMostrar={() => definirVitrine(false)}
+        />
+      )}
       {fluxo.dialogo}
     </div>
   )
 }
 
-// ---------- Banner ----------
+// ---------- Destaque ----------
 
-function Banner({
+// A capa nos temas Escuro e Claro (sem o bioma vivo): a imagem da instalação ou o degradê da cor
+// do nome, o mesmo dos cartões de Instalações.
+function Capa({ i, className = '' }: { i: Instalacao; className?: string }): React.JSX.Element {
+  const cor = corDoNome(i.nome)
+  return i.imagem ? (
+    <img src={i.imagem} alt="" className={`h-full w-full object-cover ${className}`} />
+  ) : (
+    <div
+      aria-hidden="true"
+      className={`h-full w-full ${className}`}
+      style={{
+        background: `linear-gradient(135deg, ${cor}, color-mix(in srgb, ${cor} 55%, black))`
+      }}
+    />
+  )
+}
+
+function Destaque({
   i,
+  status,
   aoMudar,
-  vitrine,
-  principal
+  principal,
+  comoAbre
 }: {
   i: Instalacao
+  status: StatusServidorJogo | null
   aoMudar: () => Promise<void>
-  // Fase V11: modo vitrine (o banner ocupa a tela e fica só o bloco com o JOGAR).
-  vitrine: boolean
   principal: React.ReactNode
+  comoAbre: string | false
 }): React.JSX.Element {
-  const { aparencia, fundoApp, definirVitrine } = useAparencia()
+  const { aparencia, fundoApp, definirVitrine, tema } = useAparencia()
   const imgs = useImagensFundo()
   const [erro, setErro] = useState<ErroTela | null>(null)
   const [falhou, setFalhou] = useState<string | null>(null) // imagem que não abriu
@@ -261,7 +342,8 @@ function Banner({
   // Prévia ao vivo enquanto mexe nos ajustes (salva logo depois); some quando a instalação recarrega.
   const [previa, setPrevia] = useState<{ id: string; escolha: EscolhaFundo | null } | null>(null)
   const salvar = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  // O nome só anima quando a instalação muda (na primeira vez a tela já está entrando).
+  const [agora] = useState(() => Date.now()) // "jogada há N dias" não precisa andar sozinho
+  // O texto só anima quando a instalação muda (na primeira vez a tela já está entrando).
   const [anterior, setAnterior] = useState(i.id)
   const [trocou, setTrocou] = useState(false)
   if (anterior !== i.id) {
@@ -276,6 +358,7 @@ function Banner({
   if (efetivo.tipo === 'imagem' && efetivo.imagem === falhou) {
     efetivo = { tipo: 'bioma', bioma: aparencia?.bioma ?? 'dia' }
   }
+  const minecraft = tema === 'minecraft'
 
   // Imagens: a nova entra por cima da anterior com crossfade (a anterior sai depois).
   const nomeImagem = efetivo.tipo === 'imagem' ? efetivo.imagem : null
@@ -328,35 +411,10 @@ function Banner({
 
   const imagemEfetiva = efetivo.tipo === 'imagem' ? efetivo : null
 
-  // O mesmo botão "Fundo" no canto do banner e no bloco da vitrine.
-  const menuFundo = (
-    <Menu
-      rotulo={t('telaJogar.trocarOFundo')}
-      classeBotao={classesBotao('secundario', 'pequeno')}
-      painel={
-        <PainelFundo
-          titulo={t('telaJogar.fundoDe', { nome: i.nome })}
-          rotulo={t('telaJogar.fundoDaInstalacao')}
-          atual={daInstalacao}
-          definir={(e, imediato) => {
-            if (e?.tipo !== 'instalacao') definir(e, imediato)
-          }}
-          imgs={imgs}
-          emTodas={async (e) => {
-            const r = await window.api.usarFundoEmTodas(e)
-            setErro(r.ok ? null : r.erro)
-            await aoMudar()
-          }}
-        />
-      }
-    >
-      {t('telaJogar.fundo')}
-    </Menu>
-  )
-
   return (
     <section
       aria-label={t('telaJogar.instalacao', { nome: i.nome })}
+      data-testid="destaque-jogar"
       onDragOver={(e) => {
         if (![...e.dataTransfer.types].includes('Files')) return
         e.preventDefault()
@@ -366,96 +424,106 @@ function Banner({
         if (!e.currentTarget.contains(e.relatedTarget as Node)) setSoltando(false)
       }}
       onDrop={(e) => void soltar(e)}
-      className={`relative flex min-h-[260px] shrink-0 items-end overflow-hidden text-on-dark ${
-        vitrine ? 'h-full' : 'h-[42vh]'
-      }`}
+      // 340 px em 1366 × 768; encolhe com a altura para o Jogar caber sem rolar em 1024 × 640.
+      className="relative isolate flex h-[clamp(14rem,calc(100vh-28.5rem),22.6667rem)] shrink-0 flex-col justify-between overflow-hidden rounded-[1.2rem] border border-borda text-on-dark"
     >
-      {/* Fundo (Fase V4, seção 7.2): o bioma vivo (troca de instalação com a transição da V2) ou
-          a imagem com os ajustes, com crossfade entre imagens. */}
-      {efetivo.tipo === 'bioma' && (
-        <FundoAnimado
-          bioma={efetivo.bioma}
-          className="vitrine-some absolute inset-0 h-full w-full"
-        />
-      )}
-      {imagemEfetiva &&
-        camadas.map((c) => (
-          <CamadaFundo
-            key={c.chave}
-            escolha={{ ...imagemEfetiva, imagem: c.nome }}
-            className={`vitrine-some ${c.entra ? 'anim-fundo' : ''}`}
-            aoFalhar={() => setFalhou(c.nome)}
-          />
-        ))}
-      <div aria-hidden="true" className="banner-gradiente vitrine-some absolute inset-0" />
-      {/* Na vitrine, o nome do banner sai (fora do Tab e do leitor): o bloco mostra o nome. */}
+      {/* Fundo (Fase V4, seção 7.2): no tema Minecraft, o bioma vivo ou a imagem com os ajustes;
+          nos outros, a imagem escolhida ou a capa da instalação (sem fundo animado). */}
+      <div aria-hidden="true" className="absolute inset-0 -z-10">
+        {efetivo.tipo === 'bioma' &&
+          (minecraft ? (
+            <FundoAnimado bioma={efetivo.bioma} className="absolute inset-0 h-full w-full" />
+          ) : (
+            <Capa i={i} />
+          ))}
+        {imagemEfetiva &&
+          camadas.map((c) => (
+            <CamadaFundo
+              key={c.chave}
+              escolha={{ ...imagemEfetiva, imagem: c.nome }}
+              className={c.entra ? 'anim-fundo' : ''}
+              aoFalhar={() => setFalhou(c.nome)}
+            />
+          ))}
+        {/* Escurece de baixo para cima: o nome e o JOGAR ficam legíveis sobre qualquer capa. */}
+        <div className="absolute inset-0 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--text-on-light)_85%,transparent),color-mix(in_srgb,var(--text-on-light)_30%,transparent)_55%,transparent_85%)]" />
+      </div>
+
+      <div className="flex items-start justify-between gap-3 p-4">
+        <div className="flex items-center gap-2">
+          {minecraft && <BotaoVitrine ligada={false} aoAlternar={() => definirVitrine(true)} />}
+          <Menu
+            rotulo={t('telaJogar.trocarOFundo')}
+            classeBotao={classesBotao('secundario', 'pequeno')}
+            painel={
+              <PainelFundo
+                titulo={t('telaJogar.fundoDe', { nome: i.nome })}
+                rotulo={t('telaJogar.fundoDaInstalacao')}
+                atual={daInstalacao}
+                definir={(e, imediato) => {
+                  if (e?.tipo !== 'instalacao') definir(e, imediato)
+                }}
+                imgs={imgs}
+                emTodas={async (e) => {
+                  const r = await window.api.usarFundoEmTodas(e)
+                  setErro(r.ok ? null : r.erro)
+                  await aoMudar()
+                }}
+              />
+            }
+          >
+            {t('telaJogar.fundo')}
+          </Menu>
+        </div>
+        <PilulaServidor status={status} />
+      </div>
+
       <div
         key={i.id}
-        className={`vitrine-sai relative flex min-w-0 flex-1 items-end gap-4 px-8 pb-6 ${trocou ? 'anim-pagina' : ''}`}
-        data-escondido={vitrine || undefined}
-        inert={vitrine}
+        className={`flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-8 pb-7 ${trocou ? 'anim-pagina' : ''}`}
       >
-        {i.imagem && (
-          <img
-            src={i.imagem}
-            alt=""
-            className="h-16 w-16 shrink-0 border-2 border-linha object-cover [image-rendering:pixelated]"
-          />
-        )}
-        <div className="placa-vidro min-w-0 px-5 py-3 text-texto">
+        <div className="flex min-w-0 flex-1 basis-[20rem] flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Selo tom="play">{oQueEInstalacao(i.origem, i.mods)}</Selo>
+            <Selo>
+              {NOMES_LOADER[i.loader]} {i.versao}
+            </Selo>
+          </div>
           <h2
-            className="texto-pixel truncate text-4xl [text-shadow:3px_3px_0_var(--sombra-texto)]"
+            className="truncate font-titulo text-titulo-jogar leading-[1.15] font-bold [text-shadow:0_2px_12px_color-mix(in_srgb,var(--text-on-light)_60%,transparent)]"
             title={i.nome}
           >
             {i.nome}
           </h2>
-          <p className="text-[13px] opacity-90">
-            {NOMES_LOADER[i.loader]} {i.versao}
-            {i.origem.tipo === 'convite'
-              ? t('telaJogar.conviteDe', { servidor: i.origem.servidor })
-              : ''}
+          <p className="truncate text-corpo opacity-90">
+            {fraseDaInstalacao(i, status?.nome ?? null, agora)}
+            {i.loader === 'forge' && ehForgeAntigo(i.versao) && (
+              <> {t('tipos.forge.estaVersaoUsaJava8')}</>
+            )}
           </p>
         </div>
+        <div className="flex shrink-0 flex-col items-center gap-2">
+          {principal}
+          {comoAbre && (
+            <span data-testid="como-abre" className="text-secundario opacity-90">
+              {comoAbre}
+            </span>
+          )}
+        </div>
       </div>
+
       {soltando && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-3 grid place-items-center rounded-(--raio-item) border-2 border-dashed border-accent bg-(--text-on-light)/60 text-[15px] font-bold text-on-dark"
+          className="pointer-events-none absolute inset-3 grid place-items-center rounded-(--raio-item) border-2 border-dashed border-accent bg-(--text-on-light)/60 text-corpo font-bold text-on-dark"
         >
           {t('telaJogar.solteAImagemParaUsar')}
         </div>
       )}
-      {
-        <div
-          className="vitrine-some absolute top-3 right-3 flex items-center gap-2"
-          inert={vitrine}
-        >
-          <BotaoVitrine ligada={false} aoAlternar={() => definirVitrine(true)} />
-          {menuFundo}
-        </div>
-      }
-      {vitrine && (
-        <BlocoVitrine
-          icone={
-            i.imagem ? (
-              <img
-                src={i.imagem}
-                alt=""
-                className="h-14 w-14 shrink-0 border-2 border-linha object-cover [image-rendering:pixelated]"
-              />
-            ) : (
-              <IconeDoServidor icone={null} nome={i.nome} tam={56} />
-            )
-          }
-          nome={i.nome}
-          principal={principal}
-          aoMostrar={() => definirVitrine(false)}
-        />
-      )}
       {(erro ||
         falhou === nomeImagem ||
         (falhou && efetivo.tipo === 'bioma' && i.fundo?.tipo === 'imagem')) && (
-        <div className="absolute top-14 right-3 flex max-w-sm flex-col gap-2">
+        <div className="absolute top-16 left-4 flex max-w-sm flex-col gap-2 text-texto">
           {erro && <MensagemErro erro={erro} />}
           {falhou && i.fundo?.tipo === 'imagem' && i.fundo.imagem === falhou && (
             <Aviso tipo="atencao">
@@ -468,25 +536,50 @@ function Banner({
   )
 }
 
-// ---------- Barra de ação ----------
+// Estado do servidor ligado à instalação, no canto do destaque (o detalhe fica na linha Servidor).
+function PilulaServidor({
+  status
+}: {
+  status: StatusServidorJogo | null
+}): React.JSX.Element | null {
+  if (!status) return null
+  const situacao = status.ligando ? 'ligando' : status.online ? 'ligado' : 'desligado'
+  return (
+    <span
+      data-testid="pilula-servidor"
+      className="flex h-9 max-w-[60%] items-center gap-2 rounded-full bg-(--flutuante) px-3.5 text-secundario font-semibold text-texto"
+    >
+      <BolinhaStatus estado={situacao} />
+      <span className="truncate">
+        {status.ligando
+          ? t('jogar.servidorLigando')
+          : status.online === null
+            ? t('jogar.servidorSemEndereco')
+            : status.online
+              ? t('jogar.servidorLigado', {
+                  count: status.contagem?.online ?? status.jogadores.length
+                })
+              : t('telaJogar.servidorDesligado')}
+      </span>
+    </span>
+  )
+}
 
-// Botão principal do Jogar (INSTALAR/ATUALIZAR, ou JOGAR com o launcher ligado): o mesmo na
-// barra e no bloco da vitrine (Fase V11). "compacto": sem as frases de ajuda embaixo.
+// Botão principal do Jogar (INSTALAR/ATUALIZAR, ou JOGAR com o launcher ligado): o mesmo no
+// destaque e no bloco da vitrine (Fase V11).
 function BotaoJogar({
   i,
   estado,
   ocupado,
   outroOcupado,
-  mostrarLigar = false,
-  compacto = false,
+  mostrarLigar,
   aoJogar
 }: {
   i: Instalacao
   estado: EstadoJogo | null
   ocupado: boolean
   outroOcupado: boolean
-  mostrarLigar?: boolean
-  compacto?: boolean
+  mostrarLigar: boolean
   aoJogar: (modo: ModoJogar) => void
 }): React.JSX.Element {
   const abrirLigado = useAbrirLauncherLigado()
@@ -509,188 +602,453 @@ function BotaoJogar({
           : t('telaJogar.jogar')
   const clicavel = !ocupado && !jogando && !outroOcupado
   const instalar = precisaInstalar(i) || ocupado
+  if (!abrirLigado) {
+    return instalar ? (
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={!ocupado && !outroOcupado ? () => aoJogar('instalar') : undefined}
+          aria-disabled={ocupado || outroOcupado}
+          className={`${classesBotao('primario', 'grande')} ${
+            ocupado || outroOcupado
+              ? 'cursor-default active:translate-y-0! active:border-b-[3px]!'
+              : ''
+          } ${ocupado ? 'anim-brilho' : ''}`}
+        >
+          <span
+            key={rotuloInstalar(i, ocupado)}
+            className={`anim-linha ${ocupado ? 'pontos' : ''}`}
+          >
+            {rotuloInstalar(i, ocupado)}
+          </span>
+        </button>
+        <JogarEmBreve />
+      </div>
+    ) : (
+      <div className="flex items-start gap-2 text-texto">
+        <AcoesDaInstalada key={i.id} i={i} />
+        <JogarEmBreve />
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      <button
+        type="button"
+        onClick={clicavel ? () => aoJogar('jogar') : undefined}
+        aria-disabled={!clicavel}
+        className={`${classesBotao('primario', 'grande')} tabular-nums ${
+          texto.length > 10 ? 'text-lg!' : ''
+        } ${
+          // Sem clique (preparando, abrindo, jogando): o relevo não afunda.
+          clicavel ? '' : 'cursor-default active:translate-y-0! active:border-b-[3px]!'
+        } ${ocupado || abrindo ? 'anim-brilho' : ''}`}
+      >
+        <span
+          key={texto.split(' ·')[0]}
+          className={`anim-linha ${ocupado || abrindo ? 'pontos' : ''}`}
+        >
+          {texto}
+        </span>
+      </button>
+      {mostrarLigar && (
+        <Botao variante="secundario" onClick={() => aoJogar('ligar')}>
+          {t('telaJogar.ligarServidorEJogar')}
+        </Botao>
+      )}
+    </div>
+  )
+}
+
+// Barra de progresso do JOGAR (baixando e preparando), logo abaixo do destaque. `de`: o nome da
+// instalação em andamento, quando a pessoa está olhando outra.
+function AndamentoJogar({
+  progresso,
+  de
+}: {
+  progresso: Progresso | null
+  de?: string
+}): React.JSX.Element {
+  const vel = useVelocidade(progresso)
+  const etapa = progresso?.etapa ?? t('telaJogar.preparando')
+  return (
+    <div
+      data-testid="andamento-jogar"
+      className="flex flex-col gap-1 rounded-(--raio-item) border border-borda bg-(--superficie) px-5 py-3 text-meta"
+    >
+      <div className="flex flex-wrap justify-between gap-2">
+        <span className="min-w-0 truncate">
+          {de ? t('jogar.andamentoDe', { nome: de, etapa }) : etapa}
+        </span>
+        {progresso && progresso.total > 0 && (
+          <span className="shrink-0 font-mono text-xs text-muted">
+            {t('telaJogar.de', {
+              bytes: bytes(progresso.recebido),
+              bytes2: bytes(progresso.total)
+            })}
+            {vel.porSegundo > 0 && ` · ${bytes(vel.porSegundo)}/s`}
+            {vel.restante !== null && ` · falta ${tempo(vel.restante * 1000)}`}
+          </span>
+        )}
+      </div>
+      <BarraProgresso
+        rotulo={progresso?.etapa ?? t('telaJogar.preparando3')}
+        valor={progresso?.recebido ?? 0}
+        maximo={progresso?.total ?? 0}
+      />
+    </div>
+  )
+}
+
+// ---------- Suas instalações ----------
+
+// A fileira para trocar de instalação com um clique: as jogadas por último, a escolhida marcada
+// e o cartão de Nova instalação. "Ver todas" leva a Instalações.
+function SuasInstalacoes({
+  lista,
+  escolhida,
+  aoEscolher
+}: {
+  lista: Instalacao[]
+  escolhida: string
+  aoEscolher: (id: string) => void
+}): React.JSX.Element {
+  return (
+    <section aria-labelledby="suas-instalacoes" className="flex flex-col gap-3">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 id="suas-instalacoes" className="text-secao font-bold">
+          {t('jogar.suasInstalacoes')}
+        </h2>
+        <button
+          type="button"
+          onClick={() => irPara({ area: 'play', pagina: 'Instalações' })}
+          className="text-secundario font-semibold text-play underline underline-offset-4"
+        >
+          {t('jogar.verTodas')}
+        </button>
+      </div>
+      <ul className="grid grid-cols-4 gap-4">
+        {instalacoesRecentes(lista, escolhida, RECENTES).map((x) => (
+          <li key={x.id} className="anim-item">
+            <CartaoJogar i={x} escolhida={x.id === escolhida} aoEscolher={() => aoEscolher(x.id)} />
+          </li>
+        ))}
+        <li>
+          <button
+            type="button"
+            data-testid="jogar-nova-instalacao"
+            onClick={pedirNovaInstalacao}
+            className="flex h-full min-h-[8rem] w-full flex-col items-center justify-center gap-1 rounded-(--raio-item) border-2 border-dashed border-borda bg-(--superficie) text-texto-suave transition-colors duration-(--dur-fast) passar:border-borda-campo passar:text-texto"
+          >
+            <span aria-hidden="true" className="text-2xl leading-none">
+              +
+            </span>
+            <span className="text-corpo font-semibold">{t('jogar.novaInstalacao')}</span>
+          </button>
+        </li>
+      </ul>
+    </section>
+  )
+}
+
+function CartaoJogar({
+  i,
+  escolhida,
+  aoEscolher
+}: {
+  i: Instalacao
+  escolhida: boolean
+  aoEscolher: () => void
+}): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      data-testid="cartao-jogar"
+      data-instalacao={i.nome}
+      aria-pressed={escolhida}
+      onClick={aoEscolher}
+      className={`flex h-full w-full flex-col overflow-hidden rounded-(--raio-item) border-2 bg-(--superficie) text-left transition-colors duration-(--dur-fast) ${
+        escolhida ? 'border-destaque' : 'border-borda passar:border-borda-campo'
+      }`}
+    >
+      <div className="relative aspect-[16/5] w-full overflow-hidden">
+        <Capa i={i} />
+        {escolhida && (
+          <span className="absolute top-2 left-2 inline-flex h-[1.6rem] items-center rounded-full bg-destaque px-2.5 text-selo font-bold text-texto-no-destaque">
+            {t('jogar.escolhida')}
+          </span>
+        )}
+      </div>
+      <span className="flex min-w-0 flex-col gap-0.5 px-3 py-2.5">
+        <span className="truncate text-corpo font-bold" title={i.nome}>
+          {i.nome}
+        </span>
+        <span className="truncate text-meta text-texto-suave">
+          {NOMES_LOADER[i.loader]} {i.versao} · {oQueEInstalacao(i.origem, i.mods)}
+        </span>
+      </span>
+    </button>
+  )
+}
+
+// ---------- Memória, Servidor e Conta (uma linha cada) ----------
+
+function Linha({
+  rotulo,
+  children,
+  acao,
+  titulo
+}: {
+  rotulo: string
+  children: React.ReactNode
+  acao?: React.ReactNode
+  titulo?: string
+}): React.JSX.Element {
+  return (
+    <div className="flex min-h-[3.2rem] min-w-0 items-center gap-3 rounded-(--raio-item) border border-borda bg-(--superficie) px-4 py-2">
+      <span className="shrink-0 text-secundario text-texto-suave">{rotulo}</span>
+      <span
+        className="flex min-w-0 flex-1 items-center gap-2 text-corpo font-semibold"
+        title={titulo}
+      >
+        {children}
+      </span>
+      {acao}
+    </div>
+  )
+}
+
+function LinhaMemoria({ i }: { i: Instalacao }): React.JSX.Element {
+  const [m, setM] = useState<MemoriaJogo | null>(null)
+  const [erro, setErro] = useState<ErroTela | null>(null)
+  const [aberta, setAberta] = useState(false)
+  const salvar = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => {
+    window.api.memoriaDoJogo(i.id).then((r) => (r.ok ? setM(r.valor) : setErro(r.erro)))
+  }, [i.id])
+
+  function mudar(ram: number): void {
+    setM((x) => x && { ...x, atual: ram, cabe: ram <= x.disponivel })
+    clearTimeout(salvar.current)
+    salvar.current = setTimeout(() => {
+      window.api.definirMemoriaDoJogo(i.id, ram).then((r) => {
+        setErro(r.ok ? null : r.erro)
+        if (r.ok) setM(r.valor)
+      })
+    }, 400)
+  }
+
+  const valor = !m
+    ? t('telaJogar.contandoMods')
+    : m.atual !== m.sugerida
+      ? t('jogar.memoriaOutra', { atual: m.atual, sugerida: m.sugerida })
+      : m.mods > 0
+        ? t('jogar.memoriaSugerida', { atual: m.atual, count: m.mods })
+        : t('jogar.memoriaSugeridaSemMods', { atual: m.atual })
+
   return (
     <>
-      {!abrirLigado ? (
-        <div className="flex flex-col items-center gap-1">
-          {instalar ? (
+      <Linha
+        rotulo={t('jogar.memoria')}
+        titulo={valor}
+        acao={
+          m && (
+            <Botao tamanho="pequeno" aria-expanded={aberta} onClick={() => setAberta(!aberta)}>
+              {aberta ? t('jogar.pronto') : t('jogar.ajustar')}
+            </Botao>
+          )
+        }
+      >
+        {m && !m.cabe && <IconeAtencao className="h-4 w-4 shrink-0 text-warning" />}
+        <span className={`truncate tabular-nums ${m && !m.cabe ? 'text-warning' : ''}`}>
+          {valor}
+        </span>
+      </Linha>
+      {/* O ajuste abre embaixo das três linhas, na largura toda. */}
+      {/* O erro de ler ou gravar continua à vista com o ajuste fechado. */}
+      {(aberta || erro) && (
+        <section className="order-last col-span-full flex flex-col gap-2 rounded-(--raio-item) border border-borda bg-(--superficie) p-4">
+          {aberta && m && (
             <>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={!ocupado && !outroOcupado ? () => aoJogar('instalar') : undefined}
-                  aria-disabled={ocupado || outroOcupado}
-                  className={`${classesBotao('primario', 'grande')} ${
-                    ocupado || outroOcupado
-                      ? 'cursor-default active:translate-y-0! active:border-b-[3px]!'
-                      : ''
-                  } ${ocupado ? 'anim-brilho' : ''}`}
-                >
-                  <span
-                    key={rotuloInstalar(i, ocupado)}
-                    className={`anim-linha ${ocupado ? 'pontos' : ''}`}
-                  >
-                    {rotuloInstalar(i, ocupado)}
-                  </span>
-                </button>
-                <JogarEmBreve />
-              </div>
-              {!compacto && (
-                <span className="text-xs text-muted">
-                  {i.instalada
-                    ? t('telaJogar.oServidorOuAInstalacao')
-                    : t('telaJogar.montaAPastaDaInstalacao')}
-                </span>
+              <Slider
+                rotulo={t('telaJogar.memoriaDoJogo')}
+                valor={m.atual}
+                min={m.min}
+                max={m.max}
+                aoMudar={mudar}
+                formatar={(v) => `${v} GB`}
+              />
+              <p className="text-xs text-muted">
+                {t('telaJogar.sugeridoGb', { sugerida: m.sugerida, mods: m.mods })}{' '}
+                {m.mods === 1 ? t('telaJogar.mod') : t('telaJogar.mods')}{' '}
+                {t('telaJogar.eAMemoriaDestePc')}
+                {m.servidor !== null &&
+                  t('telaJogar.oServidorRodaNestePc', {
+                    servidor: m.servidor,
+                    disponivel: m.disponivel
+                  })}
+                {m.atual !== m.sugerida && (
+                  <>
+                    {' '}
+                    <button
+                      type="button"
+                      className="underline hover:text-texto"
+                      onClick={() => mudar(m.sugerida)}
+                    >
+                      {t('telaJogar.usarASugestao')}
+                    </button>
+                  </>
+                )}
+              </p>
+              {!m.cabe && (
+                <p className="text-meta text-warning">
+                  <IconeAtencao className="mr-1 inline-block h-3.5 w-3.5 shrink-0 align-[-2px]" />{' '}
+                  {t('telaJogar.comOServidorLigadoNeste', {
+                    atual: m.atual,
+                    disponivel: m.disponivel
+                  })}
+                </p>
               )}
             </>
-          ) : (
-            <div className="flex items-start gap-2">
-              <AcoesDaInstalada key={i.id} i={i} />
-              <JogarEmBreve />
-            </div>
           )}
-        </div>
-      ) : (
-        <div className="flex flex-col items-center gap-1">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={clicavel ? () => aoJogar('jogar') : undefined}
-              aria-disabled={!clicavel}
-              className={`${classesBotao('primario', 'grande')} tabular-nums ${
-                texto.length > 10 ? 'text-lg!' : ''
-              } ${
-                // Sem clique (preparando, abrindo, jogando): o relevo não afunda.
-                clicavel ? '' : 'cursor-default active:translate-y-0! active:border-b-[3px]!'
-              } ${ocupado || abrindo ? 'anim-brilho' : ''}`}
-            >
-              <span
-                key={texto.split(' ·')[0]}
-                className={`anim-linha ${ocupado || abrindo ? 'pontos' : ''}`}
-              >
-                {texto}
-              </span>
-            </button>
-            {mostrarLigar && (
-              <Botao variante="secundario" onClick={() => aoJogar('ligar')}>
-                {t('telaJogar.ligarServidorEJogar')}
-              </Botao>
-            )}
-          </div>
-          {!compacto && (
-            <span className="text-xs text-muted">{t('telaJogar.soAbreOJogoPelo')}</span>
-          )}
-          {!compacto && i.loader === 'forge' && ehForgeAntigo(i.versao) && (
-            <span className="text-xs text-muted">{t('tipos.forge.estaVersaoUsaJava8')}</span>
-          )}
-          {(i.instalada || i.ultimoUso) && !ocupado && (
-            <AcoesDaInstalada key={i.id} i={i} compacto />
-          )}
-        </div>
+          {erro && <MensagemErro erro={erro} />}
+        </section>
       )}
     </>
   )
 }
 
-function BarraJogar({
+const TEXTO_PEDIDO: Record<NonNullable<StatusServidorJogo['pedido']>['situacao'], string> = {
+  pendente: t('telaJogar.aguardandoODonoAprovar'),
+  aprovado: t('telaJogar.aprovadoVoceEstaNaWhitelist'),
+  recusado: t('telaJogar.recusadoPeloDono'),
+  desconhecido: t('telaJogar.aguardandoODonoAprovar'),
+  naoEnviado: t('telaJogar.pedidoParaEntrarVaiQuando')
+}
+
+// O servidor ligado à instalação: estado, endereço, o recado do dono e o pedido para entrar.
+// Para o amigo, "Não consigo entrar" (Fase M5).
+function LinhaServidor({
   i,
-  lista,
-  estado,
-  ocupado,
-  outroOcupado,
-  progresso,
-  aoEscolher,
-  aoJogar
+  status,
+  aoAtualizar
 }: {
   i: Instalacao
-  lista: Instalacao[]
-  estado: EstadoJogo | null
-  ocupado: boolean
-  outroOcupado: boolean
-  progresso: Progresso | null
-  aoEscolher: (id: string) => void
-  aoJogar: (modo: ModoJogar) => void
+  status: StatusServidorJogo | null
+  aoAtualizar: () => void
 }): React.JSX.Element {
-  const abrirLigado = useAbrirLauncherLigado()
-  const jogando = estado?.fase === 'jogando'
-  const abrindo = estado?.fase === 'abrindo'
-  const status = useStatus(i)
-  const vel = useVelocidade(ocupado ? progresso : null)
-  const clicavel = !ocupado && !jogando && !outroOcupado
-  // Dono com o servidor desligado: o botão separado liga pelo ServSquare e só então prepara o jogo.
-  const mostrarLigar =
-    abrirLigado && !!status?.dono && !status.online && status.podeLigar && clicavel && !abrindo
-
+  if (!status) {
+    return (
+      <Linha rotulo={t('jogar.servidor')}>
+        <span className="truncate font-normal text-texto-suave">
+          {t('telaJogar.semServidorLigadoAEsta')}
+        </span>
+      </Linha>
+    )
+  }
+  const situacao = status.ligando ? 'ligando' : status.online ? 'ligado' : 'desligado'
+  const estado = status.ligando
+    ? t('telaJogar.ligando')
+    : status.online === null
+      ? t('telaJogar.semEndereco')
+      : status.online
+        ? status.contagem
+          ? `${status.contagem.online}/${status.contagem.max} online`
+          : t('telaJogar.online', { length: status.jogadores.length })
+        : t('telaJogar.servidorDesligado')
+  const recado =
+    !status.online && status.mensagem
+      ? t('telaJogar.recadoDoDono', { mensagem: status.mensagem })
+      : null
+  const pedido = status.pedido
+    ? `${TEXTO_PEDIDO[status.pedido.situacao]} (${status.pedido.nick})`
+    : null
   return (
-    <>
-      <div className="grid min-h-20 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 border-y-2 border-linha bg-panel px-6 py-2">
-        <Selecao
-          aria-label={t('telaJogar.instalacao2')}
-          value={i.id}
-          onChange={(e) => aoEscolher(e.target.value)}
-          className="w-full max-w-[280px] justify-self-start"
-        >
-          {lista.map((x) => (
-            <option key={x.id} value={x.id}>
-              {x.nome} · {NOMES_LOADER[x.loader]} {x.versao}
-            </option>
-          ))}
-        </Selecao>
-
-        <BotaoJogar
-          i={i}
-          estado={estado}
-          ocupado={ocupado}
-          outroOcupado={outroOcupado}
-          mostrarLigar={mostrarLigar}
-          aoJogar={aoJogar}
-        />
-
-        <StatusDoServidor
-          status={status}
-          extra={
-            status &&
-            !status.dono && (
-              <BotaoDiagnostico
-                rotulo={t('telaJogar.naoConsigoEntrar')}
-                titulo={t('telaJogar.naoConsigoEntrarEm', { nome: i.nome })}
-                tamanho="pequeno"
-                rodar={() => window.api.diagnosticarInstalacao(i.id)}
-                aoConsertar={async () => {
-                  // Único conserto do amigo: atualizar a instalação (mesmo fluxo do ATUALIZAR).
-                  aoJogar('instalar')
-                  return 'fechar'
-                }}
-              />
-            )
-          }
-        />
-      </div>
-      {ocupado && (
-        <div className="flex flex-col gap-1 border-b-2 border-linha bg-panel-2 px-6 py-3 text-[13px]">
-          <div className="flex flex-wrap justify-between gap-2">
-            <span className="min-w-0 truncate">
-              {progresso?.etapa ?? t('telaJogar.preparando')}
-            </span>
-            {progresso && progresso.total > 0 && (
-              <span className="shrink-0 font-mono text-xs text-muted">
-                {t('telaJogar.de', {
-                  bytes: bytes(progresso.recebido),
-                  bytes2: bytes(progresso.total)
-                })}
-                {vel.porSegundo > 0 && ` · ${bytes(vel.porSegundo)}/s`}
-                {vel.restante !== null && ` · falta ${tempo(vel.restante * 1000)}`}
-              </span>
-            )}
-          </div>
-          <BarraProgresso
-            rotulo={progresso?.etapa ?? t('telaJogar.preparando3')}
-            valor={progresso?.recebido ?? 0}
-            maximo={progresso?.total ?? 0}
+    <Linha
+      rotulo={t('jogar.servidor')}
+      titulo={[status.nome, estado, status.endereco, recado, pedido].filter(Boolean).join(' · ')}
+      acao={
+        !status.dono && (
+          <BotaoDiagnostico
+            rotulo={t('telaJogar.naoConsigoEntrar')}
+            titulo={t('telaJogar.naoConsigoEntrarEm', { nome: i.nome })}
+            tamanho="pequeno"
+            rodar={() => window.api.diagnosticarInstalacao(i.id)}
+            aoConsertar={async () => {
+              // Único conserto do amigo: atualizar a instalação (mesmo fluxo do ATUALIZAR).
+              aoAtualizar()
+              return 'fechar'
+            }}
           />
-        </div>
+        )
+      }
+    >
+      <BolinhaStatus estado={situacao} />
+      <span className="min-w-0 truncate">
+        {status.nome}
+        <span className="font-normal text-texto-suave">
+          {' · '}
+          {estado}
+          {status.endereco && (
+            <>
+              {' · '}
+              <span className="font-mono text-meta">{status.endereco}</span>
+            </>
+          )}
+          {recado && ` · ${recado}`}
+        </span>
+        {pedido && (
+          <span
+            className={`font-normal ${
+              status.pedido!.situacao === 'aprovado'
+                ? 'text-online'
+                : status.pedido!.situacao === 'recusado'
+                  ? 'text-danger'
+                  : 'text-warning'
+            }`}
+          >
+            {' · '}
+            {pedido}
+          </span>
+        )}
+      </span>
+    </Linha>
+  )
+}
+
+// A conta e por onde o JOGAR vai abrir. "Trocar" (ou "Entrar") leva a Configurações › Conta.
+function LinhaConta({
+  conta,
+  abre
+}: {
+  conta: ContaTela | null
+  abre: 'direto' | 'launcher'
+}): React.JSX.Element {
+  const perfil = conta?.perfil
+  const caminho = abre === 'direto' ? t('jogar.abreDireto') : t('jogar.abrePeloLauncher')
+  return (
+    <Linha
+      rotulo={t('jogar.conta')}
+      titulo={`${perfil?.nome ?? t('jogar.semConta')} · ${caminho}`}
+      acao={
+        <Botao
+          tamanho="pequeno"
+          onClick={() => irPara({ area: 'play', pagina: 'Conta Microsoft' })}
+        >
+          {perfil ? t('jogar.trocar') : t('jogar.entrar')}
+        </Botao>
+      }
+    >
+      {perfil ? (
+        <span data-conta-jogar className="flex min-w-0 items-center gap-2">
+          <CabecaJogador nome={perfil.nome} imagem={perfil.cabeca} tamanho={28} />
+          <span className="truncate">{perfil.nome}</span>
+        </span>
+      ) : (
+        <span className="shrink-0">{t('jogar.semConta')}</span>
       )}
-    </>
+      <span className="truncate font-normal text-texto-suave">· {caminho}</span>
+    </Linha>
   )
 }
 
@@ -716,154 +1074,6 @@ function useStatus(i: Instalacao): StatusServidorJogo | null {
     }
   }, [i.id])
   return s?.id === i.id ? s.valor : null
-}
-
-const TEXTO_PEDIDO: Record<NonNullable<StatusServidorJogo['pedido']>['situacao'], string> = {
-  pendente: t('telaJogar.aguardandoODonoAprovar'),
-  aprovado: t('telaJogar.aprovadoVoceEstaNaWhitelist'),
-  recusado: t('telaJogar.recusadoPeloDono'),
-  desconhecido: t('telaJogar.aguardandoODonoAprovar'),
-  naoEnviado: t('telaJogar.pedidoParaEntrarVaiQuando')
-}
-
-function StatusDoServidor({
-  status,
-  extra
-}: {
-  status: StatusServidorJogo | null
-  extra?: React.ReactNode // Fase M5: "Não consigo entrar" (só para o amigo)
-}): React.JSX.Element {
-  if (!status) {
-    return (
-      <span className="justify-self-end text-xs text-muted">
-        {t('telaJogar.semServidorLigadoAEsta')}
-      </span>
-    )
-  }
-  const situacao = status.ligando ? 'ligando' : status.online ? 'ligado' : 'desligado'
-  return (
-    <div className="flex min-w-0 flex-col items-end gap-1 justify-self-end text-right text-[13px]">
-      <span className="flex max-w-full min-w-0 items-center gap-2">
-        <BolinhaStatus estado={situacao} />
-        <b className="min-w-0 truncate" title={status.nome}>
-          {status.nome}
-        </b>
-        <span className="shrink-0 text-muted">
-          {status.ligando
-            ? t('telaJogar.ligando')
-            : status.online === null
-              ? t('telaJogar.semEndereco')
-              : status.online
-                ? status.contagem
-                  ? `${status.contagem.online}/${status.contagem.max} online`
-                  : t('telaJogar.online', { length: status.jogadores.length })
-                : t('telaJogar.servidorDesligado')}
-        </span>
-      </span>
-      {status.online && status.jogadores.length > 0 && (
-        <span className="flex gap-1" aria-label={t('telaJogar.jogadoresOnline')}>
-          {status.jogadores.slice(0, 8).map((j) => (
-            <span key={j.nome} title={j.nome}>
-              <CabecaJogador nome={j.nome} uuid={j.uuid ?? undefined} />
-            </span>
-          ))}
-        </span>
-      )}
-      {status.endereco && (
-        <span className="truncate font-mono text-xs text-muted" title={status.endereco}>
-          {status.endereco}
-        </span>
-      )}
-      {!status.online && status.mensagem && (
-        <span className="max-w-[320px] text-xs">
-          {t('telaJogar.recadoDoDono', { mensagem: status.mensagem })}
-        </span>
-      )}
-      {/* Fase M4: o pedido para entrar na whitelist (só do próprio jogador). */}
-      {status.pedido && (
-        <span
-          className={`text-xs font-bold ${
-            status.pedido.situacao === 'aprovado'
-              ? 'text-online'
-              : status.pedido.situacao === 'recusado'
-                ? 'text-danger'
-                : 'text-warning'
-          }`}
-        >
-          {TEXTO_PEDIDO[status.pedido.situacao]} ({status.pedido.nick})
-        </span>
-      )}
-      {extra}
-    </div>
-  )
-}
-
-// ---------- Memória ----------
-
-function CardMemoria({ i }: { i: Instalacao }): React.JSX.Element | null {
-  const [m, setM] = useState<MemoriaJogo | null>(null)
-  const [erro, setErro] = useState<ErroTela | null>(null)
-  const salvar = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  useEffect(() => {
-    window.api.memoriaDoJogo(i.id).then((r) => (r.ok ? setM(r.valor) : setErro(r.erro)))
-  }, [i.id])
-  if (erro && !m) return <MensagemErro erro={erro} />
-  if (!m) {
-    return (
-      <section className="flex flex-col gap-2 border border-linha bg-panel p-4">
-        <p className="text-[13px] font-bold">{t('telaJogar.memoriaDoJogo')}</p>
-        <p className="text-xs text-muted">{t('telaJogar.contandoMods')}</p>
-      </section>
-    )
-  }
-
-  function mudar(ram: number): void {
-    setM((x) => x && { ...x, atual: ram, cabe: ram <= x.disponivel })
-    clearTimeout(salvar.current)
-    salvar.current = setTimeout(() => {
-      window.api
-        .definirMemoriaDoJogo(i.id, ram)
-        .then((r) => (r.ok ? setM(r.valor) : setErro(r.erro)))
-    }, 400)
-  }
-
-  return (
-    <section className="flex flex-col gap-2 border border-linha bg-panel p-4">
-      <Slider
-        rotulo={t('telaJogar.memoriaDoJogo')}
-        valor={m.atual}
-        min={m.min}
-        max={m.max}
-        aoMudar={mudar}
-        formatar={(v) => `${v} GB`}
-      />
-      <p className="text-xs text-muted">
-        {t('telaJogar.sugeridoGb', { sugerida: m.sugerida, mods: m.mods })}{' '}
-        {m.mods === 1 ? t('telaJogar.mod') : t('telaJogar.mods')} {t('telaJogar.eAMemoriaDestePc')}
-        {m.servidor !== null &&
-          t('telaJogar.oServidorRodaNestePc', { servidor: m.servidor, disponivel: m.disponivel })}
-        {m.atual !== m.sugerida && (
-          <>
-            {' '}
-            <button
-              type="button"
-              className="underline hover:text-texto"
-              onClick={() => mudar(m.sugerida)}
-            >
-              {t('telaJogar.usarASugestao')}
-            </button>
-          </>
-        )}
-      </p>
-      {!m.cabe && (
-        <p className="text-[13px] text-warning">
-          <IconeAtencao className="inline-block h-3.5 w-3.5 shrink-0 align-[-2px] mr-1" />{' '}
-          {t('telaJogar.comOServidorLigadoNeste', { atual: m.atual, disponivel: m.disponivel })}
-        </p>
-      )}
-      {erro && <MensagemErro erro={erro} />}
-    </section>
-  )
 }
 
 // ---------- Depois de fechar o jogo ----------
@@ -904,7 +1114,7 @@ function CardSessao({
       aria-live="polite"
     >
       <div className="flex items-start gap-3">
-        <p className="flex-1 text-[13px]">
+        <p className="flex-1 text-meta">
           {fechou.travou ? (
             <span className="text-warning">
               <IconeAtencao className="inline-block h-3.5 w-3.5 shrink-0 align-[-2px] mr-1" />
@@ -920,7 +1130,7 @@ function CardSessao({
         </Botao>
       </div>
       {fechou.travou && travamento && (
-        <div className="flex flex-col gap-2 border-t border-linha pt-3 text-[13px]">
+        <div className="flex flex-col gap-2 border-t border-linha pt-3 text-meta">
           {travamento.causa && <p>{travamento.causa}</p>}
           {travamento.suspeitos.length ? (
             <>
@@ -980,8 +1190,13 @@ const ESTADO_DO_MOD: Record<string, { texto: string; cor: string }> = {
 
 // Só o dono: o servidor desta instalação fechou ao ligar porque faltam mods. Cada mod achado no
 // Modrinth tem o link da página; o app reconhece o arquivo baixado (pelo hash) e põe na pasta mods.
-function CardModsFaltando({ i }: { i: Instalacao }): React.JSX.Element | null {
-  const status = useStatus(i)
+function CardModsFaltando({
+  i,
+  status
+}: {
+  i: Instalacao
+  status: StatusServidorJogo | null
+}): React.JSX.Element | null {
   const downloads = useDownloads()
   const [erro, setErro] = useState<ErroTela | null>(null)
   const faltando = status?.dono ? status.faltando : null
@@ -1002,7 +1217,7 @@ function CardModsFaltando({ i }: { i: Instalacao }): React.JSX.Element | null {
       className="anim-item flex flex-col gap-3 border border-warning bg-panel p-4"
       aria-live="polite"
     >
-      <p className="text-[13px] text-warning">
+      <p className="text-meta text-warning">
         <IconeAtencao className="mr-1 inline-block h-3.5 w-3.5 shrink-0 align-[-2px]" />
         {tudoPronto ? (
           <>
@@ -1019,13 +1234,13 @@ function CardModsFaltando({ i }: { i: Instalacao }): React.JSX.Element | null {
         )}
       </p>
       {!tudoPronto && (
-        <p className="text-[13px] text-muted">{t('telaJogar.algunsModsDoServidorPrecisam')}</p>
+        <p className="text-meta text-muted">{t('telaJogar.algunsModsDoServidorPrecisam')}</p>
       )}
       <ul className="flex flex-col divide-y divide-linha border-y border-linha">
         {linhas.map(({ m, d }) => {
           const e = d ? ESTADO_DO_MOD[d.estado] : null
           return (
-            <li key={m.id} className="flex items-center gap-3 py-2 text-[13px]">
+            <li key={m.id} className="flex items-center gap-3 py-2 text-meta">
               <span className="min-w-0 flex-1">
                 <b>{m.titulo ?? m.id}</b>
                 <span className="text-muted">
@@ -1082,68 +1297,5 @@ function CardModsFaltando({ i }: { i: Instalacao }): React.JSX.Element | null {
       )}
       {erro && <MensagemErro erro={erro} />}
     </section>
-  )
-}
-
-// ---------- Cards das instalações ----------
-
-function quando(iso: string | null): string {
-  if (!iso) return t('telaJogar.nuncaJogada')
-  const dias = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
-  return dias <= 0
-    ? t('telaJogar.jogadaHoje')
-    : dias === 1
-      ? t('telaJogar.jogadaOntem')
-      : t('telaJogar.jogadaHaDias', { dias })
-}
-
-function CardInstalacao({
-  i,
-  ordem,
-  selecionada,
-  aoEscolher
-}: {
-  i: Instalacao
-  ordem: number
-  selecionada: boolean
-  aoEscolher: () => void
-}): React.JSX.Element {
-  return (
-    <button
-      type="button"
-      onClick={aoEscolher}
-      aria-pressed={selecionada}
-      style={{ '--ordem': ordem } as React.CSSProperties}
-      // Hover: sobe 2px e a imagem dá zoom leve; clique: afunda 1px (seção 6.1.3).
-      className={`group anim-item isolate flex flex-col overflow-hidden border-2 bg-panel text-left transition-[transform,border-color] duration-(--dur-fast) ease-(--ease-entrada) hover:-translate-y-0.5 active:translate-y-px ${
-        selecionada ? 'border-accent' : 'border-linha hover:border-muted'
-      }`}
-    >
-      <div className="relative aspect-video overflow-hidden">
-        {i.imagem ? (
-          <img
-            src={i.imagem}
-            alt=""
-            className="h-full w-full object-cover transition-transform duration-(--dur-fast) group-hover:scale-[1.03] [image-rendering:pixelated]"
-          />
-        ) : (
-          <div
-            aria-hidden="true"
-            className="banner-padrao h-full w-full transition-transform duration-(--dur-fast) group-hover:scale-[1.03]"
-          />
-        )}
-        <span className="absolute bottom-2 left-2 rounded-[calc(var(--raio-pequeno)/2)] bg-accent px-2 py-0.5 text-xs font-bold text-accent-text">
-          {NOMES_LOADER[i.loader]}
-        </span>
-      </div>
-      <div className="flex flex-col gap-0.5 p-3">
-        <span className="truncate text-[13px] font-bold" title={i.nome}>
-          {i.nome}
-        </span>
-        <span className="text-xs text-muted">
-          {i.versao} · {quando(i.ultimoUso)}
-        </span>
-      </div>
-    </button>
   )
 }

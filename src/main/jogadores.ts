@@ -333,9 +333,13 @@ async function baixarCabeca(uuid: string): Promise<Buffer> {
   )
   const texturas = perfil?.properties?.find((p) => p.name === 'textures')?.value
   if (!texturas) throw new Error('perfil sem skin')
-  const url = new URL(
-    JSON.parse(Buffer.from(texturas, 'base64').toString('utf8')).textures.SKIN.url
-  )
+  return rostoDaSkin(JSON.parse(Buffer.from(texturas, 'base64').toString('utf8')).textures.SKIN.url)
+}
+
+// PNG 8×8 do rosto com o chapéu, baixado só do servidor de texturas da Mojang. Também usado pela
+// conta Microsoft (conta.ts).
+export async function rostoDaSkin(endereco: string): Promise<Buffer> {
+  const url = new URL(endereco)
   if (url.hostname !== 'textures.minecraft.net') throw new Error(`skin fora da Mojang: ${url}`)
   url.protocol = 'https:'
   const skin = nativeImage.createFromBuffer(await buscarBytes(url.href))

@@ -80,8 +80,8 @@ test('relatório de erro: sem nenhum segredo plantado, sem mundo nem mod, e o le
   mkdirSync(join(servidor, 'plugins'), { recursive: true })
   writeFileSync(join(servidor, 'plugins', 'meu-plugin.jar'), 'CONTEUDO-DO-JAR')
 
-  // Gera pela tela: Opções › Gerais › Ajuda, tirando um item.
-  await pagina(j, 'Opções')
+  // Gera pela tela: Configurações › Ajuda e problemas (Passo 57), tirando um item.
+  await pagina(j, 'Registro de eventos', 'Ações do app')
   await j.getByRole('button', { name: 'Gerar relatório de erro' }).click()
   const dialogo = j.getByRole('dialog')
   await expect(dialogo.getByText('Vai no relatório')).toBeVisible()

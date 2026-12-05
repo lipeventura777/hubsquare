@@ -134,7 +134,7 @@ function Grafico({
 
   return (
     <CardPainel titulo={titulo}>
-      <p className="texto-pixel text-[22px]">{atual ? formatar(atual.v) : '—'}</p>
+      <p className="texto-pixel text-secao">{atual ? formatar(atual.v) : '—'}</p>
       <div className="relative mt-2">
         <svg
           viewBox={`0 0 ${L} ${A}`}
@@ -210,7 +210,7 @@ function Grafico({
           )}
         </Flutuante>
       </div>
-      <div className="flex justify-between text-[11px] text-muted">
+      <div className="flex justify-between text-selo text-muted">
         <span>{tx('telaDesempenho.n10MinAtras')}</span>
         <span>{tx('telaDesempenho.agora2')}</span>
       </div>
@@ -284,14 +284,14 @@ function AbaVisao(): React.JSX.Element {
             {v.dicas.map((d) => (
               <li
                 key={d}
-                className="anim-item border-l-4 border-accent bg-panel px-4 py-2 text-[13px]"
+                className="anim-item border-l-4 border-accent bg-panel px-4 py-2 text-meta"
               >
                 {d}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-[13px] text-muted">{tx('telaDesempenho.tudoCertoPorAqui')}</p>
+          <p className="text-meta text-muted">{tx('telaDesempenho.tudoCertoPorAqui')}</p>
         )}
       </Secao>
 
@@ -370,7 +370,7 @@ function InstalarFerramenta({
     <div className="flex flex-col gap-3">
       {ferramenta.estado === 'ausente' && (
         <CardPainel titulo={tx('telaDesempenho.precisaDo', { nome: ferramenta.nome })}>
-          <p className="mb-3 text-[13px]">
+          <p className="mb-3 text-meta">
             {tx('telaDesempenho.oAppInstalaODo', { nome: ferramenta.nome })}
           </p>
           <Botao variante="primario" onClick={planejar} disabled={ocupado}>
@@ -386,7 +386,7 @@ function InstalarFerramenta({
             {tx('telaDesempenho.reinicieOServidorParaAtivar', { nome: ferramenta.nome })}
           </span>
           {estado === 'ligado' && (
-            <Botao variante="atencao" tamanho="pequeno" onClick={() => window.api.reiniciar()}>
+            <Botao variante="secundario" tamanho="pequeno" onClick={() => window.api.reiniciar()}>
               {tx('telaDesempenho.reiniciar')}
             </Botao>
           )}
@@ -412,7 +412,7 @@ function InstalarFerramenta({
         }}
       >
         {plano && (
-          <div className="flex flex-col gap-2 text-[13px]">
+          <div className="flex flex-col gap-2 text-meta">
             <ul>
               {plano.itens.map((i) => (
                 <li key={i.arquivo}>
@@ -480,7 +480,7 @@ function AbaPregerar(): React.JSX.Element {
     <InstalarFerramenta ferramenta={p.ferramenta} aoMudar={atualizar}>
       <Aviso tipo="atencao">{tx('telaDesempenho.enquantoGeraOServidorFica')}</Aviso>
       <Secao titulo={tx('telaDesempenho.tamanho')}>
-        <p className="text-[13px] text-muted">{tx('telaDesempenho.geraOMundoEmVolta')}</p>
+        <p className="text-meta text-muted">{tx('telaDesempenho.geraOMundoEmVolta')}</p>
         <div className="flex flex-wrap items-center gap-2">
           {RAIOS.map((r) => (
             <Botao
@@ -493,7 +493,7 @@ function AbaPregerar(): React.JSX.Element {
               {tx('telaDesempenho.blocos', { format: inteiro.format(r) })}
             </Botao>
           ))}
-          <label className="flex items-center gap-2 text-[13px]">
+          <label className="flex items-center gap-2 text-meta">
             {tx('telaDesempenho.outro')}
             <Campo
               type="number"
@@ -509,7 +509,7 @@ function AbaPregerar(): React.JSX.Element {
             />
           </label>
         </div>
-        <p className="text-[13px]">
+        <p className="text-meta">
           {tx('telaDesempenho.raioDeBlocosChunksE', {
             format: inteiro.format(raio),
             format2: inteiro.format(est.chunks),
@@ -521,7 +521,7 @@ function AbaPregerar(): React.JSX.Element {
 
       <Secao titulo={tx('telaDesempenho.geracao')}>
         {t.estado !== 'parado' && t.estado !== 'pergunta' && (
-          <div className="flex flex-col gap-1 text-[13px]">
+          <div className="flex flex-col gap-1 text-meta">
             <BarraProgresso
               rotulo={tx('telaDesempenho.preGeracao')}
               valor={t.porcentagem}
@@ -556,7 +556,7 @@ function AbaPregerar(): React.JSX.Element {
                 </Botao>
                 <Botao
                   tamanho="pequeno"
-                  variante="atencao"
+                  variante="secundario"
                   onClick={() => rodar(() => window.api.controlarPregeracao('confirmar'))}
                 >
                   {tx('telaDesempenho.comecarDeNovo')}
@@ -565,7 +565,7 @@ function AbaPregerar(): React.JSX.Element {
             ) : (
               <Botao
                 tamanho="pequeno"
-                variante="atencao"
+                variante="secundario"
                 onClick={() => rodar(() => window.api.controlarPregeracao('confirmar'))}
               >
                 {tx('telaDesempenho.gerarMesmoAssim')}
@@ -664,7 +664,7 @@ function AbaDiagnostico(): React.JSX.Element {
   return (
     <InstalarFerramenta ferramenta={d.ferramenta} aoMudar={atualizar}>
       <Secao titulo={tx('telaDesempenho.diagnosticarLag')}>
-        <p className="text-[13px] text-muted">{tx('telaDesempenho.oSparkObservaOServidor')}</p>
+        <p className="text-meta text-muted">{tx('telaDesempenho.oSparkObservaOServidor')}</p>
         <Botao
           variante="primario"
           className="self-start"
@@ -679,7 +679,7 @@ function AbaDiagnostico(): React.JSX.Element {
           </p>
         )}
         {rodando && (
-          <div className="flex flex-col gap-1 text-[13px]">
+          <div className="flex flex-col gap-1 text-meta">
             <BarraProgresso
               rotulo={tx('telaDesempenho.diagnostico')}
               valor={Math.min(segundos, 60)}
@@ -703,17 +703,17 @@ function AbaDiagnostico(): React.JSX.Element {
               href={resultado.link}
               target="_blank"
               rel="noreferrer"
-              className="text-[13px] underline"
+              className="text-meta underline"
             >
               {tx('telaDesempenho.abrirORelatorioCompleto')}
             </a>
           }
         >
-          <p className="mb-3 text-[13px]">{resultado.resumo}</p>
+          <p className="mb-3 text-meta">{resultado.resumo}</p>
           {resultado.culpados.length > 0 && (
             <ol className="flex flex-col gap-2">
               {resultado.culpados.map((c, i) => (
-                <li key={c.nome} className="flex items-center gap-3 text-[13px]">
+                <li key={c.nome} className="flex items-center gap-3 text-meta">
                   <span className="texto-pixel w-6 text-accent">{i + 1}</span>
                   <span className="flex-1 font-bold">{c.nome}</span>
                   <span className="font-mono">
@@ -735,7 +735,7 @@ function AbaDiagnostico(): React.JSX.Element {
 function Endereco({ rotulo, url }: { rotulo: string; url: string | null }): React.JSX.Element {
   const [copiado, setCopiado] = useState(false)
   return (
-    <div className="flex items-center gap-3 bg-panel-2 px-4 py-2 text-[13px]">
+    <div className="flex items-center gap-3 bg-panel-2 px-4 py-2 text-meta">
       <span className="w-28 text-muted">{rotulo}</span>
       <span className="flex-1 font-mono">{url ?? tx('telaDesempenho.naoEncontrado')}</span>
       {url && (
@@ -779,7 +779,7 @@ function AbaMapa(): React.JSX.Element {
         </Aviso>
       ) : m.precisaAceitar ? (
         <CardPainel titulo={tx('telaDesempenho.oBluemapPrecisaDaSua')}>
-          <p className="mb-3 text-[13px]">
+          <p className="mb-3 text-meta">
             {tx('telaDesempenho.paraDesenharOsBlocosO')}{' '}
             <a
               href="https://aka.ms/MinecraftEULA"
@@ -816,9 +816,9 @@ function AbaMapa(): React.JSX.Element {
         <>
           <Secao titulo={tx('telaDesempenho.renderizacao')}>
             {estado !== 'ligado' ? (
-              <p className="text-[13px] text-muted">{tx('telaDesempenho.ligueOServidorParaO')}</p>
+              <p className="text-meta text-muted">{tx('telaDesempenho.ligueOServidorParaO')}</p>
             ) : m.render ? (
-              <div className="flex flex-col gap-1 text-[13px]">
+              <div className="flex flex-col gap-1 text-meta">
                 <BarraProgresso
                   rotulo={tx('telaDesempenho.renderizacaoDoMapa')}
                   valor={m.render.porcentagem ?? 0}
@@ -833,7 +833,7 @@ function AbaMapa(): React.JSX.Element {
                 </span>
               </div>
             ) : (
-              <p className="text-[13px] text-muted">
+              <p className="text-meta text-muted">
                 {nome === 'BlueMap'
                   ? tx('telaDesempenho.perguntandoAoBluemapComoEsta')
                   : tx('telaDesempenho.oDynmapDesenhaOMapa')}
@@ -842,7 +842,7 @@ function AbaMapa(): React.JSX.Element {
           </Secao>
           <Secao titulo={tx('telaDesempenho.enderecosDoMapa')}>
             <Botao
-              variante="destaque"
+              variante="primario"
               className="self-start"
               disabled={estado !== 'ligado'}
               onClick={() => rodar(window.api.abrirMapa)}

@@ -1,7 +1,5 @@
-import { Logo } from '../componentes/Logo'
-import { OFICIAIS, estiloDaPaleta } from '../../../shared/logoCoresRegras'
 import { useEffect, useRef, useState } from 'react'
-import type { Bioma, ErroTela, ImagemFundo } from '../../../shared/tipos'
+import { NOMES_BIOMAS, type Bioma, type ErroTela, type ImagemFundo } from '../../../shared/tipos'
 import { mesmaEscolha, urlDoFundo, type EscolhaFundo } from '../../../shared/fundoRegras'
 import { CamadaFundo } from '../fundo/CamadaFundo'
 import {
@@ -13,126 +11,248 @@ import {
 } from '../fundo/EscolherFundo'
 import { MensagemErro } from '../componentes/MensagemErro'
 import { Esqueleto } from '../componentes/movimento'
-import { AbaIdioma } from '../estrutura/EscolherIdioma'
-import { AbaSobre } from './AbaSobre'
-import {
-  Aviso,
-  Botao,
-  Dialogo,
-  LinhaControle,
-  OpcaoRadio,
-  PaginaAjustes,
-  Secao
-} from '../componentes/ui'
+import { LinhaIdioma } from '../estrutura/EscolherIdioma'
+import { CorpoDeConfiguracoes, GrupoConfig, LinhaConfig } from '../componentes/ListaConfiguracoes'
+import { useAvisarSalvo, useIrAoGrupo } from '../componentes/contextosConfiguracoes'
+import { Aviso, Botao, Dialogo, Interruptor, OpcaoRadio, Segmentado, Selo } from '../componentes/ui'
 import { MODOS_ANIMACAO, modoInicial, type ModoAnimacao } from '../../../shared/animacaoRegras'
-import { corDaSugestao, NOMES_SUGESTOES } from './tema'
+import {
+  TAMANHOS_INTERFACE,
+  type TamanhoInterface,
+  type TemaApp,
+  type TemaEfetivo
+} from '../../../shared/temaRegras'
 import { useAparencia } from './useAparencia'
 import { t } from '../../../shared/i18n'
 
-const NOMES_CORES: Record<(typeof NOMES_SUGESTOES)[number], string> = {
-  verde: t('telaAparencia.verde'),
-  azul: t('telaAparencia.azul'),
-  roxo: t('telaAparencia.roxo'),
-  laranja: t('telaAparencia.laranja'),
-  vermelho: t('telaAparencia.vermelho'),
-  ciano: t('telaAparencia.ciano')
+// Configurações › Aparência (Passo 57): as opções em linhas. Tema com as miniaturas embaixo,
+// tamanho, fundo do tema Minecraft (as escolhas abrem embaixo da linha), animação do fundo,
+// reduzir animações, logo e idioma. Tudo salva na hora.
+export function SecaoAparencia({ grupo }: { grupo?: string }): React.JSX.Element {
+  const { aparencia, erro, mudar, windowsReduzAnimacoes } = useAparencia()
+  const avisar = useAvisarSalvo()
+  const [fundoAberto, setFundoAberto] = useState(grupo === 'Fundo')
+  useIrAoGrupo(grupo, !!aparencia)
+  if (!aparencia) {
+    return (
+      <CorpoDeConfiguracoes>
+        {erro ? <MensagemErro erro={erro} /> : <Esqueleto />}
+      </CorpoDeConfiguracoes>
+    )
+  }
+  const salvar = (m: Parameters<typeof mudar>[0]): void => {
+    mudar(m)
+    avisar()
+  }
+  const atual: EscolhaFundo = aparencia.fundoApp ?? { tipo: 'bioma', bioma: aparencia.bioma }
+  const modoFundo = modoInicial(
+    aparencia.animacaoFundo,
+    windowsReduzAnimacoes || aparencia.reduzirAnimacoes
+  )
+  return (
+    <CorpoDeConfiguracoes>
+      {erro && <MensagemErro erro={erro} />}
+      <GrupoConfig>
+        <LinhaConfig
+          testid="opcao-tema"
+          ancora="Tema"
+          rotulo={t('tema.titulo')}
+          explicacao={t('configuracoes.temaExplicacao')}
+          largo
+        >
+          <EscolhaDeTema />
+        </LinhaConfig>
+        <LinhaConfig
+          testid="opcao-tamanho"
+          rotulo={t('tema.tamanho')}
+          explicacao={t('tema.tamanhoDica')}
+        >
+          <Segmentado<TamanhoInterface>
+            rotulo={t('tema.tamanho')}
+            opcoes={TAMANHOS_INTERFACE.map((v) => ({
+              valor: v,
+              nome: t('tema.porcento', { v: Math.round(v * 100) })
+            }))}
+            valor={aparencia.tamanhoInterface}
+            aoMudar={(v) => salvar({ tamanhoInterface: v })}
+          />
+        </LinhaConfig>
+        <LinhaConfig
+          testid="opcao-fundo"
+          ancora="Fundo"
+          rotulo={t('configuracoes.fundo')}
+          explicacao={
+            atual.tipo === 'bioma'
+              ? t('configuracoes.fundoAtual', { v: NOMES_BIOMAS[atual.bioma] })
+              : t('configuracoes.fundoAtual', { v: t('configuracoes.fundoImagemSua') })
+          }
+        >
+          <Botao aria-expanded={fundoAberto} onClick={() => setFundoAberto((a) => !a)}>
+            {fundoAberto ? t('configuracoes.esconderFundos') : t('configuracoes.escolherFundo')}
+          </Botao>
+        </LinhaConfig>
+        {fundoAberto && (
+          <div className="pb-6">
+            <EscolhaDoFundo aoMudar={avisar} />
+          </div>
+        )}
+        <LinhaConfig
+          testid="opcao-animacao-fundo"
+          ancora="Animações"
+          rotulo={t('telaAparencia.animacaoDoFundo')}
+          explicacao={t('telaAparencia.oFundoParaSozinhoCom')}
+          largo
+        >
+          <div role="radiogroup" aria-label={t('telaAparencia.animacaoDoFundo')}>
+            {MODOS_ANIMACAO.map((m) => (
+              <OpcaoRadio
+                key={m}
+                nome="animacao-fundo"
+                marcada={modoFundo === m}
+                aoEscolher={() => salvar({ animacaoFundo: m })}
+              >
+                {NOMES_ANIMACAO[m]}
+              </OpcaoRadio>
+            ))}
+          </div>
+        </LinhaConfig>
+        <LinhaConfig
+          testid="opcao-reduzir-animacoes"
+          rotulo={t('telaAparencia.reduzirAnimacoes')}
+          explicacao={
+            windowsReduzAnimacoes
+              ? t('telaAparencia.ligadoPeloWindowsConfiguracoesAcessibili')
+              : t('telaAparencia.tiraOsMovimentosDaTela')
+          }
+        >
+          <Interruptor
+            rotulo={t('telaAparencia.reduzirAnimacoes')}
+            ligado={windowsReduzAnimacoes || aparencia.reduzirAnimacoes}
+            disabled={windowsReduzAnimacoes}
+            aoMudar={(v) => salvar({ reduzirAnimacoes: v })}
+          />
+        </LinhaConfig>
+        <LinhaConfig
+          testid="opcao-logo"
+          rotulo={t('telaAparencia.mostrarLogoNaBarra')}
+          explicacao={t('telaAparencia.mostrarLogoDica')}
+        >
+          <Interruptor
+            rotulo={t('telaAparencia.mostrarLogoNaBarra')}
+            ligado={aparencia.logoNaBarra}
+            aoMudar={(v) => salvar({ logoNaBarra: v })}
+          />
+        </LinhaConfig>
+        <LinhaIdioma />
+      </GrupoConfig>
+    </CorpoDeConfiguracoes>
+  )
 }
 
-// Tela Aparência (DESIGN.md, seções 6.7 e 7). Abas: Tema e Fundo.
-export function TelaAparencia({ aba }: { aba: string }): React.JSX.Element {
-  const { aparencia, erro } = useAparencia()
-  if (!aparencia) {
-    return <PaginaAjustes>{erro ? <MensagemErro erro={erro} /> : <Esqueleto />}</PaginaAjustes>
+const OPCOES_TEMA: { tema: TemaApp; nome: string; dica: string }[] = [
+  { tema: 'minecraft', nome: t('tema.minecraft'), dica: t('tema.minecraftDica') },
+  { tema: 'escuro', nome: t('tema.escuro'), dica: t('tema.escuroDica') },
+  { tema: 'claro', nome: t('tema.claro'), dica: t('tema.claroDica') },
+  { tema: 'sistema', nome: t('tema.sistema'), dica: t('tema.sistemaDica') }
+]
+
+// As quatro opções de tema, cada uma com a miniatura desenhada com as cores do próprio tema.
+// A troca é na hora e fica salva. Setas do teclado andam entre as opções (grupo de rádio).
+// sugerido: o tema que ganha o selo "sugerido" (a primeira abertura destaca o Minecraft).
+// compacta: as quatro numa linha, sem a frase de cada uma (primeira abertura).
+export function EscolhaDeTema({
+  sugerido,
+  compacta = false
+}: { sugerido?: TemaApp; compacta?: boolean } = {}): React.JSX.Element {
+  const { aparencia, mudar } = useAparencia()
+  const avisar = useAvisarSalvo()
+  const grupo = useRef<HTMLDivElement>(null)
+  if (!aparencia) return <></>
+  const atual = aparencia.temaApp
+  const escolher = (tema: TemaApp): void => {
+    mudar({ temaApp: tema })
+    avisar()
+  }
+  function teclas(e: React.KeyboardEvent): void {
+    const passo =
+      e.key === 'ArrowRight' || e.key === 'ArrowDown'
+        ? 1
+        : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+          ? -1
+          : 0
+    if (!passo) return
+    e.preventDefault()
+    const i = OPCOES_TEMA.findIndex((o) => o.tema === atual)
+    const n = (i + passo + OPCOES_TEMA.length) % OPCOES_TEMA.length
+    escolher(OPCOES_TEMA[n].tema)
+    grupo.current?.querySelectorAll<HTMLButtonElement>('[role=radio]')[n]?.focus()
   }
   return (
-    <PaginaAjustes largo={aba === 'Fundo'}>
-      {erro && <MensagemErro erro={erro} />}
-      {aba === 'Tema' && <AbaTema />}
-      {aba === 'Fundo' && <AbaFundo />}
-      {aba === 'Animações' && <AbaAnimacoes />}
-      {aba === 'Idioma / Language' && <AbaIdioma />}
-      {aba === 'Sobre' && <AbaSobre />}
-    </PaginaAjustes>
-  )
-}
-
-function AbaTema(): React.JSX.Element {
-  const { aparencia, mudar } = useAparencia()
-  if (!aparencia) return <></>
-
-  return (
-    <>
-      <Secao titulo={t('telaAparencia.vidro')}>
-        <LinhaControle
-          rotulo={t('telaAparencia.vidroLeve')}
-          ligado={aparencia.vidroLeve}
-          aoMudar={(v) => mudar({ vidroLeve: v })}
-        >
-          {t('telaAparencia.semODesfoqueAtrasDos')}
-        </LinhaControle>
-      </Secao>
-
-      <AnimacaoDoFundo />
-
-      <CorDaArea campo="destaque" titulo={t('telaAparencia.corDoServsquare')} />
-      <CorDaArea campo="destaquePlay" titulo={t('telaAparencia.corDoPlaysquare')} />
-
-      <LogoDoApp />
-    </>
-  )
-}
-
-// Logo dentro do app: mostrar na barra lateral e as cores (oficiais ou acompanhando o fundo),
-// com a prévia das duas opções sobre o fundo de agora. Fora do app ela é sempre a oficial.
-function LogoDoApp(): React.JSX.Element {
-  const { aparencia, mudar, paletaFundo } = useAparencia()
-  if (!aparencia) return <></>
-  const opcoes = [
-    { modo: 'fundo' as const, nome: t('telaAparencia.coresDoFundo'), paleta: paletaFundo },
-    { modo: 'oficiais' as const, nome: t('telaAparencia.coresOficiais'), paleta: OFICIAIS }
-  ]
-  return (
-    <Secao titulo={t('telaAparencia.logo')}>
-      <LinhaControle
-        rotulo={t('telaAparencia.mostrarLogoNaBarra')}
-        ligado={aparencia.logoNaBarra}
-        aoMudar={(v) => mudar({ logoNaBarra: v })}
-      >
-        {t('telaAparencia.mostrarLogoDica')}
-      </LinhaControle>
-      <div role="radiogroup" aria-label={t('telaAparencia.coresDaLogo')}>
-        <p className="text-[13px] font-bold">{t('telaAparencia.coresDaLogo')}</p>
-        {opcoes.map((o) => (
-          <OpcaoRadio
-            key={o.modo}
-            nome="cores-logo"
-            marcada={aparencia.coresLogo === o.modo}
-            aoEscolher={() => mudar({ coresLogo: o.modo })}
-          >
-            {o.nome}
-          </OpcaoRadio>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-3">
-        {opcoes.map((o) => (
-          <figure
-            key={o.modo}
-            data-previa-logo={o.modo}
-            style={estiloDaPaleta(o.paleta)}
-            className={`flex flex-col items-center gap-2 rounded-(--raio-item) border bg-sidebar px-5 py-3 ${
-              aparencia.coresLogo === o.modo ? 'border-accent' : 'border-linha'
+    <div
+      ref={grupo}
+      role="radiogroup"
+      aria-label={t('tema.titulo')}
+      onKeyDown={teclas}
+      className={`grid gap-3 ${compacta ? 'grid-cols-4' : 'grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]'}`}
+    >
+      {OPCOES_TEMA.map((o) => {
+        const ativa = o.tema === atual
+        return (
+          <button
+            key={o.tema}
+            type="button"
+            role="radio"
+            aria-checked={ativa}
+            tabIndex={ativa ? 0 : -1}
+            data-tema-opcao={o.tema}
+            onClick={() => escolher(o.tema)}
+            className={`flex flex-col gap-2 rounded-(--raio-item) border-2 p-2 text-left transition-colors duration-(--dur-fast) apertar:scale-[0.98] ${
+              ativa ? 'border-destaque' : 'border-borda passar:border-borda-campo'
             }`}
           >
-            <span className="flex items-center gap-3">
-              <Logo tamanho={64} />
-              <Logo tamanho={32} />
+            {o.tema === 'sistema' ? (
+              <span className="grid aspect-[16/10] w-full grid-cols-2 overflow-hidden rounded-(--raio-pequeno)">
+                <Miniatura tema="escuro" />
+                <Miniatura tema="claro" />
+              </span>
+            ) : (
+              <span className="block aspect-[16/10] w-full overflow-hidden rounded-(--raio-pequeno)">
+                <Miniatura tema={o.tema} />
+              </span>
+            )}
+            <span className="flex items-center gap-2 px-1 text-corpo font-semibold">
+              {o.nome}
+              {o.tema === sugerido && <Selo tom="destaque">{t('boasVindas.sugerido')}</Selo>}
             </span>
-            <figcaption className="text-xs text-muted">{o.nome}</figcaption>
-          </figure>
-        ))}
-      </div>
-      <p className="text-xs text-muted">{t('telaAparencia.coresLogoDica')}</p>
-    </Secao>
+            {!compacta && <span className="px-1 pb-1 text-secundario text-muted">{o.dica}</span>}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+// Uma janela do app em miniatura, nas cores do tema (os tokens valem dentro do data-tema).
+function Miniatura({ tema }: { tema: TemaEfetivo }): React.JSX.Element {
+  return (
+    <span
+      aria-hidden="true"
+      data-tema={tema}
+      className={`flex h-full w-full gap-1 p-1 ${tema === 'minecraft' ? 'banner-padrao' : 'bg-fundo'}`}
+    >
+      <span className="flex w-1/4 flex-col gap-1 rounded-[0.2rem] bg-barra p-1">
+        <span className="h-1 w-3/4 rounded-full bg-destaque" />
+        <span className="h-1 w-full rounded-full bg-texto-suave opacity-60" />
+        <span className="h-1 w-full rounded-full bg-texto-suave opacity-60" />
+      </span>
+      <span className="flex flex-1 flex-col gap-1 rounded-[0.2rem] bg-[var(--painel-conteudo)] p-1">
+        <span className="h-1.5 w-1/2 rounded-full bg-texto" />
+        <span className="flex flex-1 flex-col justify-end gap-1 rounded-[0.2rem] border border-borda bg-superficie p-1">
+          <span className="h-1 w-2/3 rounded-full bg-texto-suave" />
+          <span className="h-2 w-1/3 rounded-[0.15rem] bg-destaque" />
+        </span>
+      </span>
+    </span>
   )
 }
 
@@ -142,109 +262,11 @@ const NOMES_ANIMACAO: Record<ModoAnimacao, string> = {
   desligada: t('telaAparencia.desligadaFundoParado')
 }
 
-// Animação do fundo (Fase V2). Sem escolha salva: completa, ou desligada (arte parada) com menos movimento pedido.
-function AnimacaoDoFundo(): React.JSX.Element {
-  const { aparencia, mudar, windowsReduzAnimacoes } = useAparencia()
-  if (!aparencia) return <></>
-  const atual = modoInicial(
-    aparencia.animacaoFundo,
-    windowsReduzAnimacoes || aparencia.reduzirAnimacoes
-  )
-  return (
-    <Secao titulo={t('telaAparencia.animacaoDoFundo')}>
-      <div role="radiogroup" aria-label={t('telaAparencia.animacaoDoFundo')}>
-        {MODOS_ANIMACAO.map((m) => (
-          <OpcaoRadio
-            key={m}
-            nome="animacao-fundo"
-            marcada={atual === m}
-            aoEscolher={() => mudar({ animacaoFundo: m })}
-          >
-            {NOMES_ANIMACAO[m]}
-          </OpcaoRadio>
-        ))}
-      </div>
-      <p className="text-xs text-muted">{t('telaAparencia.oFundoParaSozinhoCom')}</p>
-    </Secao>
-  )
-}
-
-// Cada área (ServSquare e PlaySquare) tem a própria cor de destaque.
-function CorDaArea({
-  campo,
-  titulo
-}: {
-  campo: 'destaque' | 'destaquePlay'
-  titulo: string
-}): React.JSX.Element {
-  const { aparencia, mudar } = useAparencia()
-  if (!aparencia) return <></>
-  // null: a cor do bioma (muda junto com ele). Uma cor escolhida vale em todos os biomas.
-  const atual = aparencia[campo]
-  const sugestoes = NOMES_SUGESTOES.map((nome) => ({ nome, cor: corDaSugestao(nome) }))
-  const personalizada =
-    atual !== null && !sugestoes.some((s) => s.cor.toLowerCase() === atual.toLowerCase())
-
-  return (
-    <>
-      <Secao titulo={titulo}>
-        <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={titulo}>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={atual === null}
-            onClick={() => mudar({ [campo]: null })}
-            className={`flex h-10 items-center gap-2 rounded-[var(--raio-pequeno)] border-2 px-3 text-[13px] ${
-              atual === null ? 'border-texto' : 'border-linha'
-            }`}
-          >
-            <span aria-hidden="true" className="h-5 w-5 rounded-[6px] bg-[var(--accent-padrao)]" />
-            {t('telaAparencia.corDoBioma')}
-          </button>
-          {sugestoes.map(({ nome, cor }) => {
-            const ativa = atual?.toLowerCase() === cor.toLowerCase()
-            return (
-              <button
-                key={nome}
-                type="button"
-                role="radio"
-                aria-checked={ativa}
-                aria-label={NOMES_CORES[nome]}
-                title={NOMES_CORES[nome]}
-                onClick={() => mudar({ [campo]: cor })}
-                className={`h-10 w-10 rounded-[var(--raio-pequeno)] border-2 ${ativa ? 'border-texto' : 'border-linha'}`}
-                style={{ backgroundColor: cor }}
-              />
-            )
-          })}
-          <label
-            className={`flex h-10 cursor-pointer items-center gap-2 rounded-[var(--raio-pequeno)] border-2 px-2 text-[13px] ${
-              personalizada ? 'border-texto' : 'border-linha'
-            }`}
-          >
-            <input
-              type="color"
-              value={atual ?? '#22c55e'}
-              onChange={(e) => mudar({ [campo]: e.target.value })}
-              className="h-6 w-8 cursor-pointer border-0 bg-transparent p-0"
-            />
-            {t('telaAparencia.personalizada')}
-          </label>
-        </div>
-        <p className="text-xs text-muted">
-          {campo === 'destaque'
-            ? t('telaAparencia.mudaOBotaoLigarA')
-            : t('telaAparencia.valeEnquantoOPlaysquareEsta')}
-        </p>
-      </Secao>
-    </>
-  )
-}
-
-// Aba Fundo (Fase V4, DESIGN.md seção 7.2): o fundo do app inteiro. Biomas claros e escuros ou
-// uma imagem minha, com ajustes, prévia ao vivo e "Desfazer" por 10 segundos depois de trocar.
-function AbaFundo(): React.JSX.Element {
-  const { aparencia, fundoApp, screenshots, mudar, usarScreenshot } = useAparencia()
+// O fundo do app inteiro (Fase V4, DESIGN.md seção 7.2), aberto embaixo da linha "Fundo do tema
+// Minecraft". Biomas claros e escuros ou uma imagem minha, com ajustes, prévia ao vivo e "Desfazer"
+// por 10 segundos depois de trocar.
+function EscolhaDoFundo({ aoMudar }: { aoMudar: () => void }): React.JSX.Element {
+  const { aparencia, fundoApp, screenshots, mudar, usarScreenshot, tema } = useAparencia()
   const imgs = useImagensFundo()
   const [desfazer, setDesfazer] = useState<{ escolha: EscolhaFundo; bioma: Bioma } | null>(null)
   const relogio = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -263,6 +285,7 @@ function AbaFundo(): React.JSX.Element {
       relogio.current = setTimeout(() => setDesfazer(null), 10_000)
     }
     mudar({ fundoApp: nova, ...(nova.tipo === 'bioma' ? { bioma: nova.bioma } : {}) })
+    aoMudar()
   }
 
   async function confirmarApagar(): Promise<void> {
@@ -279,11 +302,19 @@ function AbaFundo(): React.JSX.Element {
 
   const imagemAtual = atual.tipo === 'imagem' ? atual : null
   return (
-    <>
-      <Secao titulo={t('telaAparencia.previa')}>
-        <div className="relative aspect-video w-full max-w-[480px] overflow-hidden rounded-(--raio-item) border border-linha">
+    <div
+      data-testid="escolha-do-fundo"
+      className="flex flex-col divide-y divide-linha border-l-2 border-borda pl-5"
+    >
+      {tema !== 'minecraft' && (
+        <Aviso tipo="atencao">
+          <span className="flex-1">{t('tema.fundoSoMinecraft')}</span>
+        </Aviso>
+      )}
+      <LinhaConfig largo rotulo={t('telaAparencia.previa')}>
+        <div className="relative aspect-video w-full max-w-[32rem] overflow-hidden rounded-(--raio-item) border border-linha">
           <CamadaFundo escolha={fundoApp ?? atual} />
-          <div className="vidro-painel absolute right-4 bottom-4 left-4 px-4 py-3 text-[13px]">
+          <div className="placa-vidro absolute right-4 bottom-4 left-4 border border-borda px-4 py-3 text-meta">
             <b>{t('telaAparencia.assimFicaOVidro')}</b>
             <p className="text-muted">{t('telaAparencia.oTextoContinuaFacilDe')}</p>
           </div>
@@ -302,16 +333,16 @@ function AbaFundo(): React.JSX.Element {
             </Botao>
           </Aviso>
         )}
-      </Secao>
+      </LinhaConfig>
 
-      <Secao titulo={t('telaAparencia.bioma')}>
+      <LinhaConfig largo rotulo={t('telaAparencia.bioma')}>
         <GradeBiomas
           atual={atual.tipo === 'bioma' ? atual.bioma : null}
           aoEscolher={(b) => trocar({ tipo: 'bioma', bioma: b })}
         />
-      </Secao>
+      </LinhaConfig>
 
-      <Secao titulo={t('telaAparencia.minhaImagem')}>
+      <LinhaConfig largo rotulo={t('telaAparencia.minhaImagem')}>
         <GradeImagens
           imagens={imgs.imagens}
           atual={imagemAtual?.imagem ?? null}
@@ -329,21 +360,17 @@ function AbaFundo(): React.JSX.Element {
             aoMudar={(ajuste) => trocar({ ...imagemAtual, ajuste }, false)}
           />
         )}
-      </Secao>
+      </LinhaConfig>
 
-      <Secao titulo={t('telaAparencia.seusPrintsDoJogo')}>
+      <LinhaConfig largo rotulo={t('telaAparencia.seusPrintsDoJogo')}>
         {screenshots.length === 0 ? (
-          <p className="text-[13px] text-muted">{t('telaAparencia.nenhumPrintEncontradoNoJogo')}</p>
+          <p className="text-meta text-muted">{t('telaAparencia.nenhumPrintEncontradoNoJogo')}</p>
         ) : (
           <>
-            <p className="text-[13px] text-muted">{t('telaAparencia.cliqueNumPrintParaUsar')}</p>
+            <p className="text-meta text-muted">{t('telaAparencia.cliqueNumPrintParaUsar')}</p>
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
-              {screenshots.map((s, i) => (
-                <li
-                  key={s.nome}
-                  className="anim-item"
-                  style={{ '--ordem': i } as React.CSSProperties}
-                >
+              {screenshots.map((s) => (
+                <li key={s.nome} className="anim-item">
                   <button
                     type="button"
                     onClick={async () => {
@@ -366,18 +393,16 @@ function AbaFundo(): React.JSX.Element {
             </ul>
           </>
         )}
-      </Secao>
+      </LinhaConfig>
 
-      <Secao titulo={t('telaAparencia.minhasImagens')}>
+      <LinhaConfig largo testid="opcao-apagar-imagem" rotulo={t('telaAparencia.minhasImagens')}>
         {erro && <MensagemErro erro={erro} />}
         {imgs.imagens === null ? (
           <Esqueleto linhas={2} />
         ) : imgs.imagens.length === 0 ? (
-          <p className="text-[13px] text-muted">
-            {t('telaAparencia.nenhumaImagemGuardadaAindaAs')}
-          </p>
+          <p className="text-meta text-muted">{t('telaAparencia.nenhumaImagemGuardadaAindaAs')}</p>
         ) : (
-          <ul className="flex max-w-[720px] flex-col gap-2">
+          <ul className="flex max-w-[48rem] flex-col gap-2">
             {imgs.imagens.map((img, n) => (
               <li
                 key={img.nome}
@@ -388,7 +413,7 @@ function AbaFundo(): React.JSX.Element {
                   alt={t('telaAparencia.imagem', { v: n + 1 })}
                   className="aspect-video w-28 shrink-0 rounded-[calc(var(--raio-pequeno)-4px)] object-cover"
                 />
-                <span className="min-w-0 flex-1 text-[13px]">
+                <span className="min-w-0 flex-1 text-meta">
                   <b>{t('telaAparencia.imagem', { v: n + 1 })}</b>
                   <span className="block text-muted">
                     {img.usadaEm.length
@@ -403,7 +428,7 @@ function AbaFundo(): React.JSX.Element {
             ))}
           </ul>
         )}
-      </Secao>
+      </LinhaConfig>
 
       <Dialogo
         aberto={apagar !== null}
@@ -415,7 +440,7 @@ function AbaFundo(): React.JSX.Element {
           aoClicar: () => void confirmarApagar()
         }}
       >
-        <p className="text-[13px]">
+        <p className="text-meta">
           {t('telaAparencia.aCopiaGuardadaPeloApp')}
           {apagar?.usadaEm.length
             ? t('telaAparencia.quemUsaEstaImagemVolta', {
@@ -427,26 +452,6 @@ function AbaFundo(): React.JSX.Element {
             : ''}
         </p>
       </Dialogo>
-    </>
-  )
-}
-
-// Aba Animações (seção 8): "Reduzir animações". Liga sozinho quando o Windows pede menos movimento.
-function AbaAnimacoes(): React.JSX.Element {
-  const { aparencia, mudar, windowsReduzAnimacoes } = useAparencia()
-  if (!aparencia) return <></>
-  return (
-    <Secao titulo={t('telaAparencia.animacoes')}>
-      <LinhaControle
-        rotulo={t('telaAparencia.reduzirAnimacoes')}
-        ligado={windowsReduzAnimacoes || aparencia.reduzirAnimacoes}
-        disabled={windowsReduzAnimacoes}
-        aoMudar={(v) => mudar({ reduzirAnimacoes: v })}
-      >
-        {windowsReduzAnimacoes
-          ? t('telaAparencia.ligadoPeloWindowsConfiguracoesAcessibili')
-          : t('telaAparencia.tiraOsMovimentosDaTela')}
-      </LinhaControle>
-    </Secao>
+    </div>
   )
 }

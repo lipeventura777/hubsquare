@@ -21,6 +21,8 @@ import {
   restaurarResourcePack
 } from './explorar'
 import { metaDoJar } from './metaJar'
+import { lerEstadoPack } from './modpacks'
+import type { AoProgredir } from './rede'
 import { verificarProblemas, type MetaJar, type ModAnalise } from './modsProblemas'
 import { idDoMod, lerOrganizacao } from './organizacao'
 import * as cf from './curseforge'
@@ -28,6 +30,7 @@ import * as hangar from './hangar'
 import * as modrinth from './modrinth'
 import { cancelarRemocaoMod, listarAtualizacoes, listarInstalados, removerMod, sha1 } from './mods'
 import { compatibilidade } from './compatRegras'
+import { faltaIconeDoModrinth } from './instaladosRegras'
 import { ehMaisNova, urlDoModrinth } from './modsRegras'
 import { dentroDe, nivelDoMundo } from './mundo'
 import {
@@ -83,7 +86,8 @@ async function tamanhoDe(caminho: string): Promise<number> {
 // ---------- Mods e plugins ----------
 
 async function extras(
-  info: InfoServidor
+  info: InfoServidor,
+  aoProgredir?: AoProgredir
 ): Promise<{ itens: ItemInstalado[]; semInternet: boolean }> {
   const pasta = EXTRAS_TIPOS[info.tipo]
   if (!pasta) return { itens: [], semInternet: false }
@@ -92,14 +96,26 @@ async function extras(
     listarAtualizacoes(info).catch(() => [])
   ])
   const comAtualizacao = new Set(novas.map((a) => a.arquivo))
-  const org = await lerOrganizacao(info)
+  const [org, pack] = await Promise.all([lerOrganizacao(info), lerEstadoPack(info)])
+  const doPack = new Set(Object.keys(pack?.geridos ?? {}))
   const metas = new Map<string, MetaJar | null>()
+  // "Analisando 37 de 150": um aviso por .jar lido.
+  let lidos = 0
+  const avisar = (): void =>
+    aoProgredir?.({
+      etapa: t('p.instalados.analisando', { feitos: lidos, total: lista.itens.length }),
+      recebido: lidos,
+      total: lista.itens.length
+    })
+  avisar()
   const itens = await Promise.all(
     lista.itens.map(async (m): Promise<ItemInstalado> => {
       const noDisco =
         m.pendente === 'instalar' ? null : `${pasta}/${m.arquivo}${m.ativo ? '' : '.disabled'}`
       const meta = noDisco ? await metaDoJar(join(info.pasta, noDisco)) : null
       metas.set(m.arquivo, meta)
+      lidos++
+      avisar()
       let titulo = m.titulo
       let versao = m.versao
       // A fonte que o app anotou ao instalar (Fase 24); sem ela, adivinha pelos links do .jar.
@@ -114,7 +130,10 @@ async function extras(
       return {
         ...base,
         chave: `extras:${m.arquivo}`,
-        categoria: fonte === 'manual' ? 'outros' : 'extras',
+        // ESPEC-UI seção 10: todo .jar da pasta é mod, mesmo sem fonte conhecida (os do modpack
+        // caíam em "Outros"). A chave continua extras:, então ativar e remover seguem iguais.
+        categoria: 'extras',
+        doModpack: doPack.has(pasta + '/' + m.arquivo),
         tipo: pasta === 'plugins' ? 'plugin' : 'mod',
         titulo,
         versao,
@@ -324,13 +343,20 @@ async function doApp(info: InfoServidor): Promise<ItemInstalado[]> {
   return itens
 }
 
-export async function listarTudo(info: InfoServidor): Promise<ListaInstalados> {
-  const [e, d, outros] = await Promise.all([extras(info), datapacks(info), doApp(info)])
+export async function listarTudo(
+  info: InfoServidor,
+  aoProgredir?: AoProgredir
+): Promise<ListaInstalados> {
+  const [e, d, outros] = await Promise.all([
+    extras(info, aoProgredir),
+    datapacks(info),
+    doApp(info)
+  ])
   const itens = [...e.itens, ...d.itens, ...outros]
   for (const i of itens) i.idMod ||= i.chave
   let semInternet = e.semInternet || d.semInternet
   // Ícones do que veio do Explorar (o Pacote pros amigos guarda só o id).
-  const semIcone = itens.filter((i) => i.projetoId && !i.icone)
+  const semIcone = itens.filter(faltaIconeDoModrinth)
   if (semIcone.length) {
     try {
       const p = await modrinth.projetos([...new Set(semIcone.map((i) => i.projetoId!))])

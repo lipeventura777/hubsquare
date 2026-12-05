@@ -1,5 +1,5 @@
-import { IconeAtencao, IconeVoltar } from '../icones'
-import { useCallback, useEffect, useState } from 'react'
+import { IconeAtencao } from '../icones'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApi } from '../componentes/api'
 import type {
   DetalhesProjeto,
@@ -13,17 +13,20 @@ import type {
 import { MensagemErro } from '../componentes/MensagemErro'
 import { AndamentoModpack } from '../componentes/AndamentoModpack'
 import { BarraProgresso, Esqueleto } from '../componentes/movimento'
-import { CardPainel } from '../componentes/paineis'
-import { Aviso, Botao, CaixaSelecao, Dialogo } from '../componentes/ui'
+import { Aviso, Botao, CaixaSelecao, Dialogo, EstadoVazio } from '../componentes/ui'
 import { criarComModpack } from '../estrutura/navegar'
 import { FraseCompat } from './FraseCompat'
 import { useEstadoServidor } from '../servidor/comandos'
 import { classesBotao } from '../componentes/estilos'
-import type { Fonte } from '../../../shared/fontes'
+import { NOMES_FONTES, type Fonte } from '../../../shared/fontes'
 import { DialogoPlano } from './DialogoPlano'
+import { NomeDaFonte } from './DestinoExplorar'
 import { Markdown } from './Markdown'
 import { NOMES_AMBIENTE, nomeLoader } from './nomesModrinth'
 import { IconeProjeto } from './TelaMods'
+import { DadosDoItem, PainelDeConteudo, type AbaDoPainel } from './PainelDeConteudo'
+import { Configuracao } from './PainelMod'
+import { IconeMods } from '../icones'
 import { t, idiomaAtual } from '../../../shared/i18n'
 
 const numero = new Intl.NumberFormat(idiomaAtual(), {
@@ -38,31 +41,7 @@ const TIPOS_VERSAO: Record<string, string> = {
   alpha: t('detalhesProjeto.alfa')
 }
 
-// Cabeçalho da página de detalhes (Explorar e Instalados): ícone de 72px, nome e resumo.
-export function CabecalhoDetalhes({
-  icone,
-  titulo,
-  resumo,
-  linha
-}: {
-  icone: string | null
-  titulo: string
-  resumo?: string
-  linha: string
-}): React.JSX.Element {
-  return (
-    <header className="flex flex-wrap items-start gap-4">
-      <IconeProjeto url={icone} titulo={titulo} tam={72} />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h2 className="texto-pixel text-[22px]">{titulo}</h2>
-        {resumo && <p className="text-[13px]">{resumo}</p>}
-        <p className="text-xs text-muted">{linha}</p>
-      </div>
-    </header>
-  )
-}
-
-// Card da ação: a frase de para onde vai e os botões.
+// Card da ação: a frase de para onde vai e o que acompanha a ação (compatibilidade, progresso).
 export function CardAcao({
   frase,
   children
@@ -71,35 +50,44 @@ export function CardAcao({
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <section className="flex flex-col gap-3 border border-linha bg-panel p-4">
-      <p className="border-l-4 border-accent pl-3 text-[13px]">{frase}</p>
+    <section className="flex flex-col gap-3 rounded-(--raio-item) border border-borda bg-superficie p-4">
+      <p className="border-l-4 border-accent pl-3 text-corpo">{frase}</p>
       {children}
     </section>
   )
 }
 
-// Página de detalhes de um projeto (Explorar, Fase 23; Instalados, Fase 23.2; fontes, Fase 24).
-// `extra` entra na linha de botões (ex.: o Remover da aba Instalados).
+// Painel de um projeto (Explorar, Fase 23; Conteúdo, Fase 23.2; fontes, Fase 24; Passo 56 na
+// moldura comum do painel). `extra` entra no rodapé (ex.: o Remover da aba Conteúdo) e `dados`
+// na lista de dados (o arquivo no disco, quando já está instalado).
 export function DetalhesDoProjeto({
   projeto,
   tipo,
   info,
-  aoVoltar,
+  aoFechar,
   aoMudar,
-  rotuloVoltar = t('detalhesProjeto.voltarAoExplorar'),
   extra,
+  dados = [],
   semAcaoPrincipal = false,
-  fonte = 'modrinth'
+  focarAcao = false,
+  fonte = 'modrinth',
+  aoPedirDestino,
+  iniciar = false
 }: {
-  projeto: { id: string; titulo: string; autor?: string }
+  projeto: { id: string; titulo: string; autor?: string; icone?: string | null }
   fonte?: Fonte
   tipo: TipoConteudo
   info: InfoServidor
-  aoVoltar: () => void
+  aoFechar: () => void
   aoMudar: (instalado: boolean) => Promise<void>
-  rotuloVoltar?: string
   extra?: React.ReactNode
+  dados?: [string, React.ReactNode][]
   semAcaoPrincipal?: boolean
+  focarAcao?: boolean // "Instalar" no cartão: o foco vai para a ação principal quando ela aparece
+  // Passo 60: Explorar ainda sem destino. A ação principal vira "Instalar" e pede o destino; a frase
+  // de para onde vai fica de fora (ela seria a de um destino que ninguém escolheu).
+  aoPedirDestino?: () => void
+  iniciar?: boolean // o destino acabou de ser escolhido para este projeto: a ação roda sozinha
 }): React.JSX.Element {
   const api = useApi()
   const { estado: estadoServidor } = useEstadoServidor()
@@ -114,8 +102,24 @@ export function DetalhesDoProjeto({
   const [plano, setPlano] = useState<PlanoMods | null>(null)
   const [removendo, setRemovendo] = useState(false)
   const [foto, setFoto] = useState(0)
+  const [aba, setAba] = useState<AbaDoPainel>('geral')
+  const iniciada = useRef(false)
 
   useEffect(() => api.aoProgredir(setProgresso), [api])
+
+  const carregado = !!d
+  useEffect(() => {
+    if (!carregado) return
+    const acao = document.querySelector<HTMLButtonElement>(
+      'aside[role=dialog] [data-acao-principal]'
+    )
+    if (focarAcao || iniciar) acao?.focus()
+    // Depois de escolher o destino, a instalação segue sem outro clique (uma vez só).
+    if (iniciar && !iniciada.current && acao && !acao.disabled) {
+      iniciada.current = true
+      acao.click()
+    }
+  }, [focarAcao, iniciar, carregado])
 
   const carregar = useCallback(async (): Promise<void> => {
     const r = await api.detalhesProjeto(projeto.id, tipo, fonte)
@@ -149,21 +153,28 @@ export function DetalhesDoProjeto({
     return true
   }
 
-  const voltar = (
-    <Botao tamanho="pequeno" className="self-start" onClick={aoVoltar}>
-      <IconeVoltar className="mr-1 inline h-[1em] w-[1em] align-[-0.125em]" />
-      {rotuloVoltar}
-    </Botao>
+  const linhaDoAutor = [
+    projeto.autor && t('detalhesProjeto.porAutor', { autor: projeto.autor }),
+    NOMES_FONTES[fonte]
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const moldura = (corpo: React.ReactNode, rodape?: React.ReactNode): React.JSX.Element => (
+    <PainelDeConteudo
+      rotulo={projeto.titulo}
+      icone={d?.icone ?? projeto.icone ?? null}
+      titulo={d?.titulo ?? projeto.titulo}
+      linha={linhaDoAutor}
+      aba={aba}
+      aoMudarAba={setAba}
+      aoFechar={aoFechar}
+      rodape={rodape}
+    >
+      {corpo}
+    </PainelDeConteudo>
   )
 
-  if (!d) {
-    return (
-      <div className="flex flex-col gap-4">
-        {voltar}
-        {erro ? <MensagemErro erro={erro} /> : <Esqueleto linhas={6} />}
-      </div>
-    )
-  }
+  if (!d) return moldura(erro ? <MensagemErro erro={erro} /> : <Esqueleto linhas={6} />, extra)
 
   const extras = info.tipo === 'paper' ? 'plugins' : 'mods'
   const reiniciar = ligado ? t('detalhesProjeto.comOServidorLigadoEle') : ''
@@ -315,30 +326,149 @@ export function DetalhesDoProjeto({
     (jogo && d.destino === 'modpack' && d.fonte !== 'modrinth')
 
   const imagem = d.galeria[foto]
+  // Página completa: a do projeto no site da fonte (só o Modrinth tem endereço pelo slug).
+  const paginaCompleta = d.fonte === 'modrinth' ? `https://modrinth.com/project/${d.slug}` : null
+  // Configuração: só de mod ou plugin já instalado (o arquivo que o app conhece).
+  const configArquivo = d.destino === 'servidor' && d.estado !== 'instalar' ? d.arquivo : null
 
-  return (
-    <div className="flex flex-col gap-6">
-      {voltar}
+  // ---------- Rodapé: as ações principais, sempre à mostra ----------
 
-      <CabecalhoDetalhes
-        icone={d.icone}
-        titulo={d.titulo}
-        resumo={d.descricao}
-        linha={[
-          projeto.autor && t('detalhesProjeto.porAutor', { autor: projeto.autor }),
-          t('detalhesProjeto.downloads', { n: numero.format(d.downloads) }),
-          t('detalhesProjeto.seguidores', { n: numero.format(d.seguidores) }),
-          d.ambiente && NOMES_AMBIENTE[d.ambiente]
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-      />
+  const rodape = (
+    <>
+      {/* O resultado da ação fica junto dos botões, à vista em qualquer aba. */}
+      {(aviso || erro) && (
+        <div className="flex max-h-[11rem] w-full flex-col gap-2 overflow-y-auto">
+          {aviso && <Aviso tipo="sucesso">{aviso}</Aviso>}
+          {erro && (
+            <MensagemErro
+              erro={erro}
+              aoTentarDeNovo={
+                erro.falhas?.length && jogo && d.tipo === 'modpack'
+                  ? () => void principal()
+                  : undefined
+              }
+            />
+          )}
+        </div>
+      )}
+      {paginaCompleta && (
+        <a
+          href={paginaCompleta}
+          target="_blank"
+          rel="noreferrer"
+          className={`${classesBotao('secundario')} mr-auto`}
+        >
+          {t('painelMod.paginaCompleta')}
+        </a>
+      )}
+      {/* No Conteúdo, o Remover vem pelo `extra`. */}
+      {!extra && d.destino === 'datapack' && d.estado !== 'instalar' && (
+        <Botao variante="perigo" disabled={!!ocupado} onClick={() => setRemovendo(true)}>
+          {t('detalhesProjeto.removerDoMundo')}
+        </Botao>
+      )}
+      {d.destino === 'resourcepack' && d.estado !== 'instalar' && (
+        <Botao
+          disabled={!!ocupado}
+          onClick={async () => {
+            if (
+              await rodar(
+                'parar',
+                () => api.pararResourcePack(),
+                t('detalhesProjeto.oServidorNaoMandaMais')
+              )
+            )
+              await aoMudar(d.noPacote)
+          }}
+        >
+          {t('detalhesProjeto.pararDeUsarNoServidor')}
+        </Botao>
+      )}
+      {/* Resource pack também pode ir para o pacote; nos outros, o principal já é o pacote. */}
+      {(d.destino === 'resourcepack' || d.destino === 'amigos') &&
+        (d.noPacote ? (
+          <Botao
+            disabled={!!ocupado}
+            onClick={async () => {
+              if (
+                await rodar(
+                  'amigos',
+                  () => api.removerDosAmigos(d.id),
+                  jogo
+                    ? t('detalhesProjeto.saiuDaInstalacao')
+                    : t('detalhesProjeto.saiuDoPacoteProsAmigos')
+                )
+              )
+                await aoMudar(d.destino === 'resourcepack' && d.estado !== 'instalar')
+            }}
+          >
+            {jogo
+              ? t('detalhesProjeto.tirarDoMeuJogo')
+              : t('detalhesProjeto.tirarDoPacoteProsAmigos')}
+          </Botao>
+        ) : (
+          d.destino === 'resourcepack' && (
+            <Botao
+              variante="primario"
+              disabled={!!ocupado || semVersao}
+              onClick={async () => {
+                if (
+                  await rodar(
+                    'amigos',
+                    () => api.adicionarAosAmigos(d.id, d.tipo),
+                    t('detalhesProjeto.adicionadoAoPacoteProsAmigos')
+                  )
+                )
+                  await aoMudar(true)
+              }}
+            >
+              {ocupado === 'amigos'
+                ? t('detalhesProjeto.adicionando')
+                : t('detalhesProjeto.adicionarAoPacoteProsAmigos')}
+            </Botao>
+          )
+        ))}
+      {extra}
+      {/* O autor não deixa outros apps baixarem: só o link da página (sem baixar). */}
+      {!semAcaoPrincipal && d.baixarPeloSite && d.estado !== 'instalado' && (
+        <a
+          href={d.baixarPeloSite}
+          target="_blank"
+          rel="noreferrer"
+          className={classesBotao('primario')}
+        >
+          {t('detalhesProjeto.baixePeloSite')}
+        </a>
+      )}
+      {aoPedirDestino ? (
+        <Botao variante="primario" data-acao-principal onClick={aoPedirDestino}>
+          {t('explorar.instalar')}
+        </Botao>
+      ) : (
+        !semAcaoPrincipal &&
+        !(d.baixarPeloSite && d.estado !== 'instalado') && (
+          <Botao
+            variante="primario"
+            data-acao-principal
+            disabled={desabilitado}
+            onClick={principal}
+          >
+            {rotulo}
+          </Botao>
+        )
+      )}
+    </>
+  )
 
-      {/* Ação principal e, numa frase, para onde vai. */}
-      <CardAcao frase={d.frase}>
+  // ---------- Visão geral ----------
+
+  const geral = (
+    <>
+      {/* No topo, para onde vai e o que precisa de atenção (compatibilidade, versão, progresso). */}
+      <CardAcao frase={aoPedirDestino ? t('destino.escolhaAntesDeInstalar') : d.frase}>
         <FraseCompat compat={d.compat} />
         {semVersao && (
-          <p className="text-[13px] text-warning">
+          <p className="text-meta text-warning">
             <IconeAtencao className="mr-1 inline h-[1em] w-[1em] align-[-0.125em]" />
             {t('detalhesProjeto.naoHaVersaoParaO', { versao: info.versao })}
             {d.destino === 'servidor'
@@ -347,98 +477,6 @@ export function DetalhesDoProjeto({
             .
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* O autor não deixa outros apps baixarem: só o link da página (sem baixar). */}
-          {!semAcaoPrincipal && d.baixarPeloSite && d.estado !== 'instalado' && (
-            <a
-              href={d.baixarPeloSite}
-              target="_blank"
-              rel="noreferrer"
-              className={classesBotao('primario')}
-            >
-              {t('detalhesProjeto.baixePeloSite')}
-            </a>
-          )}
-          {!semAcaoPrincipal && !(d.baixarPeloSite && d.estado !== 'instalado') && (
-            <Botao
-              variante={d.destino === 'amigos' ? 'destaque' : 'primario'}
-              disabled={desabilitado}
-              onClick={principal}
-            >
-              {rotulo}
-            </Botao>
-          )}
-          {extra}
-
-          {/* Na aba Instalados, o Remover vem pelo `extra`. */}
-          {!extra && d.destino === 'datapack' && d.estado !== 'instalar' && (
-            <Botao variante="perigo" disabled={!!ocupado} onClick={() => setRemovendo(true)}>
-              {t('detalhesProjeto.removerDoMundo')}
-            </Botao>
-          )}
-          {d.destino === 'resourcepack' && d.estado !== 'instalar' && (
-            <Botao
-              disabled={!!ocupado}
-              onClick={async () => {
-                if (
-                  await rodar(
-                    'parar',
-                    () => api.pararResourcePack(),
-                    t('detalhesProjeto.oServidorNaoMandaMais')
-                  )
-                )
-                  await aoMudar(d.noPacote)
-              }}
-            >
-              {t('detalhesProjeto.pararDeUsarNoServidor')}
-            </Botao>
-          )}
-          {/* Resource pack também pode ir para o pacote; nos outros, o principal já é o pacote. */}
-          {(d.destino === 'resourcepack' || d.destino === 'amigos') &&
-            (d.noPacote ? (
-              <Botao
-                disabled={!!ocupado}
-                onClick={async () => {
-                  if (
-                    await rodar(
-                      'amigos',
-                      () => api.removerDosAmigos(d.id),
-                      jogo
-                        ? t('detalhesProjeto.saiuDaInstalacao')
-                        : t('detalhesProjeto.saiuDoPacoteProsAmigos')
-                    )
-                  )
-                    await aoMudar(d.destino === 'resourcepack' && d.estado !== 'instalar')
-                }}
-              >
-                {jogo
-                  ? t('detalhesProjeto.tirarDoMeuJogo')
-                  : t('detalhesProjeto.tirarDoPacoteProsAmigos')}
-              </Botao>
-            ) : (
-              d.destino === 'resourcepack' && (
-                <Botao
-                  variante="destaque"
-                  disabled={!!ocupado || semVersao}
-                  onClick={async () => {
-                    if (
-                      await rodar(
-                        'amigos',
-                        () => api.adicionarAosAmigos(d.id, d.tipo),
-                        t('detalhesProjeto.adicionadoAoPacoteProsAmigos')
-                      )
-                    )
-                      await aoMudar(true)
-                  }}
-                >
-                  {ocupado === 'amigos'
-                    ? t('detalhesProjeto.adicionando')
-                    : t('detalhesProjeto.adicionarAoPacoteProsAmigos')}
-                </Botao>
-              )
-            ))}
-        </div>
-
         {d.destino === 'resourcepack' && (
           <CaixaSelecao
             marcada={d.obrigatorio}
@@ -467,7 +505,7 @@ export function DetalhesDoProjeto({
         ) : (
           ocupado &&
           progresso && (
-            <div className="flex flex-col gap-1 text-[13px]">
+            <div className="flex flex-col gap-1 text-meta">
               <span>{progresso.etapa}</span>
               <BarraProgresso
                 rotulo={progresso.etapa}
@@ -477,191 +515,202 @@ export function DetalhesDoProjeto({
             </div>
           )
         )}
-        {aviso && <Aviso tipo="sucesso">{aviso}</Aviso>}
-        {erro && (
-          <MensagemErro
-            erro={erro}
-            aoTentarDeNovo={
-              erro.falhas?.length && jogo && d.tipo === 'modpack'
-                ? () => void principal()
-                : undefined
-            }
-          />
-        )}
       </CardAcao>
 
-      <div className="grid gap-6 min-[1100px]:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="flex min-w-0 flex-col gap-6">
-          {imagem && (
-            <section aria-label={t('detalhesProjeto.galeria')} className="flex flex-col gap-2">
-              <figure className="flex flex-col gap-1">
-                <img
-                  src={imagem.url}
-                  alt={
-                    imagem.titulo ??
-                    t('detalhesProjeto.imagemDe', { v: foto + 1, titulo: d.titulo })
-                  }
-                  className="max-h-[420px] w-full bg-panel-2 object-contain"
-                />
-                {(imagem.titulo || imagem.descricao) && (
-                  <figcaption className="text-xs text-muted">
-                    {imagem.titulo && <b className="text-texto">{imagem.titulo}</b>}{' '}
-                    {imagem.descricao}
-                  </figcaption>
-                )}
-              </figure>
-              {d.galeria.length > 1 && (
-                <div className="flex gap-2 overflow-x-auto pb-1">
-                  {d.galeria.map((g, i) => (
-                    <button
-                      key={g.url}
-                      type="button"
-                      aria-label={t('detalhesProjeto.verImagem', { v: i + 1 })}
-                      aria-pressed={i === foto}
-                      onClick={() => setFoto(i)}
-                      className={`shrink-0 border-2 ${i === foto ? 'border-accent' : 'border-transparent hover:border-muted'}`}
-                    >
-                      <img src={g.url} alt="" loading="lazy" className="h-16 w-28 object-cover" />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </section>
-          )}
-
-          <CardPainel titulo={t('detalhesProjeto.descricao')}>
-            {d.corpo ? (
-              <Markdown texto={d.corpo} />
+      <DadosDoItem
+        itens={[
+          [t('painelMod.veioDe'), <NomeDaFonte key="fonte" fonte={d.fonte} />],
+          ...(d.ambiente
+            ? [
+                [
+                  t('painelMod.ondeRoda'),
+                  d.ambiente === 'jogador' && !jogo
+                    ? `${NOMES_AMBIENTE[d.ambiente]}. ${t('painelMod.naoVaiProServidor')}`
+                    : NOMES_AMBIENTE[d.ambiente]
+                ] as [string, string]
+              ]
+            : []),
+          [
+            t('painelMod.downloads'),
+            `${numero.format(d.downloads)} · ${t('detalhesProjeto.seguidores', { n: numero.format(d.seguidores) })}`
+          ],
+          [
+            t('detalhesProjeto.licenca'),
+            d.licenca.url ? (
+              <a
+                href={d.licenca.url}
+                target="_blank"
+                rel="noreferrer"
+                className="text-play underline"
+              >
+                {d.licenca.nome || d.licenca.id}
+              </a>
             ) : (
-              <p className="text-muted">{t('detalhesProjeto.semDescricao')}</p>
-            )}
-          </CardPainel>
+              d.licenca.nome || d.licenca.id
+            )
+          ],
+          ...dados
+        ]}
+      />
 
-          <CardPainel
-            titulo={
-              d.destino === 'modpack'
-                ? t('detalhesProjeto.versoes')
-                : t('detalhesProjeto.versoesPara', {
-                    versao: info.versao,
-                    v: d.versoes.length ? ` (${d.versoes.length})` : ''
-                  })
-            }
-          >
-            {!d.versoes.length ? (
-              <p className="text-[13px] text-muted">
-                {t('detalhesProjeto.nenhumaVersaoCompativelComEste')}
-              </p>
-            ) : (
-              <ul className="flex flex-col divide-y divide-linha">
-                {d.versoes.map((v, i) => (
-                  <li key={v.id} className="py-2">
-                    <details open={i === 0}>
-                      <summary className="flex cursor-pointer flex-wrap items-baseline gap-2 text-[13px]">
-                        <b>{v.numero}</b>
-                        <span className="bg-panel-2 px-1.5 text-xs">
-                          {TIPOS_VERSAO[v.tipo] ?? v.tipo}
-                        </span>
-                        <span className="text-xs text-muted">
-                          {data.format(new Date(v.data))} · {v.loaders.map(nomeLoader).join(', ')} ·{' '}
-                          {v.jogos.slice(-3).join(', ')}
-                        </span>
-                      </summary>
-                      <div className="mt-2 pl-2">
-                        {v.changelog ? (
-                          <Markdown texto={v.changelog} />
-                        ) : (
-                          <p className="text-xs text-muted">
-                            {t('detalhesProjeto.semNotasDestaVersao')}
-                          </p>
-                        )}
-                      </div>
-                    </details>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardPainel>
-        </div>
+      {d.descricao && <p className="text-corpo">{d.descricao}</p>}
 
-        <aside className="flex flex-col gap-6">
-          <CardPainel titulo={t('detalhesProjeto.licenca')}>
-            <p className="text-[13px]">
-              {d.licenca.url ? (
-                <a
-                  href={d.licenca.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-accent underline"
+      {imagem && (
+        <section aria-label={t('detalhesProjeto.galeria')} className="flex flex-col gap-2">
+          <figure className="flex flex-col gap-1">
+            <img
+              src={imagem.url}
+              alt={
+                imagem.titulo ?? t('detalhesProjeto.imagemDe', { v: foto + 1, titulo: d.titulo })
+              }
+              className="max-h-[16rem] w-full rounded-(--raio-pequeno) bg-panel-2 object-contain"
+            />
+            {(imagem.titulo || imagem.descricao) && (
+              <figcaption className="text-xs text-muted">
+                {imagem.titulo && <b className="text-texto">{imagem.titulo}</b>} {imagem.descricao}
+              </figcaption>
+            )}
+          </figure>
+          {d.galeria.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {d.galeria.map((g, i) => (
+                <button
+                  key={g.url}
+                  type="button"
+                  aria-label={t('detalhesProjeto.verImagem', { v: i + 1 })}
+                  aria-pressed={i === foto}
+                  onClick={() => setFoto(i)}
+                  className={`shrink-0 border-2 ${i === foto ? 'border-accent' : 'border-transparent hover:border-muted'}`}
                 >
-                  {d.licenca.nome || d.licenca.id}
-                </a>
-              ) : (
-                d.licenca.nome || d.licenca.id
-              )}
-            </p>
-          </CardPainel>
-
-          {d.links.length > 0 && (
-            <CardPainel titulo={t('detalhesProjeto.links')}>
-              <ul className="flex flex-col gap-2 text-[13px]">
-                {d.links.map((l) => (
-                  <li key={l.url}>
-                    <a
-                      href={l.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-accent underline"
-                    >
-                      {l.rotulo}
-                    </a>
-                  </li>
-                ))}
-                {d.fonte === 'modrinth' && (
-                  <li>
-                    <a
-                      href={`https://modrinth.com/project/${d.slug}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-accent underline"
-                    >
-                      {t('detalhesProjeto.paginaNoModrinth')}
-                    </a>
-                  </li>
-                )}
-              </ul>
-            </CardPainel>
+                  <img src={g.url} alt="" loading="lazy" className="h-14 w-24 object-cover" />
+                </button>
+              ))}
+            </div>
           )}
+        </section>
+      )}
 
-          <CardPainel titulo={t('detalhesProjeto.dependencias')}>
-            {!d.dependencias.length ? (
-              <p className="text-[13px] text-muted">
-                {t('detalhesProjeto.naoPrecisaDeOutrosProjetos')}
-              </p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {d.dependencias.map((dep) => (
-                  <li key={dep.id} className="flex items-center gap-2 text-[13px]">
-                    <IconeProjeto url={dep.icone} titulo={dep.titulo} tam={28} />
-                    <span className="min-w-0 flex-1 truncate" title={dep.titulo}>
-                      {dep.titulo}
-                    </span>
-                    <span className="bg-panel-2 px-1.5 text-xs">
-                      {dep.obrigatoria
-                        ? t('detalhesProjeto.necessario')
-                        : t('detalhesProjeto.opcional')}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {d.destino === 'servidor' && d.dependencias.some((x) => x.obrigatoria) && (
-              <p className="mt-3 text-xs text-muted">
-                {t('detalhesProjeto.asNecessariasSaoInstaladasJunto')}
-              </p>
-            )}
-          </CardPainel>
-        </aside>
-      </div>
+      {d.corpo && (
+        <details className="group rounded-(--raio-item) border border-borda bg-superficie p-4">
+          <summary className="cursor-pointer text-corpo font-semibold">
+            {t('painelMod.descricaoCompleta')}
+          </summary>
+          <div className="mt-3">
+            <Markdown texto={d.corpo} />
+          </div>
+        </details>
+      )}
+
+      <section className="flex flex-col gap-2">
+        <h3 className="text-corpo font-bold">{t('detalhesProjeto.dependencias')}</h3>
+        {!d.dependencias.length ? (
+          <p className="text-meta text-muted">{t('detalhesProjeto.naoPrecisaDeOutrosProjetos')}</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {d.dependencias.map((dep) => (
+              <li key={dep.id} className="flex items-center gap-2 text-meta">
+                <IconeProjeto url={dep.icone} titulo={dep.titulo} tam={28} />
+                <span className="min-w-0 flex-1 truncate" title={dep.titulo}>
+                  {dep.titulo}
+                </span>
+                <span className="bg-panel-2 px-1.5 text-xs">
+                  {dep.obrigatoria
+                    ? t('detalhesProjeto.necessario')
+                    : t('detalhesProjeto.opcional')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {d.destino === 'servidor' && d.dependencias.some((x) => x.obrigatoria) && (
+          <p className="text-xs text-muted">
+            {t('detalhesProjeto.asNecessariasSaoInstaladasJunto')}
+          </p>
+        )}
+      </section>
+
+      {d.links.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-corpo font-bold">{t('detalhesProjeto.links')}</h3>
+          <ul className="flex flex-col gap-1.5 text-meta">
+            {d.links.map((l) => (
+              <li key={l.url}>
+                <a href={l.url} target="_blank" rel="noreferrer" className="text-play underline">
+                  {l.rotulo}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  )
+
+  // ---------- Versões ----------
+
+  const versoes = (
+    <section className="flex flex-col gap-2">
+      <h3 className="text-corpo font-bold">
+        {d.destino === 'modpack'
+          ? t('detalhesProjeto.versoes')
+          : t('detalhesProjeto.versoesPara', {
+              versao: info.versao,
+              v: d.versoes.length ? ` (${d.versoes.length})` : ''
+            })}
+      </h3>
+      {!d.versoes.length ? (
+        <p className="text-meta text-muted">
+          {t('detalhesProjeto.nenhumaVersaoCompativelComEste')}
+        </p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-linha">
+          {d.versoes.map((v, i) => (
+            <li key={v.id} className="py-2">
+              <details open={i === 0}>
+                <summary className="flex cursor-pointer flex-wrap items-baseline gap-2 text-meta">
+                  <b>{v.numero}</b>
+                  <span className="bg-panel-2 px-1.5 text-xs">
+                    {TIPOS_VERSAO[v.tipo] ?? v.tipo}
+                  </span>
+                  <span className="text-xs text-muted">
+                    {data.format(new Date(v.data))} · {v.loaders.map(nomeLoader).join(', ')} ·{' '}
+                    {v.jogos.slice(-3).join(', ')}
+                  </span>
+                </summary>
+                <div className="mt-2 pl-2">
+                  {v.changelog ? (
+                    <Markdown texto={v.changelog} />
+                  ) : (
+                    <p className="text-xs text-muted">{t('detalhesProjeto.semNotasDestaVersao')}</p>
+                  )}
+                </div>
+              </details>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+
+  // ---------- Configuração ----------
+
+  const config = configArquivo ? (
+    <Configuracao arquivo={configArquivo} ligado={ligado} />
+  ) : (
+    <EstadoVazio
+      icone={<IconeMods />}
+      titulo={t('painelMod.configuracao')}
+      texto={
+        d.destino === 'servidor'
+          ? t('painelMod.instaleParaConfigurar')
+          : t('painelMod.semConfiguracao')
+      }
+    />
+  )
+
+  return (
+    <>
+      {moldura(aba === 'geral' ? geral : aba === 'versoes' ? versoes : config, rodape)}
 
       {/* Mods e plugins: mesma confirmação da Fase 16, com as dependências. */}
       <DialogoPlano
@@ -705,6 +754,6 @@ export function DetalhesDoProjeto({
           {ligado && t('detalhesProjeto.comOServidorLigadoEle2')}
         </p>
       </Dialogo>
-    </div>
+    </>
   )
 }

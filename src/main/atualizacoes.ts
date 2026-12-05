@@ -48,16 +48,22 @@ export async function lerAjustes(): Promise<AjustesApp> {
     const d = JSON.parse(await readFile(arquivoAjustes(), 'utf8')) as Partial<AjustesApp>
     return { verificarAtualizacoes: d.verificarAtualizacoes !== false }
   } catch {
-    return { verificarAtualizacoes: true } // ligado por padrão
+    return { verificarAtualizacoes: true } // padrão
   }
 }
 
+// A tela manda só o que mudou; o resto fica como estava.
 export async function salvarAjustes(valor: unknown): Promise<AjustesApp> {
-  const ajustes = {
-    verificarAtualizacoes: (valor as Partial<AjustesApp> | null)?.verificarAtualizacoes !== false
+  const v = (valor ?? {}) as Partial<AjustesApp>
+  const atual = await lerAjustes()
+  const ajustes: AjustesApp = {
+    verificarAtualizacoes:
+      typeof v.verificarAtualizacoes === 'boolean'
+        ? v.verificarAtualizacoes
+        : atual.verificarAtualizacoes
   }
   await gravarComSeguranca(arquivoAjustes(), JSON.stringify(ajustes, null, 2))
-  if (ajustes.verificarAtualizacoes)
+  if (ajustes.verificarAtualizacoes && !atual.verificarAtualizacoes)
     void verificar().catch(registrarErro('atualizacoes.ts', 'verificar atualizações ao abrir'))
   return ajustes
 }

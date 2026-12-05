@@ -33,7 +33,11 @@ test('atalho: o app criado leva --jogar=<id> e abrir com ele vai direto para o J
   const b = await abrir('atalho', preparar, [argumento])
   const k = b.janela
   await expect(k.getByRole('heading', { name: 'Segunda', level: 2 })).toBeVisible()
-  await expect(k.getByRole('combobox', { name: 'Instalação' })).toContainText('Segunda')
+  // Passo 56: a escolhida fica marcada na fileira Suas instalações.
+  await expect(k.locator('[data-testid="cartao-jogar"][aria-pressed="true"]')).toHaveAttribute(
+    'data-instalacao',
+    'Segunda'
+  )
 
   // JOGAR chama o launcher simulado e grava o perfil da instalação do atalho.
   await k.getByRole('button', { name: /^(JOGAR|ATUALIZAR E JOGAR)$/ }).click()

@@ -21,7 +21,7 @@ export function LinkExternoGlobal(): React.JSX.Element | null {
       aoCancelar={() => responder(false)}
       acao={{ rotulo: t('linkExterno.abrir'), aoClicar: () => responder(true) }}
     >
-      <div className="flex flex-col gap-3 text-[13px]">
+      <div className="flex flex-col gap-3 text-meta">
         <p>{t('linkExterno.explicacao')}</p>
         <p>
           {t('linkExterno.dominio')}:{' '}

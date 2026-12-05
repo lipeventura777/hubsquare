@@ -1,4 +1,4 @@
-import { criarPeloAssistente, expect, test } from './apoio'
+import { area, criarPeloAssistente, expect, pagina, test } from './apoio'
 import { MC } from './simulado'
 
 // Passo 35: a janela só mostra a página do app, links de domínio desconhecido pedem confirmação
@@ -115,8 +115,12 @@ test('soltar um arquivo fora das áreas de soltar não faz nada, e as áreas seg
 
   // Fora de qualquer área: ninguém tratou, e a janela impede (nada de abrir o arquivo nela).
   expect(await soltar('body')).toEqual({ areaTratou: false, dragover: true, drop: true })
-  // O banner do Painel é uma área de soltar (imagem de fundo): continua tratando o evento.
-  expect(await soltar('section[aria-label="Servidor"]')).toEqual({
+  // O destaque do Jogar é uma área de soltar (imagem de fundo): continua tratando o evento.
+  // (Até o Passo 57 era o banner do Painel, que saiu da Visão geral.)
+  await area(j, 'PlaySquare')
+  await pagina(j, 'Jogar')
+  await expect(j.getByTestId('destaque-jogar')).toBeVisible()
+  expect(await soltar('[data-testid="destaque-jogar"]')).toEqual({
     areaTratou: true,
     dragover: true,
     drop: true

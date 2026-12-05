@@ -27,15 +27,14 @@ import {
   LinhaControle,
   Selecao
 } from '../componentes/ui'
-import { IconeAtencao, IconeFechar, IconeMods } from '../icones'
+import { IconeAtencao, IconeMods } from '../icones'
 import { COR_ETIQUETA } from './etiquetas'
-import { AbasDeTipo } from './partesExplorar'
-import { IconeProjeto } from './TelaMods'
+import { DadosDoItem, PainelDeConteudo, type AbaDoPainel } from './PainelDeConteudo'
 import { t } from '../../../shared/i18n'
 
-type Aba = 'geral' | 'config' | 'versoes'
-
-// Painel lateral de um mod ou plugin (Fase 25): Visão geral · Configuração · Versões.
+// Painel de um mod ou plugin instalado (Fase 25; Passo 56 na moldura comum): Visão geral, Versões
+// e Configuração. No rodapé, fixos: Atualizar (quando tem versão nova), o interruptor de ativo,
+// Página completa e Remover.
 export function PainelMod({
   item,
   ligado,
@@ -45,6 +44,7 @@ export function PainelMod({
   aoCorrigir,
   aoRemover,
   aoAlternar,
+  aoAtualizar,
   aoAbrirPagina
 }: {
   item: ItemInstalado
@@ -55,67 +55,72 @@ export function PainelMod({
   aoCorrigir: (c: CorrecaoMod) => void
   aoRemover: () => void
   aoAlternar: (ativo: boolean) => void
+  aoAtualizar: (() => void) | null
   aoAbrirPagina: (() => void) | null
 }): React.JSX.Element {
-  const [aba, setAba] = useState<Aba>('geral')
-
-  useEffect(() => {
-    const esc = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) aoFechar()
-    }
-    window.addEventListener('keydown', esc)
-    return () => window.removeEventListener('keydown', esc)
-  }, [aoFechar])
+  const [aba, setAba] = useState<AbaDoPainel>('geral')
+  // A aba Versões e o rodapé mexem no mesmo arquivo: enquanto um roda, o outro espera.
+  const [trocando, setTrocando] = useState(false)
+  const parado = ocupado || trocando
 
   const arquivo = item.chave.slice('extras:'.length)
 
   return (
-    <aside
-      aria-label={t('painelMod.mod', { titulo: item.titulo })}
-      className="anim-item fixed inset-y-0 right-0 z-30 flex w-[560px] max-w-full flex-col border-l-2 border-linha bg-panel shadow-2xl"
+    <PainelDeConteudo
+      rotulo={t('painelMod.mod', { titulo: item.titulo })}
+      icone={item.icone}
+      titulo={item.titulo}
+      linha={`${item.versao ?? t('painelMod.semVersao')} · ${item.caminho ?? arquivo}`}
+      aba={aba}
+      aoMudarAba={setAba}
+      aoFechar={aoFechar}
+      rodape={
+        <>
+          {item.pendente !== 'instalar' && (
+            <span className="mr-auto flex items-center gap-2 text-corpo">
+              <Interruptor
+                ligado={item.ativo}
+                rotulo={`${item.titulo}: ${item.ativo ? t('painelMod.ativo') : t('painelMod.desativado')}`}
+                disabled={parado || item.removerAoDesligar}
+                aoMudar={aoAlternar}
+              />
+              {item.ativo ? t('painelMod.ativo2') : t('painelMod.desativado2')}
+            </span>
+          )}
+          {aoAbrirPagina && <Botao onClick={aoAbrirPagina}>{t('painelMod.paginaCompleta')}</Botao>}
+          {item.removivel && (
+            <Botao
+              variante="perigo"
+              disabled={parado || item.removerAoDesligar}
+              onClick={aoRemover}
+            >
+              {item.removerAoDesligar
+                ? t('painelMod.seraRemovidoAoDesligar')
+                : t('painelMod.remover')}
+            </Botao>
+          )}
+          {aoAtualizar && (
+            <Botao variante="primario" disabled={parado} onClick={aoAtualizar}>
+              {t('painelMod.atualizar')}
+            </Botao>
+          )}
+        </>
+      }
     >
-      <header className="flex shrink-0 items-start gap-3 border-b border-linha p-4">
-        <IconeProjeto url={item.icone} titulo={item.titulo} tam={48} />
-        <div className="min-w-0 flex-1">
-          <h2 className="texto-pixel truncate text-lg" title={item.titulo}>
-            {item.titulo}
-          </h2>
-          <p className="truncate text-xs text-muted">
-            {item.versao ?? t('painelMod.semVersao')} · {item.caminho ?? arquivo}
-          </p>
-        </div>
-        <Botao tamanho="pequeno" onClick={aoFechar} aria-label={t('painelMod.fecharOPainel')}>
-          <IconeFechar className="h-4 w-4" />
-        </Botao>
-      </header>
-      <div className="shrink-0 px-4 pt-2">
-        <AbasDeTipo<Aba>
-          rotulo={t('painelMod.partesDoMod')}
-          abas={[
-            { id: 'geral', nome: t('painelMod.visaoGeral') },
-            { id: 'config', nome: t('painelMod.configuracao') },
-            { id: 'versoes', nome: t('painelMod.versoes') }
-          ]}
-          ativa={aba}
-          aoEscolher={setAba}
+      {aba === 'geral' && (
+        <VisaoGeral item={item} ocupado={ocupado} aoMudar={aoMudar} aoCorrigir={aoCorrigir} />
+      )}
+      {aba === 'config' && <Configuracao arquivo={arquivo} ligado={ligado} />}
+      {aba === 'versoes' && (
+        <Versoes
+          item={item}
+          arquivo={arquivo}
+          aoMudar={aoMudar}
+          parado={parado}
+          aoRodar={setTrocando}
         />
-      </div>
-      <div className="min-h-0 flex-1 overflow-auto p-4">
-        {aba === 'geral' && (
-          <VisaoGeral
-            item={item}
-            ocupado={ocupado}
-            aoMudar={aoMudar}
-            aoCorrigir={aoCorrigir}
-            aoRemover={aoRemover}
-            aoAlternar={aoAlternar}
-            aoAbrirPagina={aoAbrirPagina}
-          />
-        )}
-        {aba === 'config' && <Configuracao arquivo={arquivo} ligado={ligado} />}
-        {aba === 'versoes' && <Versoes item={item} arquivo={arquivo} aoMudar={aoMudar} />}
-      </div>
-    </aside>
+      )}
+    </PainelDeConteudo>
   )
 }
 
@@ -125,18 +130,12 @@ function VisaoGeral({
   item,
   ocupado,
   aoMudar,
-  aoCorrigir,
-  aoRemover,
-  aoAlternar,
-  aoAbrirPagina
+  aoCorrigir
 }: {
   item: ItemInstalado
   ocupado: boolean
   aoMudar: () => Promise<void>
   aoCorrigir: (c: CorrecaoMod) => void
-  aoRemover: () => void
-  aoAlternar: (ativo: boolean) => void
-  aoAbrirPagina: (() => void) | null
 }): React.JSX.Element {
   const api = useApi()
   const [cor, setCor] = useState<CorEtiqueta | null>(item.cor)
@@ -154,16 +153,25 @@ function VisaoGeral({
     await aoMudar()
   }
 
+  const veioDe = [
+    item.fonte === 'manual' ? t('painelMod.instaladoManualmente') : NOMES_FONTE[item.fonte],
+    item.doModpack && t('painelMod.doModpack'),
+    item.doServidor && t('painelMod.doServidor')
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
   return (
-    <div className="flex flex-col gap-4">
+    <>
+      {/* No topo, o que precisa de ação: a versão nova (Atualizar fica no rodapé) e os problemas. */}
+      {item.atualizacao && !item.travado && (
+        <Aviso tipo="atencao">{t('painelMod.temVersaoNova')}</Aviso>
+      )}
       {item.problemas.length > 0 && (
         <CardPainel titulo={t('painelMod.problemas', { length: item.problemas.length })}>
           <ul className="flex flex-col gap-3">
             {item.problemas.map((p, i) => (
-              <li
-                key={i}
-                className="flex flex-col gap-2 border-l-4 border-warning pl-3 text-[13px]"
-              >
+              <li key={i} className="flex flex-col gap-2 border-l-4 border-warning pl-3 text-meta">
                 <span>
                   <IconeAtencao className="mr-1 inline h-[1em] w-[1em] align-[-0.125em]" />
                   {p.texto}
@@ -171,7 +179,7 @@ function VisaoGeral({
                 {p.correcao && (
                   <Botao
                     tamanho="pequeno"
-                    variante="atencao"
+                    variante="secundario"
                     className="self-start"
                     disabled={ocupado}
                     onClick={() => aoCorrigir(p.correcao!)}
@@ -185,57 +193,21 @@ function VisaoGeral({
         </CardPainel>
       )}
 
-      <CardPainel titulo={t('painelMod.sobre')}>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13px]">
-          <dt className="text-muted">{t('painelMod.fonte')}</dt>
-          <dd>{item.fonte === 'manual' ? t('painelMod.instaladoManualmente') : item.fonte}</dd>
-          <dt className="text-muted">{t('painelMod.versao')}</dt>
-          <dd>
-            {item.versao ?? '—'}
-            {item.travado && ' (travada)'}
-          </dd>
-          <dt className="text-muted">{t('painelMod.tamanho')}</dt>
-          <dd>{item.tamanho !== null ? tamanho(item.tamanho) : '—'}</dd>
-          <dt className="text-muted">{t('painelMod.instaladoEm')}</dt>
-          <dd>{item.data ? dataHora(item.data) : '—'}</dd>
-          {item.categorias.length > 0 && (
-            <>
-              <dt className="text-muted">{t('painelMod.categorias')}</dt>
-              <dd>{item.categorias.join(', ')}</dd>
-            </>
-          )}
-        </dl>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          {item.pendente !== 'instalar' && (
-            <span className="flex items-center gap-2 text-[13px]">
-              <Interruptor
-                ligado={item.ativo}
-                rotulo={`${item.titulo}: ${item.ativo ? t('painelMod.ativo') : t('painelMod.desativado')}`}
-                disabled={ocupado || item.removerAoDesligar}
-                aoMudar={aoAlternar}
-              />
-              {item.ativo ? t('painelMod.ativo2') : t('painelMod.desativado2')}
-            </span>
-          )}
-          {aoAbrirPagina && (
-            <Botao tamanho="pequeno" onClick={aoAbrirPagina}>
-              {t('painelMod.paginaCompleta')}
-            </Botao>
-          )}
-          {item.removivel && (
-            <Botao
-              tamanho="pequeno"
-              variante="perigo"
-              disabled={ocupado || item.removerAoDesligar}
-              onClick={aoRemover}
-            >
-              {item.removerAoDesligar
-                ? t('painelMod.seraRemovidoAoDesligar')
-                : t('painelMod.remover')}
-            </Botao>
-          )}
-        </div>
-      </CardPainel>
+      <DadosDoItem
+        itens={[
+          [t('painelMod.veioDe'), veioDe],
+          [
+            t('painelMod.versao'),
+            `${item.versao ?? '—'}${item.travado ? ` (${t('painelMod.travada')})` : ''}`
+          ],
+          [t('painelMod.tamanho'), item.tamanho !== null ? tamanho(item.tamanho) : '—'],
+          [t('painelMod.instaladoEm'), item.data ? dataHora(item.data) : '—'],
+          [t('painelMod.ativo2'), item.ativo ? t('painelMod.sim') : t('painelMod.nao')],
+          ...(item.categorias.length
+            ? [[t('painelMod.categorias'), item.categorias.join(', ')] as [string, string]]
+            : [])
+        ]}
+      />
 
       <CardPainel titulo={t('painelMod.etiquetaENota')}>
         <div
@@ -286,13 +258,20 @@ function VisaoGeral({
         </div>
         {erro && <MensagemErro erro={erro} />}
       </CardPainel>
-    </div>
+    </>
   )
+}
+
+const NOMES_FONTE: Record<Exclude<ItemInstalado['fonte'], 'manual'>, string> = {
+  modrinth: 'Modrinth',
+  curseforge: 'CurseForge',
+  hangar: 'Hangar'
 }
 
 // ---------- Configuração ----------
 
-function Configuracao({
+// Também usada pelo painel de um projeto já instalado (DetalhesProjeto).
+export function Configuracao({
   arquivo,
   ligado
 }: {
@@ -423,7 +402,7 @@ function Configuracao({
       ) : !config ? (
         !erro && <Esqueleto linhas={6} />
       ) : !config.campos.length ? (
-        <p className="text-[13px] text-muted">{t('painelMod.naoConseguiMontarUmFormulario')}</p>
+        <p className="text-meta text-muted">{t('painelMod.naoConseguiMontarUmFormulario')}</p>
       ) : (
         <>
           {editaveis < config.campos.length && (
@@ -431,9 +410,7 @@ function Configuracao({
           )}
           {secoes.map((s) => (
             <section key={s} className="flex flex-col gap-3">
-              {s && (
-                <h3 className="text-xs font-bold tracking-[.02em] text-muted uppercase">{s}</h3>
-              )}
+              {s && <h3 className="text-meta font-semibold text-texto-suave">{s}</h3>}
               {config.campos
                 .filter((c) => (c.secao ?? '') === s)
                 .map((c) => (
@@ -453,7 +430,7 @@ function Configuracao({
                 ))}
             </section>
           ))}
-          <div className="sticky bottom-0 flex justify-end gap-2 border-t border-linha bg-panel py-3">
+          <div className="sticky bottom-0 flex justify-end gap-2 border-t border-linha bg-flutuante py-3">
             <Botao disabled={!alterado || salvando} onClick={() => setMudancas({})}>
               {t('painelMod.desfazer')}
             </Botao>
@@ -499,7 +476,7 @@ function CampoDoForm({
     )
   }
   return (
-    <label className="flex flex-col gap-1 text-[13px]">
+    <label className="flex flex-col gap-1 text-meta">
       <span className={`font-bold ${c.tipo === 'leitura' ? 'text-muted' : ''}`}>{c.nome}</span>
       {descricao}
       {c.tipo === 'lista' ? (
@@ -531,11 +508,15 @@ function CampoDoForm({
 function Versoes({
   item,
   arquivo,
-  aoMudar
+  aoMudar,
+  parado,
+  aoRodar
 }: {
   item: ItemInstalado
   arquivo: string
   aoMudar: () => Promise<void>
+  parado: boolean
+  aoRodar: (rodando: boolean) => void
 }): React.JSX.Element {
   const api = useApi()
   const [dados, setDados] = useState<VersoesDoMod | null>(null)
@@ -565,7 +546,8 @@ function Versoes({
     setOcupado(nome)
     setErro(null)
     setAviso(null)
-    const r = await acao()
+    aoRodar(true)
+    const r = await acao().finally(() => aoRodar(false))
     setOcupado(null)
     setProgresso(null)
     if (!r.ok && r.erro) return setErro(r.erro)
@@ -592,13 +574,13 @@ function Versoes({
         {t('painelMod.travadaElaNaoApareceEm')}
       </LinhaControle>
       {dados.anterior && (
-        <div className="flex flex-wrap items-center gap-3 border-l-4 border-accent bg-panel-2 px-3 py-2 text-[13px]">
+        <div className="flex flex-wrap items-center gap-3 border-l-4 border-accent bg-panel-2 px-3 py-2 text-meta">
           <span className="flex-1">
             {t('painelMod.versaoAnteriorGuardada')} <b>{dados.anterior}</b>
           </span>
           <Botao
             tamanho="pequeno"
-            disabled={!!ocupado}
+            disabled={parado}
             onClick={() =>
               rodar(
                 'voltar',
@@ -621,7 +603,7 @@ function Versoes({
         />
       )}
       {!dados.versoes.length ? (
-        <p className="text-[13px] text-muted">
+        <p className="text-meta text-muted">
           {item.fonte === 'manual'
             ? t('painelMod.esteModFoiInstaladoA')
             : t('painelMod.naoAcheiVersoesDesteMod')}
@@ -630,7 +612,7 @@ function Versoes({
         <CardPainel titulo={t('painelMod.versoesCompativeis', { length: dados.versoes.length })}>
           <ul className="flex flex-col divide-y divide-linha">
             {dados.versoes.map((v) => (
-              <li key={v.id} className="flex items-center gap-3 py-2 text-[13px]">
+              <li key={v.id} className="flex items-center gap-3 py-2 text-meta">
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-bold" title={v.nome}>
                     {v.nome}
@@ -651,7 +633,7 @@ function Versoes({
                 ) : (
                   <Botao
                     tamanho="pequeno"
-                    disabled={!!ocupado}
+                    disabled={parado}
                     onClick={() =>
                       rodar(
                         v.id,

@@ -13,6 +13,10 @@ export const DOMINIOS_CONHECIDOS: readonly string[] = [
   'radmin-vpn.com',
   'tailscale.com',
   'aka.ms',
+  // Ajuda dos erros da conta Microsoft (prévia).
+  'xbox.com',
+  'login.live.com',
+  'account.microsoft.com',
   'lucko.me', // relatórios do spark
   'bluemap.bluecolored.de'
 ]

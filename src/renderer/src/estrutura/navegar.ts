@@ -1,11 +1,11 @@
 import type { Fonte } from '../../../shared/fontes'
-import type { Pagina } from './BarraLateral'
 
 // Abre outra tela a partir de qualquer lugar (ex.: o card de atualizações do Painel abre Software).
-// O App escuta este evento.
+// O App escuta este evento. Os nomes são os das telas antigas do ServSquare; o App leva cada um ao
+// lugar novo (deAntigo, em shared/navegacaoRegras.ts).
 export const EVENTO_ABRIR = 'servsquare:abrir'
 
-export function abrirTela(pagina: Pagina, aba?: string): void {
+export function abrirTela(pagina: string, aba?: string): void {
   window.dispatchEvent(new CustomEvent(EVENTO_ABRIR, { detail: { pagina, aba } }))
 }
 
@@ -66,5 +66,53 @@ export function pegarConviteParaColar(): string | null {
   return t
 }
 
+// Passo 56: o cartão "Nova instalação" do Jogar abre Instalações com o diálogo de criar já aberto.
+let novaPedida = false
+
+export function pedirNovaInstalacao(): void {
+  novaPedida = true
+  irPara({ area: 'play', pagina: 'Instalações' })
+}
+
+export function pegarNovaPedida(): boolean {
+  const pedida = novaPedida
+  novaPedida = false
+  return pedida
+}
+
 // Fase V10: o fundo do servidor ativo mudou (Painel › Fundo): a janela relê o fundo das telas dele.
 export const EVENTO_FUNDO_SERVIDOR = 'hubsquare:fundo-servidor'
+
+// Passo 54: recarrega o app abrindo a página do servidor (depois de criar, importar ou trocar de
+// servidor). Sem esta marca, recarregar volta à mesma tela.
+export const CHAVE_ABRIR_SERVIDOR = 'hubsquare:abrirServidor'
+export const CHAVE_ROTA = 'hubsquare:rota'
+
+export function recarregarNoServidor(): void {
+  try {
+    sessionStorage.setItem(CHAVE_ABRIR_SERVIDOR, '1')
+  } catch {
+    // sem armazenamento: abre no Início
+  }
+  location.reload()
+}
+
+// Passo 60: vai direto para uma rota nova (ex.: o Explorar travado do "Adicionar conteúdo").
+export const EVENTO_ROTA = 'hubsquare:rota'
+
+export function irParaRota(rota: import('../../../shared/navegacaoRegras').Rota): void {
+  window.dispatchEvent(new CustomEvent(EVENTO_ROTA, { detail: rota }))
+}
+
+// Recarrega o app abrindo uma rota (ex.: depois de trocar o servidor ativo pelo Explorar).
+export function recarregarEm(rota: import('../../../shared/navegacaoRegras').Rota): void {
+  try {
+    sessionStorage.setItem(CHAVE_ROTA, JSON.stringify(rota))
+  } catch {
+    // sem armazenamento: recarrega na tela de antes
+  }
+  location.reload()
+}
+
+// Passo 60: o último destino escolhido no Explorar pela barra lateral ("servidor" ou "jogo:<id>").
+export const CHAVE_DESTINO = 'hubsquare:destinoExplorar'

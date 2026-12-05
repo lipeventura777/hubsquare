@@ -25,8 +25,16 @@ import {
 import { dependentes } from '../../../shared/dependentes'
 import { MensagemErro } from '../componentes/MensagemErro'
 import { dataHora, tamanho } from '../componentes/formato'
-import { IconeAtencao, IconeMods, IconeVoltar } from '../icones'
+import { IconeAtencao, IconeMaisAcoes, IconeMods } from '../icones'
+import { botaoIcone } from '../componentes/estilos'
+import {
+  filtrosDoConteudo,
+  noFiltro,
+  situacaoDoItem,
+  type FiltroConteudo
+} from '../../../shared/instanciasRegras'
 import { CardPainel } from '../componentes/paineis'
+import { BarraProgresso } from '../componentes/movimento'
 import {
   Aviso,
   Botao,
@@ -34,16 +42,20 @@ import {
   Campo,
   Dialogo,
   EstadoVazio,
+  EtiquetaFiltro,
   Interruptor,
+  Menu,
   OpcaoRadio,
-  Selecao
+  Selecao,
+  Selo
 } from '../componentes/ui'
-import { CabecalhoDetalhes, CardAcao, DetalhesDoProjeto } from './DetalhesProjeto'
+import { CardAcao, DetalhesDoProjeto } from './DetalhesProjeto'
+import { DadosDoItem, PainelDeConteudo, type AbaDoPainel } from './PainelDeConteudo'
 import { DialogoPlano } from './DialogoPlano'
 import { COR_ETIQUETA } from './etiquetas'
 import { PainelMod } from './PainelMod'
+import { IconeProjeto } from './TelaMods'
 import {
-  AbasDeTipo,
   BarraDeBusca,
   CardProjeto,
   EsqueletoDeCards,
@@ -146,17 +158,40 @@ function detalheDoCard(i: ItemInstalado): string | undefined {
   return undefined
 }
 
+// Só mods/plugins e "outros" têm ativo e desativado.
+const comEstado = (i: ItemInstalado): boolean =>
+  i.categoria === 'extras' || i.categoria === 'outros'
+
+// Nome da etiqueta de filtro: "Tudo", "Atualizações" ou o nome do tipo.
+function nomeDoFiltro(f: FiltroConteudo, info: InfoServidor): string {
+  if (f === 'tudo') return t('instalados.tudo')
+  if (f === 'atualizacoes') return t('instalados.atualizacoes')
+  return nomeDaAba(f, info)
+}
+
 const ehArquivo = (i: ItemInstalado): boolean =>
   i.categoria === 'extras' || i.categoria === 'datapack' || i.categoria === 'outros'
 
 export function Instalados({
   info,
   estado,
-  aoMudar
+  aoMudar,
+  aoAdicionar,
+  ferramentas,
+  acoesDoModpack,
+  filtroInicial = 'tudo',
+  painelAtualizacoes
 }: {
   info: InfoServidor
   estado: EstadoServidor
   aoMudar: () => Promise<void>
+  aoAdicionar?: () => void // Adicionar conteúdo: abre o Explorar com esta instância de destino
+  ferramentas?: React.ReactNode // botões a mais na linha de ferramentas (ex.: Testar no meu jogo)
+  acoesDoModpack?: React.ReactNode // botões da faixa do modpack (Trocar versão, Pacote pros amigos)
+  filtroInicial?: FiltroConteudo
+  // com a etiqueta Atualizações: versões e "Baixe pelo site"; cada nome abre o painel do mod.
+  // `mudancas` cresce a cada ação feita aqui, para a lista se reler.
+  painelAtualizacoes?: (abrir: (arquivo: string) => void, mudancas: number) => React.ReactNode
 }): React.JSX.Element {
   const api = useApi()
   const ligado = estado !== 'desligado'
@@ -164,17 +199,14 @@ export function Instalados({
   const [lista, setLista] = useState<ListaInstalados | null>(null)
   const [removidos, setRemovidos] = useState<ItemRemovido[]>([])
   const [erro, setErro] = useState<ErroTela | null>(null)
-  const [aba, setAba] = useState<CategoriaInstalado>(
-    EXTRAS_TIPOS[info.tipo] ? 'extras' : info.jogador ? 'amigos' : 'datapack'
-  )
+  const [filtro, setFiltro] = useState<FiltroConteudo>(filtroInicial)
   const [termo, setTermo] = useState('')
   const [ordem, setOrdem] = useState<Ordem>('nome')
   const [fonte, setFonte] = useState<FonteInstalado | null>(null)
   const [situacao, setSituacao] = useState<'ativos' | 'desativados' | null>(null)
-  const [comAtualizacao, setComAtualizacao] = useState(false)
   const [mundo, setMundo] = useState<string | null>(null)
-  const [vista, setVista] = usePreferencia('servsquare:instalados-vista', 'grade')
-  const [painelSalvo, setPainel] = usePreferencia('servsquare:instalados-filtros', 'aberto')
+  // Passo 55: os filtros de sempre ficam em "Mais filtros", fechado até a pessoa abrir.
+  const [painelSalvo, setPainel] = usePreferencia('servsquare:instalados-filtros', 'fechado')
   const painel = painelSalvo === 'aberto'
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set())
   const [confirmar, setConfirmar] = useState<ItemInstalado[] | null>(null)
@@ -190,14 +222,6 @@ export function Instalados({
   const tamanhoPagina = tamanhoValido(Number(tamanhoSalvo))
   const [paginaDe, setPaginaDe] = useState({ chave: '', pagina: 1 })
   const topo = useRef<HTMLDivElement>(null)
-  const rolagemAntes = useRef<number | null>(null)
-  // Voltar dos detalhes: a lista reaparece na mesma posição da rolagem.
-  useEffect(() => {
-    if (aberto || rolagemAntes.current === null) return
-    const r = topo.current?.closest<HTMLElement>('.overflow-auto')
-    if (r) r.scrollTop = rolagemAntes.current
-    rolagemAntes.current = null
-  }, [aberto])
   const [agora, setAgora] = useState(() => Date.now())
   // Fase 25
   const [modAberto, setModAberto] = useState<string | null>(null) // painel lateral (chave)
@@ -246,7 +270,9 @@ export function Instalados({
   }, [estado, carregar])
   useEffect(() => api.aoMudarBackups(() => void carregar()), [api, carregar])
 
+  const [mudancas, setMudancas] = useState(0)
   async function depoisDeMudar(): Promise<void> {
+    setMudancas((n) => n + 1)
     await Promise.all([carregar(), aoMudar()])
   }
 
@@ -404,28 +430,47 @@ export function Instalados({
     await depoisDeMudar()
   }
 
-  if (!lista) return <EsqueletoDeCards vista={vista} />
+  // A primeira leitura falhou: o erro e outra tentativa, em vez do esqueleto para sempre.
+  if (!lista && erro)
+    return (
+      <>
+        <MensagemErro erro={erro} />
+        <Botao className="self-start" onClick={() => void carregar()}>
+          {t('explorar.tentarDeNovo')}
+        </Botao>
+      </>
+    )
+
+  // Enquanto lê os .jar, "Analisando 37 de 150" com a barra, em cima do esqueleto.
+  if (!lista)
+    return (
+      <>
+        {progresso && progresso.total > 0 && (
+          <div className="flex flex-col gap-2" aria-live="polite" data-analise-mods>
+            <span className="text-meta">{progresso.etapa}</span>
+            <BarraProgresso
+              rotulo={progresso.etapa}
+              valor={progresso.recebido}
+              maximo={progresso.total}
+            />
+          </div>
+        )}
+        <EsqueletoDeCards vista="lista" />
+      </>
+    )
 
   const todos = lista.itens
-  const contar = (c: CategoriaInstalado): number => todos.filter((i) => i.categoria === c).length
-  const abas = (
-    ['extras', 'datapack', 'resourcepack', 'amigos', 'modpack', 'outros'] as const
-  ).filter((c) =>
-    info.jogador
-      ? c === 'amigos' || c === 'outros' || (c === 'extras' && !!EXTRAS_TIPOS[info.tipo])
-      : c === 'extras'
-        ? !!EXTRAS_TIPOS[info.tipo]
-        : c !== 'modpack' || contar(c) > 0
-  )
+  const filtros = filtrosDoConteudo(todos)
+  const modpack = todos.find((i) => i.categoria === 'modpack')
+  const doPack = todos.filter((i) => i.doModpack).length
   const mundos = [...new Set(todos.flatMap((i) => (i.mundo ? [i.mundo] : [])))]
-  const temEstado = aba === 'extras' || aba === 'outros'
+  const temEstado = todos.some(comEstado)
 
   const visiveis = todos
-    .filter((i) => i.categoria === aba)
+    .filter((i) => noFiltro(i, filtro))
     .filter((i) => !termo || i.titulo.toLowerCase().includes(termo.trim().toLowerCase()))
     .filter((i) => !fonte || i.fonte === fonte)
-    .filter((i) => !temEstado || !situacao || i.ativo === (situacao === 'ativos'))
-    .filter((i) => !comAtualizacao || i.atualizacao)
+    .filter((i) => !situacao || (comEstado(i) && i.ativo === (situacao === 'ativos')))
     .filter((i) => !mundo || i.mundo === mundo)
     .filter((i) => !comProblema || i.problemas.length > 0)
     .filter((i) => !categoriaFiltro || i.categorias.includes(categoriaFiltro))
@@ -439,12 +484,11 @@ export function Instalados({
     )
   // A busca e os filtros valem antes de dividir em páginas.
   const chaveFiltros = JSON.stringify([
-    aba,
+    filtro,
     termo,
     ordem,
     fonte,
     situacao,
-    comAtualizacao,
     mundo,
     comProblema,
     categoriaFiltro,
@@ -457,10 +501,7 @@ export function Instalados({
     tamanhoPagina
   )
   const naPagina = visiveis.slice((pagina - 1) * tamanhoPagina, pagina * tamanhoPagina)
-  function abrirItem(i: ItemInstalado): void {
-    rolagemAntes.current = topo.current?.closest<HTMLElement>('.overflow-auto')?.scrollTop ?? 0
-    setAberto(i)
-  }
+  const abrirItem = setAberto
   function irPara(p: number): void {
     setPaginaDe({ chave: chaveFiltros, pagina: p })
     topo.current?.scrollIntoView({ block: 'start' })
@@ -477,7 +518,7 @@ export function Instalados({
           }
         ]
       : []),
-    ...(temEstado && situacao
+    ...(situacao
       ? [
           {
             rotulo:
@@ -485,9 +526,6 @@ export function Instalados({
             aoTirar: () => setSituacao(null)
           }
         ]
-      : []),
-    ...(comAtualizacao
-      ? [{ rotulo: t('instalados.comAtualizacao'), aoTirar: () => setComAtualizacao(false) }]
       : []),
     ...(mundo
       ? [{ rotulo: t('instalados.mundo2', { mundo }), aoTirar: () => setMundo(null) }]
@@ -513,7 +551,7 @@ export function Instalados({
       : [])
   ]
   const categorias = [
-    ...new Set(todos.filter((i) => i.categoria === aba).flatMap((i) => i.categorias))
+    ...new Set(todos.filter((i) => noFiltro(i, filtro)).flatMap((i) => i.categorias))
   ].sort()
   const comProblemas = todos.filter((i) => i.problemas.length > 0).length
   const modsEscolhidos = escolhidos.filter(
@@ -557,13 +595,6 @@ export function Instalados({
           style={{ background: COR_ETIQUETA[i.cor].hex }}
         />
       )}
-      {i.problemas.length > 0 && (
-        <Etiqueta tom="aviso">
-          <IconeAtencao className="inline-block h-3.5 w-3.5 shrink-0 align-[-2px]" />{' '}
-          {i.problemas.length}{' '}
-          {i.problemas.length === 1 ? t('instalados.problema') : t('instalados.problemas')}
-        </Etiqueta>
-      )}
       {i.travado && <Etiqueta>{t('instalados.versaoTravada')}</Etiqueta>}
       {i.removerAoDesligar && (
         <Etiqueta tom="aviso">{t('instalados.seraRemovidoAoDesligar')}</Etiqueta>
@@ -574,12 +605,70 @@ export function Instalados({
       {(i.pendente === 'ativar' || i.pendente === 'desativar') && (
         <Etiqueta tom="aviso">{t('instalados.mudaAoDesligar')}</Etiqueta>
       )}
-      {i.atualizacao && <Etiqueta tom="accent">{t('instalados.atualizacaoDisponivel')}</Etiqueta>}
+      {i.doModpack && <Etiqueta>{t('instalados.doModpack')}</Etiqueta>}
       {i.mundoAtivo && <Etiqueta tom="accent">{t('instalados.mundoAtivo')}</Etiqueta>}
-      {temEstado && !i.ativo && <Etiqueta>{t('instalados.desativado')}</Etiqueta>}
+      {comEstado(i) && !i.ativo && <Etiqueta>{t('instalados.desativado')}</Etiqueta>}
       {i.obrigatorio && <Etiqueta>{t('instalados.obrigatorio')}</Etiqueta>}
     </>
   )
+
+  // Situação da linha: Problema, Nova versão ou Em dia (este só quando a fonte é conhecida).
+  const situacaoDe = (i: ItemInstalado): React.ReactNode => {
+    const s = situacaoDoItem(i)
+    if (s === 'problema')
+      return <Selo tom="perigo">{t('instalados.nProblemas', { count: i.problemas.length })}</Selo>
+    if (s === 'nova') return <Selo tom="aviso">{t('instalados.novaVersao')}</Selo>
+    return i.projetoId ? <Selo>{t('instalados.emDia')}</Selo> : null
+  }
+
+  // Menu da linha: Detalhes, Atualizar e Remover (nunca um botão vermelho em cada linha).
+  const menuDaLinha = (i: ItemInstalado): React.ReactNode => {
+    const ehMod = i.chave.startsWith('extras:')
+    const itens = [
+      ...(ehMod || i.projetoId
+        ? [
+            {
+              rotulo: t('instalados.detalhes'),
+              aoClicar: () => (ehMod ? setModAberto(i.chave) : setAberto(i))
+            }
+          ]
+        : []),
+      ...(ehMod && i.atualizacao
+        ? [
+            {
+              rotulo: t('instalados.atualizar'),
+              aoClicar: () =>
+                void rodar(
+                  () => api.atualizarMods([arquivoDe(i)]),
+                  t('instalados.atualizadoUm', { titulo: i.titulo, aoDesligar })
+                )
+            }
+          ]
+        : []),
+      ...(i.removivel
+        ? [
+            {
+              rotulo: i.removerAoDesligar
+                ? t('instalados.seraRemovidoAoDesligar')
+                : t('instalados.remover'),
+              desabilitado: i.removerAoDesligar,
+              aoClicar: () => setConfirmar([i])
+            }
+          ]
+        : [])
+    ]
+    if (!itens.length) return null
+    return (
+      <Menu
+        rotulo={t('instalados.maisAcoesPara', { titulo: i.titulo })}
+        classeBotao={botaoIcone}
+        desabilitado={ocupado}
+        itens={itens}
+      >
+        <IconeMaisAcoes />
+      </Menu>
+    )
+  }
 
   // PlaySquare: a frase de compatibilidade no card (some se o jogador escondeu esse aviso).
   const fraseNoJogo = (i: ItemInstalado): string | undefined => {
@@ -632,7 +721,7 @@ export function Instalados({
         aoClicar: () => remover(tudo)
       }}
     >
-      <div className="flex flex-col gap-3 text-[13px]">
+      <div className="flex flex-col gap-3 text-meta">
         <p>{t('instalados.istoSai')}</p>
         <ul className="flex max-h-48 flex-col gap-1 overflow-auto">
           {alvos.map((i) => (
@@ -684,71 +773,47 @@ export function Instalados({
     </>
   )
 
-  // ---------- Detalhes ----------
+  // ---------- Detalhes (Passo 56: painel lateral por cima da lista) ----------
 
-  if (aberto) {
-    const voltar = (): void => setAberto(null) // a lista volta na mesma página e posição
-    const extra = (
-      <>
-        {botaoRemover(aberto, false)}
-        {aberto.removerAoDesligar && (
-          <span className="text-xs text-warning">{t('instalados.seraRemovidoAoDesligarO')}</span>
-        )}
-      </>
-    )
-    const arquivo = (
-      <CardPainel titulo={t('instalados.noServidor')}>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13px]">
-          <dt className="text-muted">{t('instalados.onde')}</dt>
-          <dd className="break-all">{onde(aberto)}</dd>
-          <dt className="text-muted">{t('instalados.fonte2')}</dt>
-          <dd>{NOMES_FONTE[aberto.fonte]}</dd>
-          <dt className="text-muted">{t('instalados.versao')}</dt>
-          <dd>{aberto.versao ?? '—'}</dd>
-          <dt className="text-muted">{t('instalados.tamanho')}</dt>
-          <dd>{aberto.tamanho !== null ? tamanho(aberto.tamanho) : '—'}</dd>
-          <dt className="text-muted">{t('instalados.instaladoEm')}</dt>
-          <dd>{aberto.data ? dataHora(aberto.data) : '—'}</dd>
-        </dl>
-      </CardPainel>
-    )
-    return (
-      <div className="flex flex-col gap-4">
-        {avisos}
-        {aberto.projetoId && aberto.fonte !== 'manual' ? (
-          <>
-            <DetalhesDoProjeto
-              key={aberto.chave}
-              projeto={{ id: aberto.projetoId, titulo: aberto.titulo }}
-              fonte={aberto.fonte}
-              tipo={aberto.tipo}
-              info={info}
-              rotuloVoltar={t('instalados.voltarAosInstalados')}
-              aoVoltar={voltar}
-              aoMudar={depoisDeMudar}
-              extra={extra}
-              semAcaoPrincipal={aberto.categoria === 'modpack'}
-            />
-            {arquivo}
-          </>
-        ) : (
-          // Fonte desconhecida: o mesmo layout, só com o que o app sabe do arquivo.
-          <div className="flex flex-col gap-6">
-            <Botao tamanho="pequeno" className="self-start" onClick={voltar}>
-              <IconeVoltar className="mr-1 inline h-[1em] w-[1em] align-[-0.125em]" />
-              {t('instalados.voltarAosInstalados')}
-            </Botao>
-            <CabecalhoDetalhes icone={aberto.icone} titulo={aberto.titulo} linha={linha(aberto)} />
-            <CardAcao frase={fraseDaAba(aberto.categoria, info)}>
-              <div className="flex flex-wrap items-center gap-2">{extra}</div>
-            </CardAcao>
-            {arquivo}
-          </div>
-        )}
-        {dialogo}
-      </div>
-    )
-  }
+  // O arquivo no disco, na lista de dados do painel.
+  const dadosDoArquivo = (i: ItemInstalado): [string, React.ReactNode][] => [
+    [
+      t('painelMod.noArquivo'),
+      <span key="onde" className="break-all">
+        {onde(i)}
+      </span>
+    ],
+    [t('instalados.versao'), i.versao ?? '—'],
+    [t('instalados.tamanho'), i.tamanho !== null ? tamanho(i.tamanho) : '—'],
+    [t('instalados.instaladoEm'), i.data ? dataHora(i.data) : '—']
+  ]
+
+  const painelDoItem =
+    aberto &&
+    (aberto.projetoId && aberto.fonte !== 'manual' ? (
+      <DetalhesDoProjeto
+        key={aberto.chave}
+        projeto={{ id: aberto.projetoId, titulo: aberto.titulo, icone: aberto.icone }}
+        fonte={aberto.fonte}
+        tipo={aberto.tipo}
+        info={info}
+        aoFechar={() => setAberto(null)}
+        aoMudar={depoisDeMudar}
+        extra={botaoRemover(aberto, false)}
+        dados={dadosDoArquivo(aberto)}
+        semAcaoPrincipal={aberto.categoria === 'modpack'}
+      />
+    ) : (
+      // Fonte desconhecida: o mesmo painel, só com o que o app sabe do arquivo.
+      <PainelDoArquivo
+        key={aberto.chave}
+        item={aberto}
+        frase={fraseDaAba(aberto.categoria, info)}
+        dados={dadosDoArquivo(aberto)}
+        aoFechar={() => setAberto(null)}
+        remover={botaoRemover(aberto, false)}
+      />
+    ))
 
   // ---------- Lista ----------
 
@@ -756,23 +821,37 @@ export function Instalados({
 
   return (
     <div className="flex flex-col gap-4">
-      <AbasDeTipo
-        rotulo={t('instalados.oQueEstaInstalado')}
-        abas={abas.map((c) => ({ id: c, nome: nomeDaAba(c, info), contador: contar(c) }))}
-        ativa={aba}
-        aoEscolher={(c) => {
-          setAba(c)
-          setSelecionados(new Set())
-        }}
-      />
-      <p className="border-l-4 border-accent bg-panel px-4 py-2 text-[13px]">
-        {fraseDaAba(aba, info)}
-      </p>
+      {modpack && (
+        // Faixa do modpack (ESPEC-UI seção 7, Servidor › Conteúdo).
+        <section
+          data-testid="faixa-modpack"
+          aria-label={t('instalados.modpack')}
+          className="flex flex-wrap items-center gap-4 rounded-(--raio-item) border border-borda bg-superficie px-4 py-3"
+        >
+          <IconeProjeto url={modpack.icone} titulo={modpack.titulo} tam={48} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-cartao font-bold" title={modpack.titulo}>
+              {modpack.titulo} {modpack.versao}
+            </p>
+            <p className="text-secundario text-texto-suave">
+              {t('instalados.vieramDoModpack', { count: doPack })}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {modpack.projetoId && (
+              <Botao tamanho="pequeno" onClick={() => abrirItem(modpack)}>
+                {t('instalados.detalhes')}
+              </Botao>
+            )}
+            {acoesDoModpack}
+          </div>
+        </section>
+      )}
       {lista.semInternet && <Aviso tipo="atencao">{t('instalados.semConexaoComOModrinth')}</Aviso>}
       {travamento && (
         <section
           aria-label={t('instalados.travamento')}
-          className="isolate flex flex-col gap-3 overflow-hidden rounded-(--raio-pequeno) border-l-4 border-danger bg-danger/12 px-4 py-3 text-[13px]"
+          className="isolate flex flex-col gap-3 overflow-hidden rounded-(--raio-pequeno) border-l-4 border-danger bg-danger/12 px-4 py-3 text-meta"
         >
           <p>
             <b>{info.jogador ? t('instalados.oJogoTravou') : t('instalados.oServidorTravou')}</b>{' '}
@@ -833,54 +912,98 @@ export function Instalados({
           </div>
         </section>
       )}
-      {deMods && aba === 'extras' && comProblemas > 0 && !comProblema && (
+      {deMods && comProblemas > 0 && !comProblema && (
         <Aviso tipo="atencao">
           <span className="flex-1">
             {comProblemas} {comProblemas === 1 ? t('instalados.modTem') : t('instalados.modsTem')}{' '}
             {t('instalados.problemaCliqueNoModPara')}
           </span>
-          <Botao variante="atencao" tamanho="pequeno" onClick={() => setComProblema(true)}>
+          <Botao variante="secundario" tamanho="pequeno" onClick={() => setComProblema(true)}>
             {t('instalados.verSoEsses')}
           </Botao>
         </Aviso>
       )}
       {avisos}
-      {deMods && aba === 'extras' && (
-        <div className="flex flex-wrap gap-2">
-          <Botao
-            tamanho="pequeno"
-            onClick={async () => {
-              const r = await api.exportarListaMods()
-              if (!r.ok) setErro(r.erro)
-              else if (r.valor) setAviso(t('instalados.listaSalvaEm', { valor: r.valor }))
+
+      {/* Linha de ferramentas: busca, Mais filtros, ordem e as ações da instância. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-[24rem] flex-1">
+          <BarraDeBusca
+            painel={painel}
+            aoAlternarPainel={() => setPainel(painel ? 'fechado' : 'aberto')}
+            termo={termo}
+            aoMudarTermo={setTermo}
+            rotuloBusca={t('instalados.procurarEntre', { count: filtros[0].n })}
+            ordens={ORDENS}
+            ordem={ordem}
+            aoOrdenar={setOrdem}
+          />
+        </div>
+        {ferramentas}
+        {deMods && (
+          <Menu
+            rotulo={t('instalados.maisAcoes')}
+            classeBotao={`${botaoIcone} border border-borda`}
+            desabilitado={ocupado}
+            itens={[
+              ...(todos.some((i) => i.atualizacao && i.chave.startsWith('extras:'))
+                ? [
+                    {
+                      rotulo: t('instalados.atualizarTodos'),
+                      aoClicar: () =>
+                        void emLote(
+                          'atualizar',
+                          todos.filter((i) => i.chave.startsWith('extras:'))
+                        )
+                    }
+                  ]
+                : []),
+              {
+                rotulo: t('instalados.exportarLista'),
+                aoClicar: async () => {
+                  const r = await api.exportarListaMods()
+                  if (!r.ok) setErro(r.erro)
+                  else if (r.valor) setAviso(t('instalados.listaSalvaEm', { valor: r.valor }))
+                }
+              },
+              { rotulo: t('instalados.importarLista'), aoClicar: () => void importar() }
+            ]}
+          >
+            <IconeMaisAcoes />
+          </Menu>
+        )}
+        {aoAdicionar && (
+          <Botao variante="primario" data-testid="adicionar-conteudo" onClick={aoAdicionar}>
+            {t('instalados.adicionarConteudo')}
+          </Botao>
+        )}
+      </div>
+      <div
+        role="group"
+        aria-label={t('instalados.oQueEstaInstalado')}
+        className="flex flex-wrap items-center gap-2"
+      >
+        {filtros.map((f) => (
+          <EtiquetaFiltro
+            key={f.id}
+            ativa={filtro === f.id}
+            contagem={f.n}
+            aoClicar={() => {
+              setFiltro(f.id)
+              setSelecionados(new Set())
             }}
           >
-            {t('instalados.exportarLista')}
-          </Botao>
-          <Botao tamanho="pequeno" onClick={importar}>
-            {t('instalados.importarLista')}
-          </Botao>
-        </div>
-      )}
-
-      <BarraDeBusca
-        painel={painel}
-        aoAlternarPainel={() => setPainel(painel ? 'fechado' : 'aberto')}
-        termo={termo}
-        aoMudarTermo={setTermo}
-        rotuloBusca={t('instalados.procurarEm', { nomeDaAba: nomeDaAba(aba, info) })}
-        ordens={ORDENS}
-        ordem={ordem}
-        aoOrdenar={setOrdem}
-        vista={vista}
-        aoMudarVista={setVista}
-      />
+            <span data-filtro={f.id} className={f.id === 'atualizacoes' ? 'text-aviso' : ''}>
+              {nomeDoFiltro(f.id, info)}
+            </span>
+          </EtiquetaFiltro>
+        ))}
+      </div>
       <EtiquetasDeFiltro
         itens={ativos}
         aoLimpar={() => {
           setFonte(null)
           setSituacao(null)
-          setComAtualizacao(false)
           setMundo(null)
           setComProblema(false)
           setCategoriaFiltro(null)
@@ -930,7 +1053,7 @@ export function Instalados({
                 </OpcaoRadio>
               </GrupoFiltro>
             )}
-            {(aba === 'datapack' || aba === 'outros') && mundos.length > 0 && (
+            {mundos.length > 0 && (
               <GrupoFiltro titulo={t('instalados.mundo3')}>
                 <Selecao
                   aria-label={t('instalados.mundo3')}
@@ -947,14 +1070,9 @@ export function Instalados({
               </GrupoFiltro>
             )}
             <GrupoFiltro titulo={t('instalados.outros')}>
-              <CaixaSelecao marcada={comAtualizacao} aoMudar={setComAtualizacao}>
-                {t('instalados.soComAtualizacao')}
+              <CaixaSelecao marcada={comProblema} aoMudar={setComProblema}>
+                {t('instalados.soComProblema')}
               </CaixaSelecao>
-              {temEstado && (
-                <CaixaSelecao marcada={comProblema} aoMudar={setComProblema}>
-                  {t('instalados.soComProblema')}
-                </CaixaSelecao>
-              )}
             </GrupoFiltro>
             {categorias.length > 0 && (
               <GrupoFiltro titulo={t('instalados.categoria2')}>
@@ -991,7 +1109,13 @@ export function Instalados({
           </PainelDeFiltros>
         )}
 
-        <div ref={topo} className="flex min-w-0 flex-1 scroll-mt-4 flex-col gap-3">
+        <div
+          ref={topo}
+          tabIndex={-1}
+          className="flex min-w-0 flex-1 scroll-mt-4 flex-col gap-3 outline-none focus-visible:rounded-(--raio-item) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-destaque"
+        >
+          {filtro === 'atualizacoes' &&
+            painelAtualizacoes?.((arquivo) => setModAberto(`extras:${arquivo}`), mudancas)}
           {visiveis.length > 0 && (
             <TopoDaLista
               pagina={pagina}
@@ -1000,6 +1124,13 @@ export function Instalados({
               aoMudarTamanho={(t) => setTamanhoSalvo(String(t))}
             />
           )}
+          <BarraDePaginas
+            pagina={pagina}
+            tamanho={tamanhoPagina}
+            total={visiveis.length}
+            aoIr={irPara}
+            emCima
+          />
           {visiveis.some(podeSelecionar) && (
             <div className="flex flex-wrap items-center gap-3">
               <CaixaSelecao
@@ -1072,16 +1203,16 @@ export function Instalados({
             <EstadoVazio
               icone={<IconeMods />}
               titulo={
-                contar(aba) ? t('instalados.nadaComEssesFiltros') : t('instalados.nadaAquiAinda')
+                filtros[0].n ? t('instalados.nadaComEssesFiltros') : t('instalados.nadaAquiAinda')
               }
               texto={
-                contar(aba)
+                filtros[0].n
                   ? t('instalados.tireAlgunsFiltrosParaVer')
                   : t('instalados.procureNoExplorarEInstale')
               }
             />
           ) : (
-            <ListaDeCards vista={vista}>
+            <ListaDeCards vista="lista">
               {naPagina.map((i) => (
                 <CardProjeto
                   key={i.chave}
@@ -1089,7 +1220,7 @@ export function Instalados({
                   titulo={i.titulo}
                   linha={linha(i)}
                   descricao={i.nota || fraseNoJogo(i) || detalheDoCard(i)}
-                  vista={vista}
+                  vista="lista"
                   aoAbrir={() =>
                     i.chave.startsWith('extras:')
                       ? setModAberto(i.chave)
@@ -1105,6 +1236,7 @@ export function Instalados({
                   }
                   acoes={
                     <>
+                      {situacaoDe(i)}
                       {i.chave.startsWith('extras:') && i.pendente !== 'instalar' && (
                         <Interruptor
                           ligado={i.ativo}
@@ -1115,7 +1247,7 @@ export function Instalados({
                           aoMudar={(v) => alternar(i, v)}
                         />
                       )}
-                      {botaoRemover(i)}
+                      {menuDaLinha(i)}
                     </>
                   }
                 />
@@ -1127,11 +1259,12 @@ export function Instalados({
             tamanho={tamanhoPagina}
             total={visiveis.length}
             aoIr={irPara}
+            inicio={topo}
           />
         </div>
       </div>
 
-      {deMods && aba === 'extras' && (
+      {deMods && (
         <CardPainel titulo={t('instalados.perfisDeMods')}>
           <p className="mb-3 text-xs text-muted">{t('instalados.umPerfilGuardaQuaisMods')}</p>
           {perfis.length > 0 && (
@@ -1187,7 +1320,7 @@ export function Instalados({
             </ul>
           )}
           <form
-            className="flex max-w-[480px] gap-2"
+            className="flex max-w-[32rem] gap-2"
             onSubmit={async (e) => {
               e.preventDefault()
               if (
@@ -1245,6 +1378,7 @@ export function Instalados({
         </CardPainel>
       )}
 
+      {painelDoItem}
       {modItem && (
         <PainelMod
           key={modItem.chave}
@@ -1256,6 +1390,15 @@ export function Instalados({
           aoCorrigir={corrigir}
           aoRemover={() => setConfirmar([modItem])}
           aoAlternar={(v) => alternar(modItem, v)}
+          aoAtualizar={
+            modItem.atualizacao && !modItem.travado
+              ? () =>
+                  void rodar(
+                    () => api.atualizarMods([arquivoDe(modItem)]),
+                    t('instalados.atualizadoUm', { titulo: modItem.titulo, aoDesligar })
+                  )
+              : null
+          }
           aoAbrirPagina={
             modItem.projetoId && modItem.fonte !== 'manual'
               ? () => {
@@ -1277,5 +1420,47 @@ export function Instalados({
       />
       {dialogo}
     </div>
+  )
+}
+
+// Item de fonte desconhecida (sem projeto): o painel só com o que o app sabe do arquivo.
+function PainelDoArquivo({
+  item,
+  frase,
+  dados,
+  aoFechar,
+  remover
+}: {
+  item: ItemInstalado
+  frase: string
+  dados: [string, React.ReactNode][]
+  aoFechar: () => void
+  remover: React.ReactNode
+}): React.JSX.Element {
+  const [aba, setAba] = useState<AbaDoPainel>('geral')
+  return (
+    <PainelDeConteudo
+      rotulo={item.titulo}
+      icone={item.icone}
+      titulo={item.titulo}
+      linha={NOMES_FONTE[item.fonte]}
+      aba={aba}
+      aoMudarAba={setAba}
+      aoFechar={aoFechar}
+      rodape={remover && <span className="ml-auto">{remover}</span>}
+    >
+      {aba === 'geral' ? (
+        <>
+          <CardAcao frase={frase}>{null}</CardAcao>
+          <DadosDoItem itens={dados} />
+        </>
+      ) : (
+        <EstadoVazio
+          icone={<IconeMods />}
+          titulo={aba === 'versoes' ? t('painelMod.versoes') : t('painelMod.configuracao')}
+          texto={t('painelMod.semConfiguracao')}
+        />
+      )}
+    </PainelDeConteudo>
   )
 }

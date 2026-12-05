@@ -30,6 +30,9 @@ files:
   # Arquivos soltos desta máquina (logs com caminhos do PC, sessões de navegador): nunca no app.
   - '!**/*.log'
   - '!.playwright-mcp/**'
+  # Nada oculto da raiz (ajustes das ferramentas desta máquina) nem sobras dos testes.
+  - '!.*{,/**}'
+  - '!test-results{,/**}'
 # O ícone da bandeja fica fora do asar para o Windows conseguir ler.
 asarUnpack:
   - resources/**

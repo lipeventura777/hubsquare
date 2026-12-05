@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Page } from '@playwright/test'
-import { area, criarPeloAssistente, expect, test, type AppDeTeste } from './apoio'
+import { criarPeloAssistente, expect, pagina, test, visitarTelas, type AppDeTeste } from './apoio'
 import { MC } from './simulado'
 
 // Fase V8: telas mais largas. Abre todas as telas (e abas) do ServSquare e do PlaySquare em
@@ -27,6 +27,7 @@ interface Medida {
   rolaDeLado: string[]
   linhaLonga: { texto: string; chars: number }[]
   vazia: boolean
+  limite: number
 }
 
 async function medir(j: Page): Promise<Medida> {
@@ -83,7 +84,13 @@ async function medir(j: Page): Promise<Medida> {
     }
     // Tela vazia ou de "preparar": um aviso centralizado no painel, de propósito estreito.
     const vazia = !!main.querySelector('.estado-vazio')
-    return { painel: rm.width, usado: direita - rm.left, rolaDeLado, linhaLonga, vazia }
+    // Passo 54: a ESPEC-UI limita a coluna da página (1600 px; 880 px em formulários). O teto do
+    // uso é essa largura máxima, quando ela é menor que a parte do painel pedida.
+    const limites = [...main.querySelectorAll('.coluna-pagina')]
+      .map((c) => parseFloat(getComputedStyle(c).maxWidth))
+      .filter((n) => Number.isFinite(n))
+    const limite = limites.length ? Math.max(...limites) : Infinity
+    return { painel: rm.width, usado: direita - rm.left, rolaDeLado, linhaLonga, vazia, limite }
   })
 }
 
@@ -99,28 +106,6 @@ async function tamanho(a: AppDeTeste, w: number, h: number): Promise<void> {
   await a.janela.waitForTimeout(250)
 }
 
-// Todas as telas da barra lateral da área e, em cada uma, todas as abas do cabeçalho.
-async function telas(j: Page, visitar: (nome: string) => Promise<void>): Promise<void> {
-  const nomes = await j
-    .locator('nav[aria-label="Seções"] [data-indicador]')
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-indicador')!))
-  for (const nome of nomes) {
-    await j.locator(`nav[aria-label="Seções"] [data-indicador="${nome}"]`).click()
-    const abas = j.locator('header [role="tab"]')
-    const n = await abas.count()
-    if (!n) {
-      await visitar(nome)
-      continue
-    }
-    for (let i = 0; i < n; i++) {
-      const aba = abas.nth(i)
-      const rotulo = (await aba.innerText()).replace(/\s+/g, ' ').trim()
-      await aba.click()
-      await visitar(`${nome} › ${rotulo}`)
-    }
-  }
-}
-
 test('telas mais largas: sem rolagem lateral, largura usada e linhas curtas', async ({ abrir }) => {
   test.setTimeout(20 * 60_000)
   mkdirSync(PASTA, { recursive: true })
@@ -128,7 +113,7 @@ test('telas mais largas: sem rolagem lateral, largura usada e linhas curtas', as
   const j = a.janela
   await criarPeloAssistente(j, 'Servidor Largo', MC)
   // Software: com o software e a versão atuais escolhidos, o botão fica desligado com a dica.
-  await j.locator('nav[aria-label="Seções"] [data-indicador="Software"]').click()
+  await pagina(j, 'Software')
   const dica = j.locator('span[title="Este já é o software atual"]')
   await expect(dica).toBeVisible()
   await expect(dica.getByRole('button')).toBeDisabled()
@@ -140,25 +125,23 @@ test('telas mais largas: sem rolagem lateral, largura usada e linhas curtas', as
 
   for (const [w, h] of JANELAS) {
     await tamanho(a, w, h)
-    for (const nomeArea of ['ServSquare', 'PlaySquare'] as const) {
-      await area(j, nomeArea)
-      await j.waitForTimeout(600) // a barra lateral troca de área com animação
-      await telas(j, async (tela) => {
+    {
+      await visitarTelas(j, async (tela) => {
         const m = await medir(j)
         const pct = Math.round((m.usado / m.painel) * 100)
         relatorio.push(
-          `| ${w}×${h} | ${nomeArea} › ${tela} | ${Math.round(m.usado)} / ${Math.round(m.painel)} | ${pct}% |`
+          `| ${w}×${h} | ${tela} | ${Math.round(m.usado)} / ${Math.round(m.painel)} | ${pct}% |`
         )
-        const onde = `${w}×${h} ${nomeArea} › ${tela}`
+        const onde = `${w}×${h} ${tela}`
         if (m.rolaDeLado.length)
           falhas.push(`${onde}: rola para os lados (${m.rolaDeLado.join(', ')})`)
         for (const l of m.linhaLonga)
           falhas.push(`${onde}: ${l.chars} caracteres por linha ("${l.texto}…")`)
-        if (w === 1920 && !m.vazia && m.usado < Math.min(0.65 * m.painel, 1480))
+        if (w === 1920 && !m.vazia && m.usado < Math.min(0.65 * m.painel, 1480, m.limite - 1))
           falhas.push(`${onde}: usa ${pct}% do painel`)
         if (FOTOGRAFAR.some((f) => tela.startsWith(f)))
           await j.screenshot({
-            path: join(PASTA, `${FASE}-${nomeArea}-${tela.replace(/[›\s/]+/g, '_')}-${w}.png`)
+            path: join(PASTA, `${FASE}-${tela.replace(/[›\s/]+/g, '_')}-${w}.png`)
           })
       })
     }

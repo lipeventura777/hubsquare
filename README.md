@@ -32,18 +32,18 @@
 
 <table>
   <tr>
-    <td><img src="docs/assets/pt-painel.png" alt="Painel do servidor, com o botão LIGAR e o console"></td>
+    <td><img src="docs/assets/pt-painel.png" alt="Visão geral do servidor desligado, com o console, quem está jogando e os atalhos"></td>
     <td><img src="docs/assets/pt-jogar.png" alt="Tela Jogar do PlaySquare, com o botão JOGAR"></td>
   </tr>
   <tr>
-    <td><img src="docs/assets/pt-mods.png" alt="Explorar mods do Modrinth"></td>
-    <td><img src="docs/assets/pt-convites.png" alt="Convite para os amigos, com código e link"></td>
+    <td><img src="docs/assets/pt-mods.png" alt="Explorar, com mods do Modrinth para instalar no servidor"></td>
+    <td><img src="docs/assets/pt-convites.png" alt="Convites nas configurações de conexão do servidor"></td>
   </tr>
 </table>
 
 ## O que é
 
-O HubSquare é um app gratuito para Windows com duas áreas. O **ServSquare** cria, configura e liga um servidor de Minecraft: Java Edition no seu PC, sem mexer em arquivos nem em linha de comando. O **PlaySquare** prepara o jogo de cada amigo com os mesmos mods, packs e endereço do servidor, e abre o jogo sempre pelo **Minecraft Launcher oficial**, com a conta de cada um.
+O HubSquare é um app gratuito para Windows com duas áreas. O **ServSquare** cria, configura e liga um servidor de Minecraft: Java Edition no seu PC, sem mexer em arquivos nem em linha de comando. O **PlaySquare** prepara o jogo de cada amigo com os mesmos mods, packs e endereço do servidor, e abre o jogo com a conta de cada um: direto pelo HubSquare, com a conta Microsoft conectada, ou pelo **Minecraft Launcher oficial**.
 
 ## Destaques
 
@@ -108,7 +108,7 @@ Para os mods ficarem iguais para todo mundo, use **Conexão › Convites › Con
 ## Requisitos
 
 - Windows 10 ou 11, 64 bits.
-- Minecraft: Java Edition original (comprado) e o Minecraft Launcher oficial instalado, para jogar.
+- Minecraft: Java Edition original (comprado), para jogar. Sem entrar com a conta no HubSquare, também o Minecraft Launcher oficial instalado.
 - Internet para baixar o servidor, o Java, os mods e as atualizações.
 - Memória: o app sugere quanto dar ao servidor e ao jogo pela memória do seu PC.
 
@@ -118,13 +118,14 @@ Para os mods ficarem iguais para todo mundo, use **Conexão › Convites › Con
 - O app só fala com os serviços oficiais de cada recurso (Mojang, PaperMC, Modrinth, Adoptium, GitHub e outros). A lista completa está na [política de privacidade](PRIVACY.pt-BR.md).
 - O painel do celular vem desligado, é protegido por PIN e só responde na rede local, no Radmin VPN e no Tailscale. Ele nunca fica aberto na internet.
 - O relatório de erro fica na sua Área de Trabalho; o app nunca envia nada sozinho.
+- Conta Microsoft (opcional): em Configurações › Conta Microsoft, entre com a sua conta para ver o seu nome e a cabeça da sua skin na tela Jogar e para o JOGAR abrir o jogo direto pelo HubSquare. O app confere se a conta tem o Minecraft: Java Edition antes de cada JOGAR. Sem a conta, o jogo abre pelo Minecraft Launcher oficial.
 
 ## Perguntas frequentes
 
 <details>
 <summary>Preciso ter o Minecraft original?</summary>
 
-Sim. O jogo abre pelo Minecraft Launcher oficial, com a sua conta. O HubSquare não faz login na sua conta da Microsoft e não tem modo sem conta original (pirata).
+Sim. O jogo sempre abre com a sua conta original: direto pelo HubSquare, depois de entrar com a conta Microsoft e de o app conferir que ela tem o jogo, ou pelo Minecraft Launcher oficial. Os arquivos do jogo vêm só dos servidores oficiais. O app não tem modo sem conta original (pirata).
 </details>
 
 <details>
@@ -175,8 +176,9 @@ O histórico de cada versão está no [CHANGELOG.md](CHANGELOG.md).
 
 ## Suporte
 
-- No app: **Engrenagem › Sobre › Relatar problema** (também no menu da bandeja e no "Ver detalhes" de qualquer erro). Ele abre a mensagem já preenchida e gera o relatório de erro para anexar.
+- No app: **Configurações › Ajuda e problemas › Relatar problema** (também no menu da bandeja e no "Ver detalhes" de qualquer erro). Ele abre a mensagem já preenchida e gera o relatório de erro para anexar.
 - No GitHub: abra uma [issue](https://github.com/lipeventura777/hubsquare/issues/new/choose) (bug, sugestão ou problema com modpack).
+- Por e-mail: suporte.hubsquare@gmail.com.
 - Falha de segurança: não abra issue pública; veja [SECURITY.md](SECURITY.md).
 
 Quer ajudar no código? Veja [CONTRIBUTING.md](CONTRIBUTING.md).

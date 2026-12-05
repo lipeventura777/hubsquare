@@ -1,13 +1,13 @@
 import { IconeMaisAcoes } from '../icones'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { MODOS, NOMES_MODOS, type ErroTela } from '../../../shared/tipos'
-import { rotuloPequeno } from '../componentes/estilos'
 import { CabecaJogador } from '../componentes/paineis'
 import { Campo, Dialogo, Menu } from '../componentes/ui'
+import { botaoIcone } from '../componentes/estilos'
 import { comandos, enviar, useJogadores } from './comandos'
 import { t } from '../../../shared/i18n'
 
-// Lista de jogadores online (seção 6.5): quadrado com a inicial (nunca skins), nome e menu ⋯.
+// Jogando agora (Visão geral, Passo 58): cabeça, nome e menu ⋯ de cada jogador online.
 export function ListaJogadores({
   aoErro
 }: {
@@ -16,6 +16,10 @@ export function ListaJogadores({
   const jogadores = useJogadores()
   const [expulsando, setExpulsando] = useState<string | null>(null)
   const [motivo, setMotivo] = useState('')
+  const [maximo, setMaximo] = useState<number | null>(null)
+  useEffect(() => {
+    window.api.lerConfiguracoes().then((r) => r.ok && setMaximo(r.valor.configuracoes.maxJogadores))
+  }, [])
 
   async function executar(comando: string): Promise<boolean> {
     aoErro(null)
@@ -32,27 +36,28 @@ export function ListaJogadores({
   }
 
   return (
-    <div className="flex min-h-0 flex-col border border-linha bg-panel">
-      <div className={`${rotuloPequeno} border-b border-linha px-3 py-2`}>
-        {t('listaJogadores.jogadores', { length: jogadores.length })}
-      </div>
+    <section className="flex flex-col gap-3 rounded-(--raio-item) border border-borda bg-superficie p-5">
+      <h2 className="text-cartao font-bold">
+        {t('visaoGeral.jogandoAgora')}{' '}
+        {maximo !== null && (
+          <span className="font-normal text-texto-suave tabular-nums">
+            {t('visaoGeral.deMaximo', { n: jogadores.length, max: maximo })}
+          </span>
+        )}
+      </h2>
       {jogadores.length === 0 ? (
-        <p className="p-3 text-[13px] text-muted">{t('listaJogadores.ninguemOnlineAgora')}</p>
+        <p className="text-secundario text-texto-suave">{t('listaJogadores.ninguemOnlineAgora')}</p>
       ) : (
-        <ul className="min-h-0 flex-1 overflow-auto">
-          {jogadores.map((nome, i) => (
-            <li
-              key={nome}
-              className="anim-item flex h-11 items-center gap-3 px-3"
-              style={{ '--ordem': i } as React.CSSProperties}
-            >
+        <ul className="flex flex-col">
+          {jogadores.map((nome) => (
+            <li key={nome} className="anim-item flex min-h-(--alvo) items-center gap-3">
               <CabecaJogador nome={nome} tamanho={28} online />
-              <span className="min-w-0 flex-1 truncate text-[13px]" title={nome}>
+              <span className="min-w-0 flex-1 truncate text-corpo font-semibold" title={nome}>
                 {nome}
               </span>
               <Menu
                 rotulo={t('listaJogadores.acoesPara', { nome })}
-                classeBotao="flex h-8 w-8 items-center justify-center font-bold hover:bg-tile-active"
+                classeBotao={botaoIcone}
                 itens={[
                   {
                     rotulo: t('listaJogadores.darOp'),
@@ -82,11 +87,11 @@ export function ListaJogadores({
         aoCancelar={() => setExpulsando(null)}
         acao={{ rotulo: t('listaJogadores.expulsar3'), variante: 'perigo', aoClicar: expulsar }}
       >
-        <label className="flex flex-col gap-1 text-[13px]">
+        <label className="flex flex-col gap-1 text-meta">
           {t('listaJogadores.motivoOpcionalApareceParaO')}
           <Campo value={motivo} maxLength={200} onChange={(e) => setMotivo(e.target.value)} />
         </label>
       </Dialogo>
-    </div>
+    </section>
   )
 }

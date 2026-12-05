@@ -5,7 +5,7 @@ import { t } from '../shared/i18n'
 const MANIFESTO = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'
 
 interface Manifesto {
-  versions: { id: string; type: string; url: string }[]
+  versions: { id: string; type: string; url: string; sha1?: string }[]
 }
 
 export interface VersaoMojang {
@@ -33,6 +33,14 @@ export async function detalhesVersao(id: string): Promise<VersaoMojang> {
   const versao = (await lerManifesto()).versions.find((v) => v.id === id)
   if (!versao) throw new ErroApp(t('p.mojang.naoEncontreiAVersaoEscolha', { id }))
   return buscarJson<VersaoMojang>(versao.url)
+}
+
+// Onde está o JSON da versão (cliente e servidor) e o SHA-1 dele, pelo manifesto da Mojang.
+export async function entradaDaVersao(id: string): Promise<{ url: string; sha1: string | null }> {
+  const versao = (await lerManifesto()).versions.find((v) => v.id === id)
+  if (!versao) throw new ErroApp(t('p.mojang.naoEncontreiAVersaoEscolha', { id }))
+  const sha1 = versao.sha1 && /^[0-9a-f]{40}$/.test(versao.sha1) ? versao.sha1 : null
+  return { url: versao.url, sha1 }
 }
 
 export async function javaDaVersao(id: string): Promise<number> {

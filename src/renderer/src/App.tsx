@@ -1,32 +1,43 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
-import type { AtualizacoesDisponiveis, EstadoModo, InfoServidor } from '../../shared/tipos'
-import { AparenciaProvider, useAparencia, type Area } from './aparencia/useAparencia'
-import { TelaAparencia } from './aparencia/TelaAparencia'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import type {
+  AtualizacoesDisponiveis,
+  ErroTela,
+  EstadoModo,
+  EstadoServidor,
+  InfoServidor,
+  Instalacao
+} from '../../shared/tipos'
+import { NOMES_TIPOS } from '../../shared/tipos'
+import { AparenciaProvider, useAparencia } from './aparencia/useAparencia'
+import { OfertaMinecraft } from './aparencia/OfertaMinecraft'
 import { Assistente } from './assistente/Assistente'
 import { Avisos } from './componentes/Avisos'
-import {
-  IconeCaptura,
-  IconeConfiguracoes,
-  IconeConteudo,
-  IconeExplorar,
-  IconeInstalacoes,
-  IconeLigar,
-  IconeServidor
-} from './icones'
-import { animacoesReduzidas } from './componentes/movimento'
-import { DURACOES } from '../../shared/animacaoRegras'
-import { EstadoVazio, PaginaAjustes } from './componentes/ui'
+import { IconeAtencao, IconeConfiguracoes, IconeMundos } from './icones'
+import { Esqueleto } from './componentes/movimento'
+import { Botao, Dialogo, EstadoVazio, PaginaAjustes, Selo } from './componentes/ui'
+import { MensagemErro } from './componentes/MensagemErro'
+import { IconeDoServidor } from './componentes/IconeDoServidor'
+import { useIconeAtivo } from './componentes/useIconeAtivo'
 import { TelaArquivos } from './arquivos/TelaArquivos'
 import { TelaConexao } from './conexao/TelaConexao'
 import { TelaConvites } from './conexao/TelaConvites'
-import { TelaConfiguracoes } from './configuracoes/TelaConfiguracoes'
-import { BarraLateral, type Pagina, type PaginaPlay } from './estrutura/BarraLateral'
+import { ConfiguracoesGerais, TelaConfiguracoes } from './configuracoes/TelaConfiguracoes'
+import { BarraLateral } from './estrutura/BarraLateral'
+import { CabecalhoPagina, Divisoes } from './estrutura/CabecalhoPagina'
+import { TelaInicio } from './estrutura/TelaInicio'
 import { FundoDoApp } from './fundo/Fundo'
 import { BoasVindas } from './estrutura/BoasVindas'
 import { EscolherIdioma } from './estrutura/EscolherIdioma'
 import { voltouDoIdioma } from './idioma'
-import { Cabecalho } from './estrutura/Cabecalho'
+import { descartarMudancasPendentes, temMudancasPendentes } from './estrutura/mudancasPendentes'
+import { precisaConfirmarSaida } from '../../shared/configuracoesRegras'
 import {
+  CHAVE_ABRIR_SERVIDOR,
+  CHAVE_DESTINO,
+  CHAVE_INSTALACAO,
+  EVENTO_ROTA,
+  CHAVE_ROTA,
+  recarregarNoServidor,
   EVENTO_ABRIR,
   EVENTO_AREA,
   EVENTO_CRIAR_MODPACK,
@@ -48,87 +59,56 @@ import { TelaMundos } from './mundos/TelaMundos'
 import { TelaRegistro } from './registro/TelaRegistro'
 import { useEstadoServidor } from './servidor/comandos'
 import { TelaServidor } from './servidor/TelaServidor'
+import { ConvidarAmigos } from './servidor/VisaoGeral'
 import { CriarModpack } from './servidores/CriarModpack'
 import { IntegracaoCurseForge } from './configuracoes/IntegracaoCurseForge'
+import { SecaoDoApp } from './configuracoes/ConfiguracoesDoApp'
+import { ConfiguracoesDaInstalacao } from './playsquare/ConfiguracoesDaInstalacao'
+import { PaginaDeConfiguracoes } from './componentes/ListaConfiguracoes'
 import { TelaComandos } from './comandos/TelaComandos'
 import { TelaServidores } from './servidores/TelaServidores'
 import { TelaSoftware } from './software/TelaSoftware'
-import { TelaInstalacoes } from './playsquare/TelaInstalacoes'
+import {
+  CapaDaInstalacao,
+  EtiquetasDaInstalacao,
+  JogarDaInstalacao,
+  TelaInstalacoes
+} from './playsquare/TelaInstalacoes'
 import { TelaJogar } from './playsquare/TelaJogar'
 import { TelaServidoresJogo } from './playsquare/TelaServidoresJogo'
 import { TelaCapturas } from './playsquare/TelaCapturas'
-import { TelaAjustesJogo, TelaDoJogo } from './playsquare/ConteudoDoJogo'
-import { t } from '../../shared/i18n'
-
-// Título e abas de cada tela (DESIGN.md, seção 6.2). "inicial" é a aba que abre primeiro.
-const ABAS: Record<Pagina, { titulo: string; abas: readonly string[]; inicial?: string }> = {
-  Servidores: { titulo: 'Servidores', abas: [] },
-  Painel: { titulo: 'Servidor', abas: [] },
-  Opções: { titulo: 'Opções', abas: ['Gerais', 'Integrações', 'Avançado'] },
-  Console: { titulo: 'Console', abas: [] },
-  Comandos: {
-    titulo: 'Comandos',
-    abas: ['Mundo', 'Regras do jogo', 'Jogadores', 'Itens', 'Efeitos', 'Mensagens', 'Atalhos']
-  },
-  'Registro de eventos': {
-    titulo: 'Registro de eventos',
-    abas: ['Logs', 'Relatórios de travamento', 'Ações do app']
-  },
-  Jogadores: {
-    titulo: 'Jogadores',
-    abas: ['Todos', 'Online', 'Whitelist', 'Operadores', 'Banidos', 'IPs banidos'],
-    inicial: 'Online'
-  },
-  Software: { titulo: 'Software', abas: [] },
-  Mods: {
-    titulo: 'Mods',
-    abas: ['Instalados', 'Explorar', 'Atualizações', 'Proibidos para jogadores']
-  },
-  Arquivos: { titulo: 'Arquivos', abas: [] },
-  Mundos: { titulo: 'Mundos', abas: [] },
-  'Cópias de segurança': { titulo: 'Cópias de segurança', abas: [] },
-  Desempenho: {
-    titulo: 'Desempenho',
-    abas: ['Visão geral', 'Pré-gerar mundo', 'Diagnóstico', 'Mapa']
-  },
-  Automação: {
-    titulo: 'Automação',
-    abas: ['Desligar quando vazio', 'Reinício', 'Backup agendado']
-  },
-  Integrações: { titulo: 'Integrações', abas: ['Celular'] },
-  Conexão: {
-    titulo: 'Conexão',
-    abas: ['playit.gg', 'Radmin VPN', 'Rede local', 'Avançado', 'Convites']
-  },
-  Aparência: {
-    titulo: 'Aparência',
-    abas: ['Tema', 'Fundo', 'Animações', 'Idioma / Language', 'Sobre']
-  }
-}
-
-// Telas do PlaySquare (seção 6.1.2): por enquanto vazias, com o ícone da barra lateral.
-const TELAS_PLAY: Record<
-  Exclude<PaginaPlay, 'Aparência'>,
-  (p: { className?: string }) => React.JSX.Element
-> = {
-  Jogar: IconeLigar,
-  Instalações: IconeInstalacoes,
-  Explorar: IconeExplorar,
-  Conteúdo: IconeConteudo,
-  Servidores: IconeServidor,
-  'Capturas de tela': IconeCaptura,
-  'Ajustes do jogo': IconeConfiguracoes
-}
+import { TelaDoJogo } from './playsquare/ConteudoDoJogo'
+import { PaginaExplorar } from './mods/PaginaExplorar'
+import { lerDestino } from '../../shared/destinoExplorarRegras'
+import {
+  abasDaPagina,
+  areaDaRota,
+  barraRecolhida,
+  completarRota,
+  deAntigo,
+  lerEscolhaDaBarra,
+  secoesDa,
+  subsDa,
+  telaAntiga,
+  type PaginaApp,
+  type Rota
+} from '../../shared/navegacaoRegras'
+import { t, tNome } from '../../shared/i18n'
 
 const CHAVE_RECOLHIDA = 'servsquare:barraRecolhida'
 
-// Página /dev/componentes (vitrine do DESIGN.md), só em desenvolvimento: fora dele o import some do build.
-const Galeria = import.meta.env.DEV ? lazy(() => import('./componentes/Galeria')) : null
+// Vitrine dos componentes (#galeria): só em desenvolvimento e no build dos prints (VITE_VITRINE=1).
+// Fora deles o import some do build.
+const Galeria =
+  import.meta.env.DEV || import.meta.env.VITE_VITRINE === '1'
+    ? lazy(() => import('./componentes/Galeria'))
+    : null
 
 function App(): React.JSX.Element {
   return (
     <AparenciaProvider>
-      <FundoDoApp />
+      <FundoDoTema />
+      <OfertaMinecraft />
       {Galeria && (location.pathname === '/dev/componentes' || location.hash === '#galeria') ? (
         <Suspense>
           <Galeria />
@@ -140,43 +120,77 @@ function App(): React.JSX.Element {
   )
 }
 
-function lerRecolhida(): boolean {
+// Passo 53: o fundo animado só existe no tema Minecraft. No Escuro e no Claro ele nem é montado.
+function FundoDoTema(): React.JSX.Element | null {
+  const { tema } = useAparencia()
+  return tema === 'minecraft' ? <FundoDoApp /> : null
+}
+
+function lerArmazenado(chave: string): string | null {
   try {
-    return localStorage.getItem(CHAVE_RECOLHIDA) === '1'
+    return localStorage.getItem(chave)
   } catch {
-    return false
+    return null
+  }
+}
+function guardar(chave: string, valor: string): void {
+  try {
+    localStorage.setItem(chave, valor)
+  } catch {
+    // sem armazenamento: só não lembra na próxima vez
   }
 }
 
+// Onde o app abre: no Início. Depois de trocar o idioma, em Configurações › Aparência › Idioma;
+// depois de criar, importar ou trocar de servidor, na página dele; em qualquer outra recarga, na
+// mesma tela (a sessão some quando o app fecha).
+function rotaInicial(): Rota {
+  if (voltouDoIdioma) {
+    return { pagina: 'Configurações', secao: 'Aparência', sub: 'Idioma / Language' }
+  }
+  try {
+    if (sessionStorage.getItem(CHAVE_ABRIR_SERVIDOR)) {
+      sessionStorage.removeItem(CHAVE_ABRIR_SERVIDOR)
+      return { pagina: 'Servidor' }
+    }
+    const salva = sessionStorage.getItem(CHAVE_ROTA)
+    if (salva) return JSON.parse(salva) as Rota
+  } catch {
+    // sem armazenamento (ou rota ilegível): abre no Início
+  }
+  return { pagina: 'Início' }
+}
+
+// Largura da janela em px CSS (já com o zoom do "Tamanho da interface").
+function useLargura(): number {
+  const [largura, setLargura] = useState(() => window.innerWidth)
+  useEffect(() => {
+    const medir = (): void => setLargura(window.innerWidth)
+    window.addEventListener('resize', medir)
+    return () => window.removeEventListener('resize', medir)
+  }, [])
+  return largura
+}
+
+// Ctrl+B não recolhe a barra enquanto se escreve num campo ou editor.
+function escrevendo(alvo: EventTarget | null): boolean {
+  const el = alvo as HTMLElement | null
+  return !!el?.closest?.('input, textarea, select, [contenteditable="true"], [role="textbox"]')
+}
+
 function Janela(): React.JSX.Element {
-  // Fase I1: depois de trocar o idioma, a tela recarrega e volta para a aba Idioma / Language.
-  const [pagina, setPagina] = useState<Pagina>(voltouDoIdioma ? 'Aparência' : 'Painel')
   const { area, setArea, definirFundoTela, vitrine, definirVitrine } = useAparencia()
-  // O PlaySquare abre na tela Jogar e lembra a última tela enquanto o app está aberto.
-  const [paginaPlay, setPaginaPlay] = useState<PaginaPlay>(voltouDoIdioma ? 'Aparência' : 'Jogar')
-  // Fase V11: modo vitrine, só no Jogar e no Painel. O título de cima recolhe e a barra lateral
-  // fica estreita (a escolha salva dela não muda); Esc ou trocar de tela traz o painel de volta.
-  const emVitrine = vitrine && (area === 'play' ? paginaPlay === 'Jogar' : pagina === 'Painel')
-  const [abaAparenciaPlay, setAbaAparenciaPlay] = useState(
-    voltouDoIdioma ? 'Idioma / Language' : ABAS.Aparência.abas[0]
-  )
-  // A transição de área só roda depois da primeira troca, não ao abrir o app. Fase P8: a área nova
-  // monta na hora (nada espera a antiga sair) e entra deslizando para o lado da aba escolhida.
-  const [animarArea, setAnimarArea] = useState(false)
-  const areaVista = area
-  // Lembra a aba escolhida em cada tela enquanto o app está aberto.
-  const [abas, setAbas] = useState<Record<Pagina, string>>(() => ({
-    ...(Object.fromEntries(
-      Object.entries(ABAS).map(([p, a]) => [p, a.inicial ?? a.abas[0] ?? ''])
-    ) as Record<Pagina, string>),
-    ...(voltouDoIdioma && { Aparência: 'Idioma / Language' })
-  }))
-  const [versao, setVersao] = useState('')
+  const [rota, setRota] = useState<Rota>(() => completarRota(rotaInicial()))
+  // Cada página lembra a última aba enquanto o app está aberto.
+  const ultimas = useRef<Partial<Record<PaginaApp, Rota>>>({ [rota.pagina]: rota })
   // undefined: ainda verificando; null: primeira vez, mostra o assistente.
   const [info, setInfo] = useState<InfoServidor | null | undefined>(undefined)
-  const [novidades, setNovidades] = useState<Partial<Record<Pagina, boolean>>>({})
+  const [novoJogador, setNovoJogador] = useState(false)
   const [alertaBackups, setAlertaBackups] = useState<string | null>(null)
-  const [recolhida, setRecolhida] = useState(lerRecolhida)
+  const [escolhaBarra, setEscolhaBarra] = useState(() =>
+    lerEscolhaDaBarra(lerArmazenado(CHAVE_RECOLHIDA))
+  )
+  const largura = useLargura()
   // "+ Criar" da tela Servidores abre o assistente por cima de tudo.
   const [criando, setCriando] = useState<false | 'zero' | 'modpack'>(false)
   // Explorar › Modpacks › "Criar servidor com este modpack" já chega com o pack escolhido.
@@ -185,31 +199,72 @@ function Janela(): React.JSX.Element {
   )
   const { estado, comErro } = useEstadoServidor()
   const [atualizacoes, setAtualizacoes] = useState<AtualizacoesDisponiveis | null>(null)
+  // "navegacao" remonta a tela, para ela ler a instalação escolhida de novo.
+  const [navegacao, setNavegacao] = useState(0)
 
-  // Selos de atualização em Software e Mods (Fase 21); somem quando a atualização acontece.
+  // Fase V11: modo vitrine, só no Jogar (o Passo 58 tirou da Visão geral). O título recolhe e a barra
+  // fica como estava (dá para recolher e abrir nela); Esc ou trocar de tela traz o painel de volta.
+  const emVitrine = vitrine && rota.pagina === 'Jogar'
+  const recolhida = barraRecolhida(escolhaBarra, largura)
+
+  // Passo 57: sair de um grupo com campos não salvos pergunta antes.
+  // "depois" roda só quando a troca acontece (o atalho relê o servidor e remonta a tela).
+  const [saida, setSaida] = useState<{ rota: Rota; depois?: () => void } | null>(null)
+  const rotaAtual = useRef(rota)
+  useEffect(() => {
+    rotaAtual.current = rota
+  }, [rota])
+  const ir = useCallback(
+    (nova: Rota, forcar = false, depois?: () => void): void => {
+      const r = completarRota(nova)
+      if (!forcar && precisaConfirmarSaida(temMudancasPendentes(), rotaAtual.current, r)) {
+        setSaida({ rota: r, depois })
+        return
+      }
+      definirVitrine(false) // trocar de tela mostra o painel
+      ultimas.current[r.pagina] = r
+      if (r.pagina === 'Servidor' && r.aba === 'Jogadores') setNovoJogador(false)
+      setRota(r)
+      depois?.()
+    },
+    [definirVitrine]
+  )
+
+  // Recarregar o app volta à mesma tela.
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(CHAVE_ROTA, JSON.stringify(rota))
+    } catch {
+      // sem armazenamento: recarregar volta ao Início
+    }
+  }, [rota])
+
+  // A área (cores, fundo e a transição de área) segue a página.
+  useEffect(() => {
+    const nova = areaDaRota(rota, area)
+    if (nova !== area) setArea(nova)
+  }, [rota, area, setArea])
+
+  // Selos de atualização em Configurações › Versão e loader e em Conteúdo (Fase 21).
   useEffect(() => {
     window.api.lerAtualizacoes().then((r) => r.ok && setAtualizacoes(r.valor))
     return window.api.aoMudarAtualizacoes(setAtualizacoes)
   }, [])
 
   // Fase P5: atalhos entre as áreas e o atalho da área de trabalho (abre o Jogar da instalação).
-  // "navegacao" remonta a tela, para ela ler a instalação escolhida de novo.
-  const [navegacao, setNavegacao] = useState(0)
+  // Os nomes de tela antigos continuam valendo (deAntigo).
   useEffect(() => {
-    const ir = (e: Event): void => {
-      const { area: nova, pagina: p } = (e as CustomEvent<PedidoDeArea>).detail
-      setAnimarArea(true)
-      setArea(nova)
-      if (nova === 'play') setPaginaPlay(p as PaginaPlay)
-      else {
-        escolherPagina(p as Pagina)
-        // O atalho pode ter trocado o servidor ativo: a barra lateral relê.
-        window.api.servidorAtual().then((r) => r.ok && r.valor && setInfo(r.valor))
-      }
-      setNavegacao((n) => n + 1)
+    const irPedido = (e: Event): void => {
+      const { area: a, pagina: p } = (e as CustomEvent<PedidoDeArea>).detail
+      ir(deAntigo(a, p), false, () => {
+        // O atalho pode ter trocado o servidor ativo: relê.
+        if (a === 'serv')
+          window.api.servidorAtual().then((r) => r.ok && r.valor && setInfo(r.valor))
+        setNavegacao((n) => n + 1)
+      })
     }
     const jogar = (id: string): void => irPara({ area: 'play', pagina: 'Jogar', instalacaoId: id })
-    window.addEventListener(EVENTO_AREA, ir)
+    window.addEventListener(EVENTO_AREA, irPedido)
     window.api.pedidoInicial().then((id) => id && jogar(id))
     const parar = window.api.aoAbrirJogar(jogar)
     // Convite aberto com o app já aberto (Fase M6): Instalações com ele colado.
@@ -218,11 +273,11 @@ function Janela(): React.JSX.Element {
       irPara({ area: 'play', pagina: 'Instalações' })
     })
     return () => {
-      window.removeEventListener(EVENTO_AREA, ir)
+      window.removeEventListener(EVENTO_AREA, irPedido)
       parar()
       pararConvite()
     }
-  }, [setArea])
+  }, [ir])
 
   // Modo do app (Fase M6): boas-vindas na primeira vez; no amigo, só o PlaySquare.
   const [modoApp, setModoApp] = useState<EstadoModo | undefined>(undefined)
@@ -239,29 +294,33 @@ function Janela(): React.JSX.Element {
     const mudou = (e: Event): void => {
       const novo = (e as CustomEvent<EstadoModo>).detail
       setModoApp(novo)
-      // Trocar de modo usa a mesma transição da troca de área.
-      irPara({
-        area: novo.modo === 'amigo' ? 'play' : 'serv',
-        pagina: novo.modo === 'amigo' ? 'Ajustes do jogo' : 'Painel'
-      })
+      // No amigo, fica onde o modo é trocado (Configurações › Avançado); no completo, o servidor.
+      ir(
+        novo.modo === 'amigo'
+          ? { pagina: 'Configurações', secao: 'Avançado' }
+          : { pagina: 'Servidor', aba: 'Visão geral' }
+      )
     }
     window.addEventListener(EVENTO_MODO, mudou)
     return () => window.removeEventListener(EVENTO_MODO, mudou)
-  }, [])
+  }, [ir])
   const amigo = modoApp?.modo === 'amigo'
-  useEffect(() => {
-    if (amigo) setArea('play')
-  }, [amigo, setArea])
 
-  // Outras telas pedem para abrir uma página (ex.: o card de atualizações do Painel).
+  // Outras telas pedem para abrir uma página pelo nome antigo (ex.: o card de atualizações).
   useEffect(() => {
     const abrir = (e: Event): void => {
-      const { pagina: p, aba } = (e as CustomEvent<{ pagina: Pagina; aba?: string }>).detail
-      escolherPagina(p, aba)
+      const { pagina: p, aba } = (e as CustomEvent<{ pagina: string; aba?: string }>).detail
+      ir(deAntigo('serv', p, aba))
     }
     window.addEventListener(EVENTO_ABRIR, abrir)
-    return () => window.removeEventListener(EVENTO_ABRIR, abrir)
-  }, [])
+    // Passo 60: uma rota nova direto (o Explorar travado do Adicionar conteúdo).
+    const irRota = (e: Event): void => ir((e as CustomEvent<Rota>).detail)
+    window.addEventListener(EVENTO_ROTA, irRota)
+    return () => {
+      window.removeEventListener(EVENTO_ABRIR, abrir)
+      window.removeEventListener(EVENTO_ROTA, irRota)
+    }
+  }, [ir])
 
   useEffect(() => {
     const criar = (e: Event): void => {
@@ -273,16 +332,15 @@ function Janela(): React.JSX.Element {
   }, [])
 
   useEffect(() => {
-    window.api.versaoDoApp().then(setVersao)
-    // Se der erro ao ler, segue para o app: a tela do Painel mostra o erro com "Ver detalhes".
+    // Se der erro ao ler, segue para o app: a página do servidor mostra o erro com "Ver detalhes".
     window.api.servidorAtual().then((r) => setInfo(r.ok ? r.valor : undefined))
   }, [])
 
-  // Fase V10: nas telas de um servidor, o fundo próprio dele (Servidores e Aparência são gerais:
-  // fica o do app). Relê ao trocar de servidor, de tela ou de área (a instalação pode ter mudado)
-  // e quando o Painel muda o fundo.
+  // Fase V10: nas páginas de um servidor, o fundo próprio dele. Relê ao trocar de servidor, de
+  // página ou de área e quando a Visão geral muda o fundo.
   const telaDoServidor =
-    area === 'serv' && !!info && pagina !== 'Servidores' && pagina !== 'Aparência'
+    !!info &&
+    (rota.pagina === 'Servidor' || (rota.pagina === 'Explorar' && rota.aba === 'servidor'))
   useEffect(() => {
     if (!telaDoServidor) return definirFundoTela(null)
     let vivo = true
@@ -310,7 +368,7 @@ function Janela(): React.JSX.Element {
     return () => window.removeEventListener('keydown', tecla)
   }, [emVitrine, definirVitrine])
 
-  // Selo ⚠ em Cópias de segurança: o último backup falhou ou ainda não há nenhum (seção 6.1).
+  // Selo ⚠ em Mundos e backups: o último backup falhou ou ainda não há nenhum.
   useEffect(() => {
     const ver = (): void => {
       window.api.alertaBackups().then((r) => setAlertaBackups(r.ok ? r.valor : null))
@@ -319,31 +377,32 @@ function Janela(): React.JSX.Element {
     return window.api.aoMudarBackups(ver)
   }, [])
 
-  // Quadradinho de novidade em Jogadores quando alguém entra e o usuário está em outra tela.
+  // Ponto de novidade em Jogadores quando alguém entra e a pessoa está em outra tela.
   useEffect(
     () =>
       window.api.aoAvisoJogador((aviso) => {
-        if (aviso.tipo === 'entrou') setNovidades((n) => ({ ...n, Jogadores: true }))
+        if (aviso.tipo === 'entrou') setNovoJogador(true)
       }),
     []
   )
 
-  function escolherPagina(p: Pagina, aba?: string): void {
-    setPagina(p)
-    if (aba) setAbas((a) => ({ ...a, [p]: aba }))
-    setNovidades((n) => ({ ...n, [p]: false }))
-  }
+  const alternarRecolhida = useCallback((): void => {
+    const nova = !barraRecolhida(escolhaBarra, window.innerWidth)
+    guardar(CHAVE_RECOLHIDA, nova ? '1' : '0')
+    setEscolhaBarra(nova)
+  }, [escolhaBarra])
 
-  function alternarRecolhida(): void {
-    setRecolhida((r) => {
-      try {
-        localStorage.setItem(CHAVE_RECOLHIDA, r ? '0' : '1')
-      } catch {
-        // sem armazenamento: só não lembra na próxima vez
-      }
-      return !r
-    })
-  }
+  // Ctrl+B recolhe e abre a barra (o mesmo atalho de editores como o VS Code).
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent): void => {
+      if (!e.ctrlKey || e.altKey || e.shiftKey || e.metaKey || e.key.toLowerCase() !== 'b') return
+      if (e.defaultPrevented || escrevendo(e.target)) return
+      e.preventDefault()
+      alternarRecolhida()
+    }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [alternarRecolhida])
 
   if (window.api.idioma.perguntar) return <EscolherIdioma />
   if (modoApp === undefined) return <div className="h-screen" />
@@ -358,7 +417,7 @@ function Janela(): React.JSX.Element {
           setModoApp(r.valor)
           if (modo === 'amigo' && modoApp.convite) {
             guardarConviteParaColar(modoApp.convite)
-            setPaginaPlay('Instalações')
+            ir({ pagina: 'Instalações' })
           }
           return null
         }}
@@ -369,12 +428,12 @@ function Janela(): React.JSX.Element {
   // Modo amigo (Fase M6): sem servidor não abre o assistente; fica no PlaySquare.
   if ((info === null && !amigo) || criando) {
     return (
-      // O assistente não tem barra lateral e usa só o fundo --bg-app (seção 6.10).
+      // O assistente não tem barra lateral e usa só o fundo do app.
       <div className="flex h-screen overflow-clip bg-app text-texto">
         {criando === 'modpack' ? (
           <CriarModpack
             projetoInicial={packInicial}
-            aoConcluir={() => location.reload()}
+            aoConcluir={recarregarNoServidor}
             aoCancelar={() => {
               setPackInicial(undefined)
               setCriando(false)
@@ -383,7 +442,7 @@ function Janela(): React.JSX.Element {
         ) : (
           <Assistente
             // O servidor novo vira o ativo; recarregar faz todas as telas lerem ele.
-            aoConcluir={() => location.reload()}
+            aoConcluir={recarregarNoServidor}
             aoCancelar={info ? () => setCriando(false) : undefined}
           />
         )}
@@ -391,194 +450,506 @@ function Janela(): React.JSX.Element {
     )
   }
 
-  function trocarArea(nova: Area): void {
-    setAnimarArea(true)
-    setArea(nova)
+  // Pela barra lateral: a página com a última aba vista. Explorar abre sempre fora do modo travado,
+  // no último destino escolhido por aqui (Passo 60).
+  function irPagina(p: PaginaApp): void {
+    if (p === 'Explorar') {
+      const servidor = lerDestino(lerArmazenado(CHAVE_DESTINO))?.tipo === 'servidor'
+      return ir({ pagina: 'Explorar', aba: servidor && !amigo && info ? 'servidor' : 'jogo' })
+    }
+    ir(ultimas.current[p] ?? { pagina: p })
   }
 
-  // A aba e a cor da área trocam na hora; a barra lateral e o conteúdo da área nova entram com
-  // fade e 8 px na direção da aba (seção 8).
-  const play = areaVista === 'play'
-  const aba = play ? (paginaPlay === 'Aparência' ? abaAparenciaPlay : '') : abas[pagina]
-  const cabecalho = play
-    ? paginaPlay === 'Aparência'
-      ? ABAS.Aparência
-      : { titulo: paginaPlay, abas: [] }
-    : ABAS[pagina]
-  const animacaoArea = animarArea ? `anim-area-${areaVista}` : ''
+  const marcas = {
+    novidade: (
+      <span className="h-1.5 w-1.5 rounded-full bg-destaque">
+        <span className="sr-only">{t('barraLateral.novidade')}</span>
+      </span>
+    ),
+    alerta: (texto: string) => (
+      <span title={texto} className="text-aviso">
+        <IconeAtencao className="h-3.5 w-3.5" />
+        <span className="sr-only">{texto}</span>
+      </span>
+    )
+  }
+  const marcasDoServidor = {
+    abas: {
+      Jogadores: novoJogador ? marcas.novidade : undefined,
+      'Mundos e backups': alertaBackups ? marcas.alerta(alertaBackups) : undefined,
+      Conteúdo: atualizacoes?.mods || atualizacoes?.modpack ? marcas.novidade : undefined,
+      Configurações: atualizacoes?.build || atualizacoes?.minecraft ? marcas.novidade : undefined
+    } as Partial<Record<string, React.ReactNode>>,
+    secoes: {
+      'Cópias de segurança': alertaBackups ? marcas.alerta(alertaBackups) : undefined,
+      Atualizações: atualizacoes?.mods || atualizacoes?.modpack ? marcas.novidade : undefined,
+      'Versão e loader':
+        atualizacoes?.build || atualizacoes?.minecraft ? marcas.novidade : undefined
+    } as Partial<Record<string, React.ReactNode>>
+  }
+
+  const acoes = {
+    aoCriar: setCriando,
+    aoAbrirPainel: () => ir({ pagina: 'Servidor', aba: 'Visão geral' })
+  }
+
   return (
-    // Fase V11: na vitrine ficam o fundo do app (FundoDoApp, nunca trocado nem remontado), a barra
-    // lateral (com o « de sempre para compactar) e o bloco com o nome, o LIGAR/JOGAR e o olho que
-    // traz o painel de volta; o resto some com fade.
     <div className="flex h-screen bg-app text-texto" data-vitrine={emVitrine || undefined}>
       <BarraLateral
-        area={areaVista}
-        areaEscolhida={area}
-        aoTrocarArea={trocarArea}
-        animarArea={animarArea}
-        info={info ?? null}
-        estado={estado}
-        comErro={comErro}
-        pagina={play ? paginaPlay : pagina}
-        aba={aba}
-        aoEscolher={(p, a) => {
-          definirVitrine(false) // trocar de tela pela barra lateral mostra o painel
-          if (play) setPaginaPlay(p)
-          else escolherPagina(p, a)
-        }}
-        novidades={
-          play
-            ? {}
-            : {
-                ...(pagina === 'Jogadores' ? {} : novidades),
-                Software: !!(atualizacoes?.build || atualizacoes?.minecraft),
-                Mods: !!(atualizacoes?.mods || atualizacoes?.modpack)
-              }
-        }
-        alertas={!play && alertaBackups ? { 'Cópias de segurança': alertaBackups } : {}}
-        versao={versao}
+        rota={rota}
+        aoIr={irPagina}
         recolhida={recolhida}
         aoRecolher={alternarRecolhida}
-        semTrocaDeArea={amigo}
+        amigo={amigo}
+        estado={estado}
       />
-      {/* key={area}: trocar de área remonta o conteúdo com a transição de área, não a de página. */}
-      <div
-        key={`${areaVista}-${navegacao}`}
-        className={`flex min-w-0 flex-1 flex-col ${animacaoArea}`}
-      >
-        <div
-          className="vitrine-titulo h-[90px] shrink-0"
-          data-escondido={emVitrine || undefined}
-          inert={emVitrine}
-        >
-          <Cabecalho
-            titulo={cabecalho.titulo}
-            abas={cabecalho.abas}
-            aba={aba}
-            aoEscolher={(nova) => (play ? setAbaAparenciaPlay(nova) : escolherPagina(pagina, nova))}
-            // A faixa de CPU e RAM do servidor é do ServSquare.
-            estado={play ? 'desligado' : estado}
-          />
-        </div>
-        {play ? (
-          <Conteudo
-            pagina={paginaPlay}
-            aba={aba}
-            tela={(p, a) =>
-              p === 'Aparência' ? (
-                <TelaAparencia aba={a} />
-              ) : p === 'Jogar' ? (
-                <TelaJogar />
-              ) : p === 'Instalações' ? (
-                <TelaInstalacoes />
-              ) : p === 'Explorar' || p === 'Conteúdo' ? (
-                <TelaDoJogo key={p} tela={p} />
-              ) : p === 'Servidores' ? (
-                <TelaServidoresJogo />
-              ) : p === 'Capturas de tela' ? (
-                <TelaCapturas />
-              ) : p === 'Ajustes do jogo' ? (
-                <TelaAjustesJogo />
-              ) : (
-                <EmBreve icone={iconeDaTelaPlay(p as PaginaPlay)} titulo={p} />
-              )
-            }
-          />
-        ) : (
-          <Conteudo
-            pagina={pagina}
-            aba={aba}
-            tela={(p, a) => (
-              <Tela
-                pagina={p as Pagina}
-                aba={a}
-                aoCriar={setCriando}
-                aoAbrirPainel={() => escolherPagina('Painel')}
-                aoAbrirAba={(nova) => escolherPagina(pagina, nova)}
-              />
-            )}
-          />
-        )}
+      {/* key: remonta a página quando um atalho troca a instalação ou o servidor. */}
+      <div key={navegacao} className="flex min-w-0 flex-1 flex-col">
+        <Conteudo
+          rota={rota}
+          tela={(r) => (
+            <Pagina
+              rota={r}
+              ir={ir}
+              info={info ?? null}
+              estado={estado}
+              comErro={comErro}
+              amigo={amigo}
+              emVitrine={emVitrine}
+              marcas={marcasDoServidor}
+              acoes={acoes}
+            />
+          )}
+        />
       </div>
-      {/* No Painel os avisos ficam dentro do banner. */}
-      {(play || pagina !== 'Painel') && <Avisos />}
+      <Avisos />
       <DownloadsNecessarios />
+      <Dialogo
+        aberto={saida !== null}
+        titulo={t('configuracoes.sairSemSalvar')}
+        aoCancelar={() => setSaida(null)}
+        rotuloCancelar={t('configuracoes.continuarEditando')}
+        acao={{
+          rotulo: t('configuracoes.sairSemSalvarAcao'),
+          variante: 'perigo',
+          aoClicar: () => {
+            const destino = saida
+            setSaida(null)
+            descartarMudancasPendentes()
+            if (destino) ir(destino.rota, true, destino.depois)
+          }
+        }}
+      >
+        <p className="text-corpo">{t('configuracoes.sairSemSalvarTexto')}</p>
+      </Dialogo>
     </div>
   )
 }
 
-// Troca de página (seção 8, Fase P8): a tela nova monta na hora (já começa a carregar) e entra
-// com fade + 6 px; a antiga fica por cima, parada e sem receber cliques, e some num fade rápido.
-// A barra lateral e o cabeçalho não se mexem. A primeira tela de cada área não anima (a troca de
-// área já anima): só as trocas seguintes.
-function useTrocaDePagina(chave: string): {
-  atual: string
-  anterior: string | null
-  trocou: boolean
-} {
-  const [atual, setAtual] = useState(chave)
-  const [anterior, setAnterior] = useState<string | null>(null)
-  const [trocou, setTrocou] = useState(false)
-  // Atualizar o estado durante o render (padrão do React para "estado que segue uma prop"): a
-  // tela nova aparece já no mesmo quadro, sem um render a mais.
-  if (chave !== atual) {
-    setAnterior(atual)
-    setAtual(chave)
-    setTrocou(true)
-  }
-  useEffect(() => {
-    if (anterior === null) return
-    const timer = setTimeout(() => setAnterior(null), animacoesReduzidas() ? 0 : DURACOES.rapida)
-    return () => clearTimeout(timer)
-  }, [anterior])
-  return { atual, anterior, trocou }
+// Troca de página (seção 8, Passo 59): a tela nova monta na hora do clique, no lugar da antiga, e
+// só clareia (.anim-pagina). Nada fica por cima nem espera dados. A chave diz qual é a página:
+// mudar só a seção de uma lista de Configurações atualiza a mesma página, e o foco fica na lista.
+function Conteudo({
+  rota,
+  tela
+}: {
+  rota: Rota
+  tela: (r: Rota) => React.ReactNode
+}): React.JSX.Element {
+  const lista = rota.pagina === 'Configurações' || rota.aba === 'Configurações'
+  return (
+    // overflow-clip (e não hidden): o navegador não consegue rolar este contêiner sozinho ao focar algo.
+    <main
+      data-testid="conteudo"
+      className="vidro-painel moldura relative flex min-h-0 flex-1 flex-col overflow-clip"
+    >
+      <div
+        key={JSON.stringify(lista ? { ...rota, secao: undefined } : rota)}
+        className="anim-pagina relative flex min-h-0 flex-1 flex-col"
+      >
+        {tela(rota)}
+      </div>
+    </main>
+  )
 }
 
 interface AcoesTela {
   aoCriar: (modo: 'zero' | 'modpack') => void
   aoAbrirPainel: () => void
-  aoAbrirAba: (aba: string) => void
 }
 
-function iconeDaTelaPlay(p: PaginaPlay): React.ReactNode {
-  const Icone = TELAS_PLAY[p as Exclude<PaginaPlay, 'Aparência'>]
-  return <Icone />
+interface PropsPagina {
+  rota: Rota
+  ir: (r: Rota) => void
+  info: InfoServidor | null
+  estado: EstadoServidor
+  comErro: boolean
+  amigo: boolean
+  emVitrine: boolean
+  marcas: {
+    abas: Partial<Record<string, React.ReactNode>>
+    secoes: Partial<Record<string, React.ReactNode>>
+  }
+  acoes: AcoesTela
 }
 
-function Conteudo({
-  pagina,
-  aba,
-  tela
+// Cada página do mapa novo (ESPEC-UI seção 2). Até os Passos 55 a 57, o corpo é a tela de antes.
+function Pagina(p: PropsPagina): React.JSX.Element {
+  const { rota, ir, acoes } = p
+  switch (rota.pagina) {
+    case 'Início':
+      return (
+        <TelaInicio
+          amigo={p.amigo}
+          aoAbrirServidor={acoes.aoAbrirPainel}
+          aoCriarServidor={() => acoes.aoCriar('zero')}
+        />
+      )
+    case 'Servidores':
+      return <TelaServidores aoCriar={acoes.aoCriar} aoAbrirPainel={acoes.aoAbrirPainel} />
+    case 'Jogar':
+      // O mockup do Jogar não tem título: o destaque da instalação abre a página.
+      return <TelaJogar />
+    case 'Instalações':
+      return <TelaInstalacoes />
+    case 'Servidor':
+      return <PaginaServidor {...p} />
+    case 'Instalação':
+      return <PaginaInstalacao rota={rota} ir={ir} />
+    case 'Explorar':
+      return (
+        <PaginaExplorar
+          // Destino novo (ou sair do travado): a página lê de novo o destino lembrado.
+          key={`${rota.aba ?? ''}|${rota.secao ?? ''}`}
+          rota={rota}
+          ir={ir}
+          info={p.info}
+          amigo={p.amigo}
+        />
+      )
+    case 'Configurações':
+      return (
+        <>
+          <div className="coluna-pagina shrink-0">
+            <CabecalhoPagina titulo={tNome('Configurações')} />
+          </div>
+          <PaginaDeConfiguracoes
+            rotulo={tNome('Configurações')}
+            secoes={secoesDa(rota)}
+            ativa={rota.secao}
+            aoEscolher={(secao) => ir({ pagina: 'Configurações', secao })}
+          >
+            <SecaoDoApp key={rota.secao} secao={rota.secao ?? ''} grupo={rota.sub} />
+          </PaginaDeConfiguracoes>
+        </>
+      )
+  }
+}
+
+// Corpo de uma rota: a tela de hoje que desenha aquele lugar.
+function CorpoAntigo({ rota, acoes }: { rota: Rota; acoes: AcoesTela }): React.JSX.Element {
+  const antiga = telaAntiga(rota)
+  if (!antiga) {
+    return (
+      <EmBreve
+        icone={rota.pagina === 'Instalação' ? <IconeMundos /> : <IconeConfiguracoes />}
+        titulo={tNome(rota.aba ?? rota.pagina)}
+      />
+    )
+  }
+  if (antiga.area === 'play') return <TelaPlay pagina={antiga.pagina} />
+  return <Tela pagina={antiga.pagina} aba={antiga.aba ?? ''} {...acoes} />
+}
+
+// Cabeçalho, abas e divisões em volta do corpo.
+function Moldura({
+  cabecalho,
+  divisoes,
+  corpo
 }: {
-  pagina: string
-  aba: string
-  tela: (pagina: string, aba: string) => React.ReactNode
+  cabecalho: React.ReactNode
+  divisoes?: React.ReactNode
+  corpo: React.ReactNode
 }): React.JSX.Element {
-  const { atual, anterior, trocou } = useTrocaDePagina(`${pagina}|${aba}`)
-  // As duas telas na mesma lista com chave: a que sai continua sendo a mesma (não monta de novo).
-  const camadas = anterior ? [anterior, atual] : [atual]
   return (
-    // overflow-clip (e não hidden): o navegador não consegue rolar este contêiner sozinho ao focar algo.
-    <main className="vidro-painel relative m-2.5 flex min-h-0 flex-1 flex-col overflow-clip">
-      {camadas.map((camada) => {
-        const saindo = camada === anterior
-        const [p, a] = camada.split('|') as [string, string]
-        return (
-          <div
-            key={camada}
-            inert={saindo}
-            aria-hidden={saindo || undefined}
-            className={
-              saindo
-                ? 'anim-pagina-saindo pointer-events-none absolute inset-0 z-10 flex min-h-0 flex-col'
-                : `relative flex min-h-0 flex-1 flex-col ${trocou ? 'anim-pagina' : ''}`
+    <>
+      <div className="coluna-pagina shrink-0">{cabecalho}</div>
+      {divisoes && <div className="coluna-pagina shrink-0 pt-5">{divisoes}</div>}
+      <div className="flex min-h-0 flex-1 flex-col">{corpo}</div>
+    </>
+  )
+}
+
+// ---------- Página do servidor ----------
+
+const ESTADO_SERVIDOR: Record<EstadoServidor | 'erro', string> = {
+  desligado: t('barraLateral.desligado'),
+  ligando: t('barraLateral.ligando'),
+  ligado: t('barraLateral.online'),
+  desligando: t('barraLateral.desligando'),
+  erro: t('barraLateral.erro')
+}
+
+function PaginaServidor(p: PropsPagina): React.JSX.Element {
+  const { rota, ir, info, estado, comErro, marcas, acoes } = p
+  const icone = useIconeAtivo(info?.id)
+  const status = comErro && estado === 'desligado' ? 'erro' : estado
+  const titulo = info?.nome ?? tNome('Servidor')
+  const configuracoes = rota.aba === 'Configurações'
+  const divisoes = secoesDa(rota)
+  const cabecalho = (
+    <CabecalhoPagina
+      titulo={titulo}
+      caminho={[{ nome: tNome('Servidores'), aoClicar: () => ir({ pagina: 'Servidores' }) }]}
+      icone={info && <IconeDoServidor icone={icone} nome={info.nome} tam={56} />}
+      detalhe={
+        <>
+          <span className="flex items-center gap-1.5 font-semibold">
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 rounded-full ${
+                status === 'ligado'
+                  ? 'bg-destaque'
+                  : status === 'erro'
+                    ? 'bg-perigo'
+                    : status === 'desligado'
+                      ? 'bg-texto-suave'
+                      : 'bg-aviso'
+              }`}
+            />
+            {ESTADO_SERVIDOR[status]}
+          </span>
+          {info && <Selo>{`${NOMES_TIPOS[info.tipo]} ${info.versao}`}</Selo>}
+        </>
+      }
+      acoes={info && <LigarOuDesligar estado={estado} />}
+      abas={abasDaPagina('Servidor').map((id) => ({
+        id,
+        nome: tNome(id),
+        marca: marcas.abas[id]
+      }))}
+      aba={rota.aba}
+      aoEscolherAba={(aba) => ir({ pagina: 'Servidor', aba })}
+    />
+  )
+  const corpo = <CorpoAntigo rota={rota} acoes={acoes} />
+  if (configuracoes) {
+    // Geral e Automação são listas de opções; o resto (Versão e loader, Conexão, Integrações,
+    // Proibidos) são fluxos e mostram a tela de antes, com as divisões em abas.
+    const lista =
+      rota.secao === 'Geral' ? (
+        <ConfiguracoesGerais />
+      ) : rota.secao === 'Automação' ? (
+        <TelaAutomacao />
+      ) : (
+        corpo
+      )
+    return (
+      <Moldura
+        cabecalho={cabecalho}
+        corpo={
+          <PaginaDeConfiguracoes
+            rotulo={tNome('Configurações')}
+            secoes={divisoes}
+            ativa={rota.secao}
+            aoEscolher={(secao) => ir({ ...rota, secao, sub: undefined })}
+            marcas={marcas.secoes}
+            divisoes={
+              subsDa(rota).length > 1 && (
+                <Divisoes
+                  rotulo={tNome(rota.secao ?? '')}
+                  divisoes={subsDa(rota)}
+                  ativa={rota.sub}
+                  aoEscolher={(sub) => ir({ ...rota, sub })}
+                />
+              )
             }
           >
-            {tela(p, a)}
+            {lista}
+          </PaginaDeConfiguracoes>
+        }
+      />
+    )
+  }
+  return (
+    <Moldura
+      cabecalho={cabecalho}
+      divisoes={
+        divisoes.length > 1 || subsDa(rota).length > 1 ? (
+          <div className="flex flex-col gap-3">
+            <Divisoes
+              rotulo={tNome(rota.aba ?? '')}
+              divisoes={divisoes}
+              ativa={rota.secao}
+              aoEscolher={(secao) => ir({ ...rota, secao, sub: undefined })}
+              marcas={marcas.secoes}
+            />
+            <Divisoes
+              rotulo={tNome(rota.secao ?? '')}
+              divisoes={subsDa(rota)}
+              ativa={rota.sub}
+              aoEscolher={(sub) => ir({ ...rota, sub })}
+            />
           </div>
+        ) : undefined
+      }
+      corpo={corpo}
+    />
+  )
+}
+
+const ROTULO_LIGAR: Record<EstadoServidor, string> = {
+  desligado: t('barraDeAcao.ligar'),
+  ligando: t('barraDeAcao.ligando'),
+  ligado: t('barraDeAcao.desligar'),
+  desligando: t('barraDeAcao.desligando')
+}
+
+// LIGAR quando desligado (primário), Desligar quando ligado.
+function LigarOuDesligar({ estado }: { estado: EstadoServidor }): React.JSX.Element {
+  const [erro, setErro] = useState<ErroTela | null>(null)
+  const ligado = estado === 'ligado' || estado === 'desligando'
+  const ocupado = estado === 'ligando' || estado === 'desligando'
+  return (
+    <>
+      <Botao
+        data-testid="ligar-desligar"
+        variante={ligado ? 'secundario' : 'primario'}
+        carregando={ocupado}
+        onClick={async () => {
+          const r = await (ligado ? window.api.desligar() : window.api.ligar())
+          if (!r.ok) setErro(r.erro)
+        }}
+      >
+        {/* Passo 58: o nome da ação, como no mockup (antes ficava na barra de ação da Visão geral). */}
+        {ROTULO_LIGAR[estado]}
+      </Botao>
+      {estado === 'ligado' && <ConvidarAmigos estado={estado} />}
+      <Dialogo
+        aberto={!!erro}
+        titulo={t('barraLateral.naoDeuCerto')}
+        aoCancelar={() => setErro(null)}
+        acao={{ rotulo: t('barraLateral.ok'), aoClicar: () => setErro(null) }}
+      >
+        {erro && <MensagemErro erro={erro} />}
+      </Dialogo>
+    </>
+  )
+}
+
+// ---------- Página da instalação ----------
+
+function lerInstalacaoEscolhida(): string | null {
+  return lerArmazenado(CHAVE_INSTALACAO)
+}
+
+// A lista de instalações e a escolhida (a mesma chave que o Jogar e o Conteúdo usam).
+function useInstalacoes(): {
+  lista: Instalacao[] | null
+  escolhida: Instalacao | null
+  definida: boolean // a pessoa já escolheu uma (ou só existe uma)
+  escolher: (id: string) => void
+  recarregar: () => Promise<void>
+} {
+  const [lista, setLista] = useState<Instalacao[] | null>(null)
+  const [id, setId] = useState(lerInstalacaoEscolhida)
+  const recarregar = useCallback(async (): Promise<void> => {
+    const r = await window.api.listarInstalacoes()
+    setLista(r.ok ? r.valor : [])
+  }, [])
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- primeira leitura da lista
+    void recarregar()
+  }, [recarregar])
+  return {
+    lista,
+    escolhida: lista?.find((i) => i.id === id) ?? lista?.[0] ?? null,
+    definida: !!lista && (lista.length === 1 || lista.some((i) => i.id === id)),
+    escolher: (novo) => {
+      guardar(CHAVE_INSTALACAO, novo)
+      setId(novo)
+    },
+    recarregar
+  }
+}
+
+function PaginaInstalacao({ rota, ir }: { rota: Rota; ir: (r: Rota) => void }): React.JSX.Element {
+  const { lista, escolhida, recarregar } = useInstalacoes()
+  return (
+    <Moldura
+      cabecalho={
+        <CabecalhoPagina
+          titulo={escolhida?.nome ?? tNome('Instalação')}
+          caminho={[{ nome: tNome('Instalações'), aoClicar: () => ir({ pagina: 'Instalações' }) }]}
+          icone={escolhida && <CapaDaInstalacao i={escolhida} />}
+          detalhe={escolhida && <EtiquetasDaInstalacao i={escolhida} />}
+          acoes={
+            escolhida && <JogarDaInstalacao key={escolhida.id} i={escolhida} aoMudar={recarregar} />
+          }
+          abas={abasDaPagina('Instalação').map((id) => ({ id, nome: tNome(id) }))}
+          aba={rota.aba}
+          aoEscolherAba={(aba) => ir({ pagina: 'Instalação', aba })}
+        />
+      }
+      corpo={
+        lista === null ? (
+          <Carregando />
+        ) : (
+          <CorpoInstalacao
+            key={escolhida?.id ?? ''}
+            rota={rota}
+            instalacao={escolhida}
+            ir={ir}
+            aoMudar={recarregar}
+          />
         )
-      })}
-    </main>
+      }
+    />
+  )
+}
+
+function CorpoInstalacao({
+  rota,
+  instalacao,
+  ir,
+  aoMudar
+}: {
+  rota: Rota
+  instalacao: Instalacao | null
+  ir: (r: Rota) => void
+  aoMudar: () => Promise<void>
+}): React.JSX.Element {
+  const instalacaoId = instalacao?.id
+  if (rota.aba === 'Configurações') {
+    return (
+      <PaginaDeConfiguracoes
+        rotulo={tNome('Configurações')}
+        secoes={secoesDa(rota)}
+        ativa={rota.secao}
+        aoEscolher={(secao) => ir({ ...rota, secao })}
+      >
+        <ConfiguracoesDaInstalacao instalacao={instalacao} aoMudar={aoMudar} />
+      </PaginaDeConfiguracoes>
+    )
+  }
+  const antiga = telaAntiga(rota)
+  switch (antiga && 'pagina' in antiga ? antiga.pagina : null) {
+    case 'Conteúdo':
+      return <TelaDoJogo tela="Conteúdo" instalacaoId={instalacaoId} />
+    case 'Servidores':
+      return <TelaServidoresJogo instalacaoId={instalacaoId} />
+    case 'Capturas de tela':
+      return <TelaCapturas instalacaoId={instalacaoId} />
+  }
+  return <CorpoAntigo rota={rota} acoes={{ aoCriar: () => {}, aoAbrirPainel: () => {} }} />
+}
+
+// Corpo da página enquanto a lista de instalações não chegou.
+function Carregando(): React.JSX.Element {
+  return (
+    <PaginaAjustes>
+      <Esqueleto linhas={4} />
+    </PaginaAjustes>
   )
 }
 
@@ -601,30 +972,40 @@ function EmBreve({
   )
 }
 
+// Telas antigas do PlaySquare que viraram abas da página da instalação.
+function TelaPlay({ pagina }: { pagina: string }): React.JSX.Element {
+  switch (pagina) {
+    case 'Jogar':
+      return <TelaJogar />
+    case 'Instalações':
+      return <TelaInstalacoes />
+    case 'Conteúdo':
+    case 'Explorar':
+      return <TelaDoJogo key={pagina} tela={pagina} />
+    default:
+      return <TelaJogar />
+  }
+}
+
+// Telas antigas do ServSquare (o nome e a aba de antes do Passo 54).
 function Tela({
   pagina,
   aba,
   aoCriar,
-  aoAbrirPainel,
-  aoAbrirAba
+  aoAbrirPainel
 }: {
-  pagina: Pagina
+  pagina: string
   aba: string
 } & AcoesTela): React.JSX.Element {
   switch (pagina) {
     case 'Servidores':
       return <TelaServidores aoCriar={aoCriar} aoAbrirPainel={aoAbrirPainel} />
-    case 'Painel':
-      return <TelaServidor aba="Painel" />
     case 'Opções':
-      return aba === 'Gerais' ? (
-        <TelaConfiguracoes aba="Gerais" />
-      ) : aba === 'Integrações' ? (
+      // Só a aba Integrações (CurseForge) ainda é tela antiga; Gerais virou ConfiguracoesGerais.
+      return (
         <PaginaAjustes>
           <IntegracaoCurseForge />
         </PaginaAjustes>
-      ) : (
-        <EmBreve icone={<IconeConfiguracoes />} titulo={t('app.opcoesAvancadas')} />
       )
     case 'Console':
       return <TelaServidor aba="Console" />
@@ -634,7 +1015,7 @@ function Tela({
       return <TelaRegistro key={aba} aba={aba} />
     case 'Jogadores':
       if (aba === 'Todos' || aba === 'Online') {
-        return <TelaJogadores aba={aba} aoAbrirAba={aoAbrirAba} />
+        return <TelaJogadores aba={aba} />
       }
       if (aba === 'Whitelist') return <TelaConfiguracoes aba="Whitelist" />
       return (
@@ -657,14 +1038,12 @@ function Tela({
       return <TelaServidor aba="Backups" />
     case 'Desempenho':
       return <TelaDesempenho aba={aba} />
-    case 'Automação':
-      return <TelaAutomacao aba={aba} />
     case 'Integrações':
       return <TelaCelular />
     case 'Conexão':
       return aba === 'Convites' ? <TelaConvites /> : <TelaConexao aba={aba} />
-    case 'Aparência':
-      return <TelaAparencia aba={aba} />
+    default:
+      return <TelaServidor aba="Painel" />
   }
 }
 

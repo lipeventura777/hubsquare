@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { irPara } from '../estrutura/navegar'
+import { irPara, irParaRota } from '../estrutura/navegar'
 import { ProibidosParaJogadores } from './ProibidosParaJogadores'
 import {
   EXTRAS_TIPOS,
@@ -14,9 +14,9 @@ import { MensagemErro } from '../componentes/MensagemErro'
 import { IconeMods } from '../icones'
 import { BarraProgresso, Esqueleto } from '../componentes/movimento'
 import { CardPainel, corDoNome } from '../componentes/paineis'
-import { Aviso, Botao, EstadoVazio, PaginaAjustes } from '../componentes/ui'
+import { Aviso, Botao, EstadoVazio, PaginaAjustes, PainelLateral } from '../componentes/ui'
 import { useEstadoServidor } from '../servidor/comandos'
-import { Explorar } from './Explorar'
+import { Explorar, type ExtrasExplorar } from './Explorar'
 import { classesBotao } from '../componentes/estilos'
 import { NOMES_FONTES } from '../../../shared/fontes'
 import { Instalados } from './Instalados'
@@ -24,12 +24,21 @@ import { BotaoDownloadsPendentes } from './DownloadsNecessarios'
 import { AtualizacaoDoModpack, BotaoPacoteAmigos } from './ModpackEAmigos'
 import { t } from '../../../shared/i18n'
 
-// Tela Mods (Fase 16): mods ou plugins do servidor ativo, pelo Modrinth.
-export function TelaMods({ aba }: { aba: string }): React.JSX.Element {
+// Tela Mods (Fase 16): mods ou plugins do servidor ativo, pelo Modrinth. Passo 55: fora o
+// Explorar e os Proibidos, toda aba antiga (Instalados, Atualizações) é o Servidor › Conteúdo.
+// explorar: o que a página do Explorar passa (Passo 60: cartão de destino, travado, sem destino).
+export function TelaMods({
+  aba,
+  explorar
+}: {
+  aba?: string
+  explorar?: ExtrasExplorar
+}): React.JSX.Element {
   const { estado } = useEstadoServidor()
   const [info, setInfo] = useState<InfoServidor | null>(null)
   const [lista, setLista] = useState<ListaMods | null>(null)
   const [erro, setErro] = useState<ErroTela | null>(null)
+  const [trocarVersao, setTrocarVersao] = useState(false)
 
   useEffect(() => {
     window.api.servidorAtual().then((r) => (r.ok ? setInfo(r.valor) : setErro(r.erro)))
@@ -66,17 +75,77 @@ export function TelaMods({ aba }: { aba: string }): React.JSX.Element {
   if (aba === 'Explorar' && !extras) {
     return (
       <PaginaAjustes largo>
-        <TestarNoJogo info={info} />
-        <Explorar info={info} aoInstalar={async () => {}} />
+        <Explorar info={info} aoInstalar={async () => {}} {...explorar} />
       </PaginaAjustes>
     )
   }
-  if (aba === 'Instalados' && !extras) {
+  const ligado = estado !== 'desligado'
+  const atualizarInfo = async (): Promise<void> => {
+    const r = await window.api.servidorAtual()
+    if (r.ok) setInfo(r.valor)
+  }
+
+  // Servidor › Conteúdo (ESPEC-UI seção 7): a lista única, com a faixa do modpack no topo.
+  if (aba !== 'Explorar') {
     return (
       <PaginaAjustes largo>
-        <TestarNoJogo info={info} />
-        <BotaoPacoteAmigos info={info} ligado={estado === 'ligado'} />
-        <Instalados info={info} estado={estado} aoMudar={async () => {}} />
+        {lista && lista.pendentes > 0 && (
+          <Aviso tipo="atencao">
+            <span className="flex-1">{t('telaMods.reinicieOServidorParaAplicar', { extras })}</span>
+            {estado === 'ligado' && (
+              <Botao variante="secundario" tamanho="pequeno" onClick={() => window.api.reiniciar()}>
+                {t('telaMods.reiniciar')}
+              </Botao>
+            )}
+          </Aviso>
+        )}
+        {erro && <MensagemErro erro={erro} />}
+        {extras && <BotaoDownloadsPendentes alvo={info.id} />}
+        <Instalados
+          info={info}
+          estado={estado}
+          aoMudar={extras ? recarregar : async () => {}}
+          // Passo 60: o Explorar abre travado neste servidor, com o Voltar para cá.
+          aoAdicionar={() => irParaRota({ pagina: 'Explorar', aba: 'servidor', secao: 'travado' })}
+          ferramentas={<TestarNoJogo info={info} curto />}
+          acoesDoModpack={
+            <>
+              {info.modpack && (
+                <Botao tamanho="pequeno" onClick={() => setTrocarVersao(true)}>
+                  {t('telaMods.trocarVersao')}
+                </Botao>
+              )}
+              <BotaoPacoteAmigos info={info} ligado={estado === 'ligado'} curto />
+            </>
+          }
+          painelAtualizacoes={
+            extras &&
+            ((abrir, mudancas) => (
+              <AbaAtualizacoes
+                extras={extras}
+                mudancas={mudancas}
+                aoAtualizar={recarregar}
+                aoAbrir={abrir}
+              />
+            ))
+          }
+        />
+        {/* A versão do modpack só é procurada quando a pessoa pede (sem busca ao abrir). */}
+        {trocarVersao && (
+          <PainelLateral
+            rotulo={t('telaMods.trocarVersao')}
+            aoFechar={() => setTrocarVersao(false)}
+            cabecalho={<h2 className="text-secao font-bold">{t('telaMods.trocarVersao')}</h2>}
+          >
+            <AtualizacaoDoModpack
+              ligado={ligado}
+              aoAtualizar={async () => {
+                await recarregar()
+                await atualizarInfo()
+              }}
+            />
+          </PainelLateral>
+        )}
       </PaginaAjustes>
     )
   }
@@ -93,15 +162,13 @@ export function TelaMods({ aba }: { aba: string }): React.JSX.Element {
     )
   }
 
-  const ligado = estado !== 'desligado'
-
   return (
     <PaginaAjustes largo>
       {lista && lista.pendentes > 0 && (
         <Aviso tipo="atencao">
           <span className="flex-1">{t('telaMods.reinicieOServidorParaAplicar', { extras })}</span>
           {estado === 'ligado' && (
-            <Botao variante="atencao" tamanho="pequeno" onClick={() => window.api.reiniciar()}>
+            <Botao variante="secundario" tamanho="pequeno" onClick={() => window.api.reiniciar()}>
               {t('telaMods.reiniciar')}
             </Botao>
           )}
@@ -110,21 +177,7 @@ export function TelaMods({ aba }: { aba: string }): React.JSX.Element {
       {erro && <MensagemErro erro={erro} />}
       <BotaoDownloadsPendentes alvo={info.id} />
 
-      {(aba === 'Instalados' || aba === 'Explorar') && <TestarNoJogo info={info} />}
-      {aba === 'Instalados' && <BotaoPacoteAmigos info={info} ligado={estado === 'ligado'} />}
-      {aba === 'Instalados' && <Instalados info={info} estado={estado} aoMudar={recarregar} />}
-      {aba === 'Explorar' && <Explorar info={info} aoInstalar={recarregar} />}
-      {aba === 'Atualizações' && info.modpack && (
-        <AtualizacaoDoModpack
-          ligado={ligado}
-          aoAtualizar={async () => {
-            await recarregar()
-            const r = await window.api.servidorAtual()
-            if (r.ok) setInfo(r.valor)
-          }}
-        />
-      )}
-      {aba === 'Atualizações' && <AbaAtualizacoes extras={extras} aoAtualizar={recarregar} />}
+      <Explorar info={info} aoInstalar={recarregar} {...explorar} />
     </PaginaAjustes>
   )
 }
@@ -171,10 +224,14 @@ export function IconeProjeto({
 
 function AbaAtualizacoes({
   extras,
-  aoAtualizar
+  mudancas,
+  aoAtualizar,
+  aoAbrir
 }: {
   extras: 'mods' | 'plugins'
+  mudancas: number // ações feitas no Conteúdo (painel, remover, ativar)
   aoAtualizar: () => Promise<void>
+  aoAbrir: (arquivo: string) => void
 }): React.JSX.Element {
   const [itens, setItens] = useState<AtualizacaoMod[] | null>(null)
   const [erro, setErro] = useState<ErroTela | null>(null)
@@ -194,9 +251,9 @@ function AbaAtualizacoes({
   }, [])
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- primeira leitura da lista
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- lê e relê a lista
     void procurar()
-  }, [procurar])
+  }, [procurar, mudancas])
 
   async function atualizar(arquivo?: string): Promise<void> {
     setAtualizando(arquivo ?? 'todos')
@@ -244,9 +301,14 @@ function AbaAtualizacoes({
                 <li key={a.arquivo} className="anim-item flex items-center gap-3 py-2">
                   <IconeProjeto url={a.icone} titulo={a.titulo} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold" title={a.titulo}>
+                    <button
+                      type="button"
+                      className="block max-w-full truncate text-left text-sm font-bold hover:underline"
+                      title={a.titulo}
+                      onClick={() => aoAbrir(a.arquivo)}
+                    >
                       {a.titulo}
-                    </p>
+                    </button>
                     <p className="truncate text-xs text-muted">
                       {a.versaoAtual} → <span className="text-texto">{a.versaoNova}</span> ·{' '}
                       {NOMES_FONTES[a.fonte]}
@@ -280,7 +342,7 @@ function AbaAtualizacoes({
         )
       )}
       {atualizando && progresso && (
-        <div className="flex flex-col gap-1 text-[13px]">
+        <div className="flex flex-col gap-1 text-meta">
           <span>{progresso.etapa}</span>
           <BarraProgresso
             rotulo={progresso.etapa}
@@ -295,17 +357,33 @@ function AbaAtualizacoes({
 
 // Fase P5: "Testar no meu jogo" deixa a instalação deste servidor igual a ele (mods, packs) e troca
 // para o PlaySquare, no Jogar, com ela escolhida (mesma animação da troca Serv/Play).
-function TestarNoJogo({ info }: { info: InfoServidor }): React.JSX.Element {
+// curto: só o botão, para a linha de ferramentas do Conteúdo (a frase vira a dica do botão).
+function TestarNoJogo({
+  info,
+  curto = false
+}: {
+  info: InfoServidor
+  curto?: boolean
+}): React.JSX.Element {
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<ErroTela | null>(null)
   const [progresso, setProgresso] = useState<Progresso | null>(null)
   useEffect(() => window.api.aoProgredir(setProgresso), [])
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-3 border border-linha bg-panel p-3">
-        <p className="flex-1 text-[13px] text-muted">{t('telaMods.querVerComoFicouNo')}</p>
+      <div
+        className={
+          curto
+            ? 'flex items-center'
+            : 'flex flex-wrap items-center gap-3 border border-linha bg-panel p-3'
+        }
+      >
+        {!curto && (
+          <p className="flex-1 text-meta text-muted">{t('telaMods.querVerComoFicouNo')}</p>
+        )}
         <Botao
-          variante="destaque"
+          variante={curto ? 'secundario' : 'primario'}
+          title={curto ? t('telaMods.querVerComoFicouNo') : undefined}
           disabled={ocupado}
           onClick={async () => {
             setOcupado(true)
@@ -313,7 +391,7 @@ function TestarNoJogo({ info }: { info: InfoServidor }): React.JSX.Element {
             const r = await window.api.prepararTeste(info.id)
             setOcupado(false)
             if (!r.ok) return setErro(r.erro)
-            irPara({ area: 'play', pagina: t('telaMods.jogar'), instalacaoId: r.valor })
+            irPara({ area: 'play', pagina: 'Jogar', instalacaoId: r.valor })
           }}
         >
           {ocupado ? t('telaMods.preparando') : t('telaMods.testarNoMeuJogo')}

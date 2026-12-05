@@ -1,6 +1,7 @@
 import { classesBotao } from './estilos'
 import { IconeOlho, IconeOlhoRiscado } from '../icones'
 import { t } from '../../../shared/i18n'
+import { useAparencia } from '../aparencia/useAparencia'
 
 // Modo vitrine (Fase V11, DESIGN.md seção 6.22.10): Jogar e Painel com o fundo do app à mostra (o
 // mesmo componente animado, que a vitrine nunca troca, pausa nem remonta: ela só esconde o que está
@@ -13,7 +14,10 @@ export function BotaoVitrine({
 }: {
   ligada: boolean
   aoAlternar: () => void
-}): React.JSX.Element {
+}): React.JSX.Element | null {
+  // Passo 53: só no tema Minecraft (no Escuro e no Claro não há fundo para mostrar).
+  const { tema } = useAparencia()
+  if (tema !== 'minecraft') return null
   const rotulo = ligada ? t('vitrine.mostrarPainel') : t('vitrine.esconderPainel')
   return (
     <button

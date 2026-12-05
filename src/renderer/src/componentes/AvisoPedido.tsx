@@ -12,9 +12,9 @@ export function AvisoPedido(): React.JSX.Element | null {
   return (
     <div
       role="status"
-      className="anim-aviso fixed right-4 bottom-4 z-(--z-avisos) flex w-[360px] max-w-[calc(100vw-32px)] flex-col gap-2 border border-linha bg-panel p-4"
+      className="anim-aviso fixed right-4 bottom-4 z-(--z-avisos) flex w-[24rem] max-w-[calc(100vw-32px)] flex-col gap-2 border border-linha bg-panel p-4"
     >
-      <p className="text-[13px]">
+      <p className="text-meta">
         <b>{pedido.nick}</b> {t('avisoPedido.pediuParaEntrarNoServidor')} <b>{pedido.servidor}</b>.
       </p>
       <div className="flex justify-end gap-2">

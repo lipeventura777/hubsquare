@@ -119,14 +119,10 @@ test('nenhuma imagem, faixa ou fundo vaza dos cantos arredondados', async ({ abr
   await foto('mundos', 'article')
   await pagina(j, 'Mods')
   await conferir(j, 'Mods', achados)
-  for (const aba of ['Explorar', 'Instalados']) {
-    const t = j.getByRole('tab', { name: aba, exact: true })
-    if (await t.count()) {
-      await t.click()
-      await conferir(j, `Mods › ${aba}`, achados)
-    }
-  }
-  await j.locator('button[title$="Ver todos os servidores"]').click()
+  // Passo 55: Mods virou Servidor › Conteúdo (conferido acima) e o Explorar é uma página.
+  await pagina(j, 'Mods', 'Explorar')
+  await conferir(j, 'Explorar (servidor)', achados)
+  await j.locator('[data-nav="Servidores"]').click()
   await conferir(j, 'Servidores (ServSquare)', achados)
 
   await area(j, 'PlaySquare')

@@ -128,6 +128,21 @@ function rotas(): Record<string, Resposta> {
   const paperUrl = `https://fill-data.papermc.io/v1/objects/teste/paper-${MC}-100.jar`
   const javaUrl = 'https://github.com/adoptium/temurin21-binaries/releases/download/teste/jre21.zip'
   const fabric = `meta.fabricmc.net/v2/versions/loader/${MC}/${FABRIC_LOADER}`
+  // Passo 51 (JOGAR direto): o cliente do jogo, uma biblioteca e dois arquivos de assets.
+  const clienteJar = Buffer.from('jar do cliente falso')
+  const bibliotecaJar = Buffer.from('biblioteca falsa')
+  const objetos = ['som falso', 'traducao falsa'].map((t) => Buffer.from(t))
+  const indice = {
+    objects: {
+      'minecraft/sounds/teste.ogg': { hash: sha('sha1', objetos[0]), size: objetos[0].length },
+      'minecraft/lang/teste.json': { hash: sha('sha1', objetos[1]), size: objetos[1].length }
+    }
+  }
+  const indiceBytes = Buffer.from(JSON.stringify(indice))
+  const clienteUrl = `https://piston-data.mojang.com/v1/objects/${sha('sha1', clienteJar)}/client.jar`
+  const indiceUrl = 'https://piston-meta.mojang.com/v1/packages/teste/indice-teste.json'
+  const bibliotecaUrl =
+    'https://libraries.minecraft.net/com/exemplo/biblioteca/1.0/biblioteca-1.0.jar'
   const caminho = (url: string): string => url.replace(/^https:\/\//, '')
   return {
     'piston-meta.mojang.com/mc/game/version_manifest_v2.json': {
@@ -136,11 +151,66 @@ function rotas(): Record<string, Resposta> {
     [caminho(versaoUrl)]: {
       json: {
         id: MC,
+        type: 'release',
+        mainClass: 'net.minecraft.client.main.Main',
         javaVersion: { majorVersion: 21 },
-        downloads: { server: { url: vanillaUrl, sha1: sha('sha1', a.vanillaJar) } }
+        downloads: {
+          server: { url: vanillaUrl, sha1: sha('sha1', a.vanillaJar) },
+          client: { url: clienteUrl, sha1: sha('sha1', clienteJar), size: clienteJar.length }
+        },
+        assetIndex: {
+          id: 'teste',
+          sha1: sha('sha1', indiceBytes),
+          size: indiceBytes.length,
+          url: indiceUrl
+        },
+        assets: 'teste',
+        libraries: [
+          {
+            name: 'com.exemplo:biblioteca:1.0',
+            downloads: {
+              artifact: {
+                path: 'com/exemplo/biblioteca/1.0/biblioteca-1.0.jar',
+                url: bibliotecaUrl,
+                sha1: sha('sha1', bibliotecaJar),
+                size: bibliotecaJar.length
+              }
+            }
+          }
+        ],
+        arguments: {
+          game: [
+            '--username',
+            '${auth_player_name}',
+            '--version',
+            '${version_name}',
+            '--gameDir',
+            '${game_directory}',
+            '--assetsDir',
+            '${assets_root}',
+            '--assetIndex',
+            '${assets_index_name}',
+            '--uuid',
+            '${auth_uuid}',
+            '--accessToken',
+            '${auth_access_token}',
+            '--userType',
+            '${user_type}'
+          ],
+          jvm: ['-Djava.library.path=${natives_directory}', '-cp', '${classpath}']
+        }
       }
     },
     [caminho(vanillaUrl)]: { bytes: a.vanillaJar },
+    [caminho(clienteUrl)]: { bytes: clienteJar },
+    [caminho(indiceUrl)]: { bytes: indiceBytes },
+    [caminho(bibliotecaUrl)]: { bytes: bibliotecaJar },
+    ...Object.fromEntries(
+      objetos.map((o) => {
+        const h = sha('sha1', o)
+        return [`resources.download.minecraft.net/${h.slice(0, 2)}/${h}`, { bytes: o }]
+      })
+    ),
     'fill.papermc.io/v3/projects/paper': { json: { versions: { '1.21': [MC] } } },
     [`fill.papermc.io/v3/projects/paper/versions/${MC}/builds/latest`]: {
       json: {

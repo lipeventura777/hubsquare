@@ -1,6 +1,7 @@
 // Tipos usados pelos dois lados do app: processo principal e tela.
 import type { Fonte } from './fontes'
 import { t } from './i18n'
+import type { EstadoConta } from './contaRegras'
 
 export type TipoId = 'paper' | 'vanilla' | 'fabric' | 'forge' | 'neoforge'
 
@@ -47,14 +48,25 @@ export interface InfoServidor {
   // false o app põe de lado (mods-desativados) o mod de overrides que travou o servidor. Sem valor:
   // servidor antigo, nada é posto de lado.
   ligouUmaVez?: boolean
-  // Passo 41: a pessoa fechou o aviso de online-mode=false e pediu para não ver de novo.
+  // Servidor importado com online-mode desligado: o app gravou online-mode=true ao importar.
+  onlineModeLigadoAoImportar?: boolean
+  // A pessoa fechou o aviso que explica isso.
   avisoOnlineOculto?: boolean
 }
 
-// Passo 41 (B4): o aviso de online-mode=false do Painel.
+// Conta Microsoft, como a tela mostra. problema: o login não chegou ao fim (texto e link de ajuda
+// ou de compra). guardaNoDisco: false quando o Windows não deixa cifrar (login só até fechar o
+// app). perfil: nome, UUID e a cabeça da skin (data URL 8×8, null sem skin) com a conta conectada.
+export interface ContaTela {
+  estado: EstadoConta
+  guardaNoDisco: boolean
+  perfil?: { nome: string; uuid: string; cabeca: string | null }
+  problema?: { texto: string; link: string | null }
+}
+
+// O aviso do Painel de que o app ligou o online-mode ao importar.
 export interface AvisoOnline {
-  mostrar: boolean // online-mode=false e a pessoa não pediu para esconder
-  ligado: boolean // o servidor está rodando: a mudança só vale no próximo ligar
+  mostrar: boolean // o app ligou o online-mode ao importar e a pessoa não fechou o aviso
 }
 
 // Passo 41: mod de overrides que o app pôs em mods-desativados porque travou o servidor ao ligar.
@@ -252,22 +264,26 @@ export const NOMES_BIOMAS: Record<Bioma, string> = {
 }
 
 import type { EscolhaFundo, FundoServidor } from './fundoRegras'
+import type { TamanhoInterface, TemaApp } from './temaRegras'
 
 export interface Aparencia {
   tema: Tema // antigo (até a Fase V1); fica no arquivo para versões antigas do app
+  temaApp: TemaApp // Passo 53: Minecraft, Escuro, Claro ou seguir o Windows
+  tamanhoInterface: TamanhoInterface // Passo 53: zoom da janela (0,9 a 1,3)
+  oferecerMinecraft: boolean // Passo 53: instalação nova ainda não viu o aviso do tema Minecraft
   bioma: Bioma
-  vidroLeve: boolean // sem desfoque, para PCs fracos
+  vidroLeve: boolean // antigo (até o Passo 53): sem desfoque; não vale mais
   animacaoFundo?: ModoAnimacao // Fase V2; sem valor: completa (leve se o Windows pede menos movimento)
   particulasSobreImagem: boolean // Fase V2: partículas do bioma por cima de uma imagem do usuário
-  destaque: string | null // #rrggbb da área ServSquare; null = a cor do bioma
-  destaquePlay: string | null // #rrggbb da área PlaySquare; null = a cor do bioma
+  destaque: string | null // antigo (até o Passo 53): cor do ServSquare; ainda vale no painel do celular
+  destaquePlay: string | null // antigo (até o Passo 53): cor do PlaySquare; não vale mais
   escurecimento: number // 0 a 0.9: quanto o fundo cobre a imagem
   fundo: string | null // nome do arquivo copiado para a pasta de dados do app
   fundoEmTodoApp: boolean // false: a imagem aparece só no banner do Painel
   reduzirAnimacoes: boolean // escolha do usuário; o Windows também pode pedir (prefers-reduced-motion)
   fundoApp?: EscolhaFundo // Fase V4: fundo do app inteiro (sem valor no arquivo: migrado ao abrir)
   logoNaBarra: boolean // a logo no topo da barra lateral (Sobre sempre mostra)
-  coresLogo: 'oficiais' | 'fundo' // dentro do app: cores da marca ou acompanhar o fundo
+  coresLogo: 'oficiais' | 'fundo' // antigo (até o Passo 53): a marca agora é igual em todos os temas
 }
 
 // Fase V4: imagem guardada na pasta de fundos ("Minhas imagens").
@@ -335,6 +351,11 @@ export interface ItemServidor {
   estado: EstadoServidor // "desligado" para todos menos o ativo
   icone: string | null // server-icon.png como data URL (Fase 21)
   emprestado?: string // Fase M7: "Com Bia desde 13/11/2026"
+  // Passo 55: o que a linha da lista mostra (contado na hora, nada disso é salvo).
+  modpack: string | null // nome do modpack de onde o servidor veio
+  extras: number // .jar ativos em mods/ ou plugins/ (0 quando o tipo não aceita)
+  ultimoBackup: string | null // ISO do backup mais novo
+  jogadores: { online: number; max: number } | null // só do servidor ligado
 }
 
 // Resultado da análise de um .zip para importar.
@@ -788,6 +809,7 @@ export interface AjustesJogo {
   pastaInstalacoes: string | null // onde ficam as instalações novas; null: Documentos/HubSquare/jogo
   pastasDownloads: string[] // Fase D: onde mais procurar downloads manuais (além de Downloads)
   nick?: string // Fase M4: o nick do Minecraft do jogador, lembrado para os próximos convites
+  sempreLauncherOficial: boolean // passo 51: o JOGAR sempre pelo launcher oficial (padrão: não)
 }
 
 // Uma captura de tela (F2) de uma instalação (Fase P5).
@@ -844,6 +866,7 @@ export interface ItemInstalado {
   categorias: string[] // do projeto na fonte (Modrinth, CurseForge ou Hangar)
   // PlaySquare (Fase P3):
   doServidor?: boolean // veio do servidor (sincronização); o resto é "meu"
+  doModpack?: boolean // Passo 55: o modpack pôs este arquivo (hubsquare-modpack.json)
   compat?: Compat
 }
 
@@ -1223,6 +1246,7 @@ export interface Instalacao {
   fundo: EscolhaFundo | null // Fase V4: fundo da instalação; null = igual ao app
   instalada: boolean // a pasta já foi montada pelo INSTALAR (Correção P1)
   atualizar: boolean // instalada, mas o servidor ou a instalação mudou desde então
+  mods: number // Passo 55: .jar ativos em mods/ (contado na hora, não é salvo)
 }
 
 export interface PedidoInstalacao {
@@ -1244,7 +1268,9 @@ export interface EdicaoInstalacao {
 export type ResultadoJogar =
   | { situacao: 'semLauncher' }
   | { situacao: 'launcherAberto' }
-  | { situacao: 'pronto'; frase: string; avisos: string[] }
+  | { situacao: 'pronto'; frase: string; avisos: string[]; motivo?: string }
+  // Passo 51: o JOGAR direto falhou antes de o jogo abrir (o erro já vem sem o token).
+  | { situacao: 'diretoFalhou'; erro: ErroTela }
   // Convite com versão nova: só joga depois de atualizar (a tela mostra o que entra e o que sai).
   | { situacao: 'desatualizada'; convite: EstadoConviteInstalacao }
   // Mods do jogador que o servidor não aceita.

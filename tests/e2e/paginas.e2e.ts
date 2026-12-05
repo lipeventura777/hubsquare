@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Page } from '@playwright/test'
-import { criarPeloAssistente, expect, pagina, pastaServidor, test } from './apoio'
+import { criarPeloAssistente, expect, pagina, pastaServidor, test, filtrarConteudo } from './apoio'
 import { HOST_PROXY, MC, ligarCurseForge, type Simulado } from './simulado'
 
 // Fase V9: páginas nas listas de mods, sempre com respostas gravadas (nunca as APIs de verdade).
@@ -50,8 +50,7 @@ const pedidosDeBusca = (s: Simulado): URLSearchParams[] =>
     .map((p) => new URLSearchParams(p.split('?')[1]))
 
 async function abrirExplorar(j: Page): Promise<void> {
-  await pagina(j, 'Mods')
-  await j.getByRole('tab', { name: 'Explorar', exact: true }).click()
+  await pagina(j, 'Mods', 'Explorar')
 }
 
 test('Explorar: trocar de página, tamanho salvo, filtro volta para a 1, detalhes, erro e cancelar', async ({
@@ -103,35 +102,67 @@ test('Explorar: trocar de página, tamanho salvo, filtro volta para a 1, detalhe
   await j.screenshot({ path: join(PRINTS, 'explorar-pagina-1.png') })
 
   // Trocar de página: pede a página 2 e mostra os itens dela.
-  await j.getByRole('button', { name: 'Página 2', exact: true }).click()
+  await j
+    .getByRole('navigation', { name: 'Páginas' })
+    .getByRole('button', { name: 'Página 2', exact: true })
+    .click()
   await expect(mostrando).toHaveText('Mostrando 25–48 de 1.234')
   await expect(j.getByText('Sodium 25', { exact: true })).toBeVisible()
   expect(
     pedidosDeBusca(simulado!).some((q) => q.get('offset') === '24' && q.get('limit') === '24')
   ).toBe(true)
 
+  // Passo 60: a barra de cima mostra a mesma página; a de baixo levou o foco ao começo da lista,
+  // que está no topo da tela.
+  const cima = j.getByRole('navigation', { name: 'Trocar de página, no topo da lista' })
+  await expect(cima.getByRole('button', { name: 'Página 2', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
+  const inicio = j.locator('[tabindex="-1"]').filter({ has: cima }).last()
+  await expect(inicio).toBeFocused()
+  expect(await inicio.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(400)
+  // E a de cima troca a página também.
+  await cima.getByRole('button', { name: 'Página 1', exact: true }).click()
+  await expect(mostrando).toHaveText('Mostrando 1–24 de 1.234')
+  await j
+    .getByRole('navigation', { name: 'Páginas' })
+    .getByRole('button', { name: 'Página 2', exact: true })
+    .click()
+  await expect(mostrando).toHaveText('Mostrando 25–48 de 1.234')
+
   // Setas do teclado na barra.
-  await j.getByRole('button', { name: 'Página 2', exact: true }).focus()
+  await j
+    .getByRole('navigation', { name: 'Páginas' })
+    .getByRole('button', { name: 'Página 2', exact: true })
+    .focus()
   await j.keyboard.press('ArrowRight')
   await expect(mostrando).toHaveText('Mostrando 49–72 de 1.234')
 
   // Tamanho da página: volta para a 1 e fica salvo.
-  await j.getByLabel('Itens por página').selectOption('48')
+  await j.getByRole('combobox', { name: 'Itens por página' }).click()
+  await j.getByRole('option', { name: '48', exact: true }).click()
   await expect(mostrando).toHaveText('Mostrando 1–48 de 1.234')
   await j.reload()
-  await expect(j.getByRole('tab', { name: 'ServSquare' })).toBeVisible()
+  await expect(j.locator('[data-nav="Explorar"]')).toHaveAttribute('aria-current', 'page')
   await abrirExplorar(j)
-  await expect(j.getByLabel('Itens por página')).toHaveValue('48')
+  await expect(j.getByRole('combobox', { name: 'Itens por página' })).toHaveText('48')
   await expect(mostrando).toHaveText('Mostrando 1–48 de 1.234')
 
   // Mudar um filtro volta para a página 1 e mantém o resto.
-  await j.getByRole('button', { name: 'Página 3', exact: true }).click()
+  await j
+    .getByRole('navigation', { name: 'Páginas' })
+    .getByRole('button', { name: 'Página 3', exact: true })
+    .click()
   await expect(mostrando).toHaveText('Mostrando 97–144 de 1.234')
   await j.getByText('Só código aberto').click()
   await expect(mostrando).toHaveText('Mostrando 1–48 de 1.234')
 
-  // Voltar dos detalhes: mesma página e mesma posição.
-  await j.getByRole('button', { name: 'Página 2', exact: true }).click()
+  // Fechar o painel de detalhes: a lista ficou atrás, na mesma página e na mesma posição.
+  await j
+    .getByRole('navigation', { name: 'Páginas' })
+    .getByRole('button', { name: 'Página 2', exact: true })
+    .click()
   await expect(mostrando).toHaveText('Mostrando 49–96 de 1.234')
   await j.getByText('Sodium 80', { exact: true }).scrollIntoViewIfNeeded()
   const rolagem = (): Promise<number> =>
@@ -139,14 +170,19 @@ test('Explorar: trocar de página, tamanho salvo, filtro volta para a 1, detalhe
   const antes = await rolagem()
   expect(antes).toBeGreaterThan(0)
   await j.getByText('Sodium 80', { exact: true }).click()
-  await j.getByRole('button', { name: /Voltar ao Explorar/ }).click()
+  await expect(j.getByTestId('painel-conteudo')).toBeVisible()
+  await j.keyboard.press('Escape')
+  await expect(j.getByTestId('painel-conteudo')).toBeHidden()
   await expect(mostrando).toHaveText('Mostrando 49–96 de 1.234')
   await expect.poll(rolagem).toBe(antes)
 
   // Uma página que falha mostra o erro na lista; "Tentar de novo" abre a mesma página.
   falhar.add(4 * 48) // página 5 com 48 por página
-  await j.getByLabel('Ir para a página').fill('5')
-  await j.getByRole('button', { name: 'Ir', exact: true }).click()
+  await j.getByRole('navigation', { name: 'Páginas' }).getByLabel('Ir para a página').fill('5')
+  await j
+    .getByRole('navigation', { name: 'Páginas' })
+    .getByRole('button', { name: 'Ir', exact: true })
+    .click()
   await expect(j.getByRole('button', { name: 'Tentar de novo' })).toBeVisible()
   await j.screenshot({ path: join(PRINTS, 'explorar-erro.png') })
   await j.getByRole('button', { name: 'Tentar de novo' }).click()
@@ -154,13 +190,20 @@ test('Explorar: trocar de página, tamanho salvo, filtro volta para a 1, detalhe
   await expect(j.getByText('Sodium 193', { exact: true })).toBeVisible()
 
   // Trocar rápido: a página que demora (24 por página, página 8) é cancelada pela seguinte.
-  await j.getByLabel('Itens por página').selectOption('24')
+  await j.getByRole('combobox', { name: 'Itens por página' }).click()
+  await j.getByRole('option', { name: '24', exact: true }).click()
   // Trocar o tamanho volta para a página 1; espera essa volta, senão ela desfaz o "Ir" abaixo.
   await expect(mostrando).toHaveText('Mostrando 1–24 de 1.234')
-  await j.getByLabel('Ir para a página').fill('8')
-  await j.getByRole('button', { name: 'Ir', exact: true }).click()
-  await j.getByLabel('Ir para a página').fill('9')
-  await j.getByRole('button', { name: 'Ir', exact: true }).click()
+  await j.getByRole('navigation', { name: 'Páginas' }).getByLabel('Ir para a página').fill('8')
+  await j
+    .getByRole('navigation', { name: 'Páginas' })
+    .getByRole('button', { name: 'Ir', exact: true })
+    .click()
+  await j.getByRole('navigation', { name: 'Páginas' }).getByLabel('Ir para a página').fill('9')
+  await j
+    .getByRole('navigation', { name: 'Páginas' })
+    .getByRole('button', { name: 'Ir', exact: true })
+    .click()
   await expect(mostrando).toHaveText('Mostrando 193–216 de 1.234')
   await j.waitForTimeout(2000) // a resposta atrasada da página 8 chega e é ignorada
   await expect(mostrando).toHaveText('Mostrando 193–216 de 1.234')
@@ -198,12 +241,15 @@ test('CurseForge: com mais de 10.000 resultados, avisa e não pede além do limi
   const j = a.janela
   await criarPeloAssistente(j, 'Servidor CF', MC)
   await abrirExplorar(j)
-  await j.getByRole('button', { name: 'CurseForge', exact: true }).click()
+  await j.getByRole('radio', { name: 'CurseForge', exact: true }).click()
   await expect(j.getByText('Muitos resultados. Use os filtros para refinar a busca.')).toBeVisible()
   await expect(j.getByText(/^Mostrando /)).toHaveText('Mostrando 1–24 de 10.000')
   await j.screenshot({ path: join(PRINTS, 'curseforge-muitos.png') })
   // A última página alcançável (417) pede só até 10.000.
-  await j.getByRole('button', { name: 'Página 417', exact: true }).click()
+  await j
+    .getByRole('navigation', { name: 'Páginas' })
+    .getByRole('button', { name: 'Página 417', exact: true })
+    .click()
   await expect(j.getByText(/^Mostrando /)).toHaveText('Mostrando 9.985–10.000 de 10.000')
   const pedidos = simulado!.pedidos
     .filter((p) => p.startsWith(`${HOST_PROXY}/v1/mods/search`))
@@ -224,15 +270,18 @@ test('Instalados: páginas na memória e seleção que vale entre páginas', asy
   for (let i = 1; i <= 30; i++)
     writeFileSync(join(plugins, `Plugin${String(i).padStart(2, '0')}-1.0.jar`), 'jar falso')
   await pagina(j, 'Mods')
-  await j.getByRole('tab', { name: 'Instalados', exact: true }).click()
-  // .jar postos à mão (não instalados pelo app) ficam em "Outros".
-  await j.getByRole('tab', { name: /^Outros/ }).click()
-  await j.getByLabel('Itens por página').selectOption('12')
+  // .jar postos à mão (não instalados pelo app) ficam em Plugins, com a origem "manual".
+  await filtrarConteudo(j, /^Plugins/)
+  await j.getByRole('combobox', { name: 'Itens por página' }).click()
+  await j.getByRole('option', { name: '12', exact: true }).click()
   const mostrando = j.getByText(/^Mostrando /)
   await expect(mostrando).toHaveText(/^Mostrando 1–12 de \d+$/)
 
   await j.getByRole('checkbox', { name: /Selecionar Plugin01/ }).check({ force: true })
-  await j.getByRole('button', { name: 'Página 2', exact: true }).click()
+  await j
+    .getByRole('navigation', { name: 'Páginas' })
+    .getByRole('button', { name: 'Página 2', exact: true })
+    .click()
   await expect(mostrando).toHaveText(/^Mostrando 13–24 de \d+$/)
   await j
     .getByRole('checkbox', { name: /Selecionar Plugin1[3-9]/ })

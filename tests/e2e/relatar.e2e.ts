@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { criarPeloAssistente, expect, test } from './apoio'
+import { criarPeloAssistente, expect, test, pagina } from './apoio'
 import { MC } from './simulado'
 
 // Fase R1: Relatar problema. Pela engrenagem › Sobre: e-mail (mailto: com acentos, o .zip da M8
@@ -16,8 +16,7 @@ test('relatar problema: e-mail com o relatório, GitHub e sem programa de e-mail
   const j = a.janela
   await criarPeloAssistente(j, 'Servidor Relato', MC)
 
-  await j.getByRole('button', { name: 'Aparência' }).click()
-  await j.getByRole('tab', { name: 'Sobre' }).click()
+  await pagina(j, 'Registro de eventos', 'Ações do app')
   await j.getByRole('button', { name: 'Relatar problema' }).click()
   const dialogo = j.getByRole('dialog')
   await expect(dialogo.getByRole('heading', { name: 'Relatar problema' })).toBeVisible()

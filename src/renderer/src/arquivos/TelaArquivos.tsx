@@ -97,7 +97,7 @@ export function TelaArquivos(): React.JSX.Element {
 
   return (
     <div className="min-h-0 flex-1 overflow-auto">
-      <div className="flex flex-col gap-4 p-10">
+      <div className="coluna-pagina flex flex-col gap-4 py-8">
         {/* Migalhas: Servidor › plugins › config.yml */}
         <nav
           aria-label={t('telaArquivos.pastaAtual')}
@@ -188,7 +188,7 @@ export function TelaArquivos(): React.JSX.Element {
             {lista.itens.length === 0 ? (
               <EstadoVazio icone={<IconeArquivos />} titulo={t('telaArquivos.pastaVazia')} />
             ) : (
-              <table className="w-full text-[13px]">
+              <table className="w-full text-meta">
                 <thead className="text-left text-xs text-muted">
                   <tr>
                     <th className="px-4 py-2 font-normal">{t('telaArquivos.nome')}</th>
@@ -390,7 +390,7 @@ export function Editor({
         </div>
       </header>
       {erro && <MensagemErro erro={erro} />}
-      <div className="flex h-[60vh] bg-console font-mono text-[13px] leading-5">
+      <div className="flex h-[60vh] bg-console font-mono text-meta leading-5">
         <div
           ref={numeros}
           aria-hidden="true"

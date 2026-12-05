@@ -30,7 +30,7 @@ export function ProibidosParaJogadores(): React.JSX.Element {
   return (
     <PaginaAjustes>
       <Secao titulo={t('proibidosParaJogadores.proibidosParaJogadores')}>
-        <p className="text-[13px] text-muted">{t('proibidosParaJogadores.umPorLinhaComParte')}</p>
+        <p className="text-meta text-muted">{t('proibidosParaJogadores.umPorLinhaComParte')}</p>
         <textarea
           value={texto}
           onChange={(e) => {
@@ -39,7 +39,7 @@ export function ProibidosParaJogadores(): React.JSX.Element {
           }}
           rows={6}
           aria-label={t('proibidosParaJogadores.modsProibidosParaJogadores')}
-          className="border border-linha bg-panel-2 p-2 font-mono text-[13px]"
+          className="border border-linha bg-panel-2 p-2 font-mono text-meta"
         />
         <Botao
           className="self-start"

@@ -69,7 +69,7 @@ export function RegrasDoJogo({
           placeholder={tx('regrasDoJogo.procurarRegraExInventarioFogo')}
           value={termo}
           onChange={(e) => setTermo(e.target.value)}
-          className="max-w-[420px] flex-1"
+          className="max-w-[28rem] flex-1"
         />
         <Botao tamanho="pequeno" disabled={!central.ligado || lendo} onClick={ler}>
           {lendo ? tx('regrasDoJogo.lendo') : tx('regrasDoJogo.lerDeNovoDoServidor')}
@@ -95,7 +95,7 @@ export function RegrasDoJogo({
           return (
             <li key={r.nome} className="flex flex-wrap items-center gap-3 bg-panel-2 px-4 py-2">
               <div className="min-w-0 flex-1">
-                <p className="text-[15px] font-bold">{titulo}</p>
+                <p className="text-corpo font-bold">{titulo}</p>
                 {descricao && <p className="text-xs text-muted">{descricao}</p>}
                 <Previa
                   comandos={

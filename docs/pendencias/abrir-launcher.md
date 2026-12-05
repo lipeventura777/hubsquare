@@ -1,6 +1,6 @@
 # Pendência: abrir o jogo pelo Minecraft Launcher
 
-**Situação:** religado na Fase M1 (`ABRIR_LAUNCHER_LIGADO = true` em `src/main/launcherOficial.ts`). A escolha do launcher é `escolherLauncher` em `src/main/launcherRegras.ts`: só aceita o app `Microsoft.4297127D64EC6_…!Minecraft` ou um `MinecraftLauncher.exe` clássico; o marcador do Xbox e links `ms-windows-store:` são recusados (e conferidos de novo antes de abrir). Conferido na tela e aprovado em nov/2026 (`arquivo/testar-quando-voltar.md`, seção da Fase M1): **resolvido**. Para desligar de novo, basta voltar a opção para `false`. O resto deste arquivo é o histórico do bug e da correção.
+**Situação:** religado na Fase M1 (`ABRIR_LAUNCHER_LIGADO = true` em `src/main/launcherOficial.ts`). A escolha do launcher é `escolherLauncher` em `src/main/launcherRegras.ts`: só aceita o app `Microsoft.4297127D64EC6_…!Minecraft` ou um `MinecraftLauncher.exe` clássico; o marcador do Xbox e links `ms-windows-store:` são recusados (e conferidos de novo antes de abrir). Conferido na tela e aprovado em nov/2026: **resolvido**. Para desligar de novo, basta voltar a opção para `false`. O resto deste arquivo é o histórico do bug e da correção.
 
 ## O bug
 

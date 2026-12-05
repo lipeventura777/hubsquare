@@ -74,7 +74,7 @@ export function CardAtualizacoes({
         </Botao>
       }
     >
-      <ul className="flex flex-col divide-y divide-linha text-[13px]">
+      <ul className="flex flex-col divide-y divide-linha text-meta">
         {a.build && (
           <li className="flex flex-wrap items-center gap-3 py-2">
             <span className="flex-1">
@@ -161,7 +161,7 @@ export function CardAtualizacoes({
             {t('cardAtualizacoes.umBackupDoMundoE')}
           </p>
           {ocupado && progresso && (
-            <div className="flex flex-col gap-1 text-[13px]">
+            <div className="flex flex-col gap-1 text-meta">
               <span>{progresso.etapa}</span>
               <BarraProgresso
                 rotulo={progresso.etapa}

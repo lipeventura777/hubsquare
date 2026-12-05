@@ -1,6 +1,6 @@
 import { ehForgeAntigo } from '../../../shared/forgeAntigoRegras'
-import { useCallback, useEffect, useState } from 'react'
-import { pegarConviteParaColar } from '../estrutura/navegar'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { irPara, pegarConviteParaColar, pegarNovaPedida } from '../estrutura/navegar'
 import {
   LOADERS_CLIENTE,
   type ErroTela,
@@ -16,18 +16,21 @@ import { JogarEmBreve, precisaInstalar, rotuloInstalar, useAbrirLauncherLigado }
 import { IconeInstalacoes, IconeMaisAcoes } from '../icones'
 import { BarraProgresso, Esqueleto } from '../componentes/movimento'
 import { AndamentoModpack } from '../componentes/AndamentoModpack'
-import { TituloPagina } from '../componentes/paineis'
+import { CabecalhoPagina } from '../estrutura/CabecalhoPagina'
 import {
   Aviso,
   Botao,
-  CardImagem,
   Campo,
   Dialogo,
   EstadoVazio,
   Menu,
   Selecao,
+  Selo,
   Slider
 } from '../componentes/ui'
+import { botaoIcone } from '../componentes/estilos'
+import { corDoNome } from '../componentes/paineis'
+import { oQueEInstalacao } from '../../../shared/instanciasRegras'
 import { t } from '../../../shared/i18n'
 
 // Tela Instalações do PlaySquare (Fase P1, DESIGN.md seção 6.1.4): cards no padrão "notícias",
@@ -50,17 +53,6 @@ function quando(iso: string | null): string {
       : t('telaInstalacoes.jogadaHaDias', { dias })
 }
 
-function origemTexto(i: Instalacao): string {
-  if (i.origem.tipo === 'servidor') return t('telaInstalacoes.doSeuServidorOApp')
-  if (i.origem.tipo === 'modpack')
-    return t('telaInstalacoes.modpack', { nomePack: i.origem.nomePack })
-  if (i.origem.tipo === 'convite') {
-    const fora = i.convite?.online === false ? t('telaInstalacoes.foraDoArAgora') : ''
-    return t('telaInstalacoes.conviteDoServidor', { servidor: i.origem.servidor, fora })
-  }
-  return t('telaInstalacoes.criadaDoZero')
-}
-
 type Dialogos =
   | { tipo: 'nova' }
   | { tipo: 'editar'; i: Instalacao }
@@ -75,7 +67,9 @@ export function TelaInstalacoes(): React.JSX.Element {
   const [progresso, setProgresso] = useState<Progresso | null>(null)
   // Fase M6: o convite que abriu o app vem colado no "Entrar com convite" (já aberto).
   const [conviteColado] = useState(pegarConviteParaColar)
-  const [dialogo, setDialogo] = useState<Dialogos>(conviteColado ? { tipo: 'convite' } : null)
+  const [dialogo, setDialogo] = useState<Dialogos>(() =>
+    conviteColado ? { tipo: 'convite' } : pegarNovaPedida() ? { tipo: 'nova' } : null
+  )
   const [avisoAtalho, setAvisoAtalho] = useState<string | null>(null)
 
   const carregar = useCallback(async () => {
@@ -131,23 +125,28 @@ export function TelaInstalacoes(): React.JSX.Element {
 
   return (
     <div className="min-h-0 flex-1 overflow-auto">
-      <div className="mx-auto flex max-w-[980px] flex-col p-10">
-        <div className="flex items-start justify-between gap-3">
-          <TituloPagina>{t('telaInstalacoes.instalacoes')}</TituloPagina>
-          <div className="flex gap-2">
-            <Botao disabled={!!algumOcupado} onClick={() => setDialogo({ tipo: 'convite' })}>
-              {t('telaInstalacoes.entrarComConvite')}
-            </Botao>
-            <Botao
-              variante="primario"
-              disabled={!!algumOcupado}
-              onClick={() => setDialogo({ tipo: 'nova' })}
-            >
-              {t('telaInstalacoes.novaInstalacao')}
-            </Botao>
-          </div>
-        </div>
-        <p className="mb-6 -mt-3 text-[13px] text-muted">
+      <div className="coluna-pagina flex flex-col pb-8">
+        <CabecalhoPagina
+          titulo={t('telaInstalacoes.instalacoes')}
+          // Lista vazia: os dois botões ficam só no estado vazio (sem repetir no cabeçalho).
+          acoes={
+            !!lista?.length && (
+              <>
+                <Botao disabled={!!algumOcupado} onClick={() => setDialogo({ tipo: 'convite' })}>
+                  {t('telaInstalacoes.entrarComConvite')}
+                </Botao>
+                <Botao
+                  variante="primario"
+                  disabled={!!algumOcupado}
+                  onClick={() => setDialogo({ tipo: 'nova' })}
+                >
+                  {t('telaInstalacoes.novaInstalacao')}
+                </Botao>
+              </>
+            )
+          }
+        />
+        <p className="mt-2 mb-6 text-secundario text-texto-suave">
           {t('telaInstalacoes.cadaInstalacaoTemAPropria')}
         </p>
 
@@ -192,133 +191,149 @@ export function TelaInstalacoes(): React.JSX.Element {
             titulo={t('telaInstalacoes.nenhumaInstalacaoAinda')}
             texto={t('telaInstalacoes.crieUmaDoZeroOu')}
           >
-            <Botao variante="primario" onClick={() => setDialogo({ tipo: 'nova' })}>
-              {t('telaInstalacoes.novaInstalacao')}
-            </Botao>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Botao
+                variante="primario"
+                disabled={!!algumOcupado}
+                onClick={() => setDialogo({ tipo: 'nova' })}
+              >
+                {t('telaInstalacoes.novaInstalacao')}
+              </Botao>
+              <Botao disabled={!!algumOcupado} onClick={() => setDialogo({ tipo: 'convite' })}>
+                {t('telaInstalacoes.entrarComConvite')}
+              </Botao>
+            </div>
           </EstadoVazio>
         ) : (
-          <div className="flex flex-wrap gap-4">
-            {lista.map((i, n) => (
-              <CardImagem
+          <ul className="grade-cartoes" aria-label={t('telaInstalacoes.instalacoes')}>
+            {lista.map((i) => (
+              <CartaoInstalacao
                 key={i.id}
-                ordem={n}
-                imagem={i.imagem ?? undefined}
-                etiqueta={NOMES_LOADER[i.loader]}
-                titulo={i.nome}
-                info={i.versao}
+                i={i}
+                aoAbrir={() => {
+                  // Abre a página desta instalação, na Visão geral.
+                  irPara({ area: 'play', pagina: 'Servidores', instalacaoId: i.id })
+                }}
               >
-                <p className="text-xs text-muted">
-                  {origemTexto(i)}
-                  <br />
-                  {quando(i.ultimoUso)}
-                </p>
-                <div className="flex items-center gap-2">
-                  {abrirLigado ? (
-                    <Botao
-                      variante="primario"
-                      className="flex-1"
-                      disabled={!!algumOcupado}
-                      onClick={() => void jogar(i)}
-                    >
-                      {algumOcupado === i.id
-                        ? t('telaInstalacoes.preparando')
-                        : desatualizada(i)
-                          ? t('telaInstalacoes.atualizarEJogar')
-                          : t('telaInstalacoes.jogar')}
-                    </Botao>
-                  ) : precisaInstalar(i) || algumOcupado === i.id ? (
-                    <Botao
-                      variante="primario"
-                      className="flex-1"
-                      disabled={!!algumOcupado}
-                      onClick={() => void fluxo.jogar(i, undefined, 'instalar')}
-                    >
-                      {algumOcupado === i.id
-                        ? t('telaInstalacoes.instalando')
-                        : rotuloInstalar(i, false)}
-                    </Botao>
-                  ) : (
-                    <Botao
-                      className="flex-1"
-                      onClick={() =>
+                {abrirLigado ? (
+                  <Botao
+                    variante="primario"
+                    className="flex-1 font-titulo tracking-wide uppercase"
+                    disabled={!!algumOcupado}
+                    onClick={() => void jogar(i)}
+                  >
+                    {algumOcupado === i.id
+                      ? t('telaInstalacoes.preparando')
+                      : desatualizada(i)
+                        ? t('telaInstalacoes.atualizarEJogar')
+                        : t('telaInstalacoes.jogar')}
+                  </Botao>
+                ) : precisaInstalar(i) || algumOcupado === i.id ? (
+                  <Botao
+                    variante="primario"
+                    className="flex-1"
+                    disabled={!!algumOcupado}
+                    onClick={() => void fluxo.jogar(i, undefined, 'instalar')}
+                  >
+                    {algumOcupado === i.id
+                      ? t('telaInstalacoes.instalando')
+                      : rotuloInstalar(i, false)}
+                  </Botao>
+                ) : (
+                  <Botao
+                    className="flex-1"
+                    onClick={() =>
+                      void window.api
+                        .abrirPastaInstalacao(i.id)
+                        .then((r) => !r.ok && setErro(r.erro))
+                    }
+                  >
+                    {t('telaInstalacoes.abrirPasta')}
+                  </Botao>
+                )}
+                {!abrirLigado && <JogarEmBreve />}
+                <Menu
+                  rotulo={t('telaInstalacoes.maisAcoesPara', { nome: i.nome })}
+                  desabilitado={!!algumOcupado}
+                  classeBotao={`${botaoIcone} border border-borda`}
+                  itens={[
+                    {
+                      rotulo: t('telaInstalacoes.editar'),
+                      aoClicar: () => setDialogo({ tipo: 'editar', i })
+                    },
+                    {
+                      rotulo: t('telaInstalacoes.trocarImagem'),
+                      aoClicar: () =>
+                        void executar(i.id, () => window.api.escolherImagemInstalacao(i.id))
+                    },
+                    ...(i.instalada || i.ultimoUso
+                      ? [
+                          {
+                            rotulo: t('telaInstalacoes.exportarParaModrinthAppPrism'),
+                            aoClicar: async () => {
+                              const r = await window.api.exportarMrpack(i.id)
+                              if (!r.ok) return setErro(r.erro)
+                              setErro(null)
+                              if (r.valor)
+                                setAvisoAtalho(
+                                  t('telaInstalacoes.salvoEmDownloadsComoNo', { valor: r.valor })
+                                )
+                            }
+                          }
+                        ]
+                      : []),
+                    {
+                      rotulo: t('telaInstalacoes.duplicar'),
+                      aoClicar: () => void executar(i.id, () => window.api.duplicarInstalacao(i.id))
+                    },
+                    {
+                      rotulo: t('telaInstalacoes.abrirPasta'),
+                      aoClicar: () =>
                         void window.api
                           .abrirPastaInstalacao(i.id)
                           .then((r) => !r.ok && setErro(r.erro))
+                    },
+                    {
+                      // Só quando o jogador pede (nunca automático).
+                      rotulo: t('telaInstalacoes.criarAtalhoNaAreaDe'),
+                      aoClicar: async () => {
+                        const r = await window.api.criarAtalhoInstalacao(i.id)
+                        if (!r.ok) return setErro(r.erro)
+                        setErro(null)
+                        setAvisoAtalho(
+                          t('telaInstalacoes.atalhoCriadoNaAreaDe', {
+                            replace: r.valor.replace(/\.lnk$/, ''),
+                            nome: i.nome
+                          })
+                        )
                       }
-                    >
-                      {t('telaInstalacoes.abrirPasta')}
-                    </Botao>
-                  )}
-                  {!abrirLigado && <JogarEmBreve />}
-                  <Menu
-                    rotulo={t('telaInstalacoes.maisAcoesPara', { nome: i.nome })}
-                    desabilitado={!!algumOcupado}
-                    classeBotao="flex h-10 w-8 items-center justify-center font-bold hover:bg-tile-active"
-                    itens={[
-                      {
-                        rotulo: t('telaInstalacoes.editar'),
-                        aoClicar: () => setDialogo({ tipo: 'editar', i })
-                      },
-                      {
-                        rotulo: t('telaInstalacoes.trocarImagem'),
-                        aoClicar: () =>
-                          void executar(i.id, () => window.api.escolherImagemInstalacao(i.id))
-                      },
-                      ...(i.instalada || i.ultimoUso
-                        ? [
-                            {
-                              rotulo: t('telaInstalacoes.exportarParaModrinthAppPrism'),
-                              aoClicar: async () => {
-                                const r = await window.api.exportarMrpack(i.id)
-                                if (!r.ok) return setErro(r.erro)
-                                setErro(null)
-                                if (r.valor)
-                                  setAvisoAtalho(
-                                    t('telaInstalacoes.salvoEmDownloadsComoNo', { valor: r.valor })
-                                  )
-                              }
-                            }
-                          ]
-                        : []),
-                      {
-                        rotulo: t('telaInstalacoes.duplicar'),
-                        aoClicar: () =>
-                          void executar(i.id, () => window.api.duplicarInstalacao(i.id))
-                      },
-                      {
-                        rotulo: t('telaInstalacoes.abrirPasta'),
-                        aoClicar: () =>
-                          void window.api
-                            .abrirPastaInstalacao(i.id)
-                            .then((r) => !r.ok && setErro(r.erro))
-                      },
-                      {
-                        // Só quando o jogador pede (nunca automático).
-                        rotulo: t('telaInstalacoes.criarAtalhoNaAreaDe'),
-                        aoClicar: async () => {
-                          const r = await window.api.criarAtalhoInstalacao(i.id)
-                          if (!r.ok) return setErro(r.erro)
-                          setErro(null)
-                          setAvisoAtalho(
-                            t('telaInstalacoes.atalhoCriadoNaAreaDe', {
-                              replace: r.valor.replace(/\.lnk$/, ''),
-                              nome: i.nome
-                            })
-                          )
-                        }
-                      },
-                      {
-                        rotulo: t('telaInstalacoes.apagar'),
-                        aoClicar: () => setDialogo({ tipo: 'apagar', i })
-                      }
-                    ]}
-                  >
-                    <IconeMaisAcoes />
-                  </Menu>
-                </div>
-              </CardImagem>
+                    },
+                    {
+                      rotulo: t('telaInstalacoes.apagar'),
+                      aoClicar: () => setDialogo({ tipo: 'apagar', i })
+                    }
+                  ]}
+                >
+                  <IconeMaisAcoes />
+                </Menu>
+              </CartaoInstalacao>
             ))}
-          </div>
+            {/* O último cartão da grade cria outra (ESPEC-UI seção 7, Instalações). */}
+            <li className="list-none">
+              <button
+                type="button"
+                data-testid="cartao-nova-instalacao"
+                disabled={!!algumOcupado}
+                onClick={() => setDialogo({ tipo: 'nova' })}
+                className="flex h-full min-h-[16rem] w-full flex-col items-center justify-center gap-2 rounded-(--raio-item) border-2 border-dashed border-borda p-6 text-center text-texto-suave transition-colors duration-(--dur-fast) enabled:passar:border-borda-campo enabled:passar:text-texto disabled:cursor-not-allowed disabled:opacity-55"
+              >
+                <span className="text-cartao font-bold text-texto">
+                  {t('telaInstalacoes.novaInstalacao')}
+                </span>
+                <span className="text-secundario">{t('telaInstalacoes.novaDica')}</span>
+              </button>
+            </li>
+          </ul>
         )}
       </div>
 
@@ -361,7 +376,7 @@ export function TelaInstalacoes(): React.JSX.Element {
           }
         }}
       >
-        <p className="text-[13px]">{t('telaInstalacoes.aInstalacaoSaiDoApp')}</p>
+        <p className="text-meta">{t('telaInstalacoes.aInstalacaoSaiDoApp')}</p>
       </Dialogo>
       {fluxo.dialogo}
       {dialogo?.tipo === 'convite' && (
@@ -395,7 +410,8 @@ function useVersoes(loader: LoaderCliente): string[] | null {
   return carregadas?.loader === loader ? carregadas.lista : null
 }
 
-function useLimites(): LimitesRam | null {
+// eslint-disable-next-line react-refresh/only-export-components
+export function useLimites(): LimitesRam | null {
   const [limites, setLimites] = useState<LimitesRam | null>(null)
   useEffect(() => {
     window.api.limitesRam().then(setLimites)
@@ -403,23 +419,30 @@ function useLimites(): LimitesRam | null {
   return limites
 }
 
-function CamposVersao({
+export function CamposVersao({
   loader,
   versao,
-  aoMudar
+  aoMudar,
+  salva
 }: {
   loader: LoaderCliente
   versao: string
   aoMudar: (loader: LoaderCliente, versao: string) => void
+  salva?: { loader: LoaderCliente; versao: string } // na edição: continua na lista
 }): React.JSX.Element {
-  const versoes = useVersoes(loader)
+  const doCatalogo = useVersoes(loader)
+  const fixa = salva?.loader === loader ? salva.versao : null
+  const versoes = useMemo(
+    () => (doCatalogo && fixa && !doCatalogo.includes(fixa) ? [fixa, ...doCatalogo] : doCatalogo),
+    [doCatalogo, fixa]
+  )
   // A mais nova vem escolhida quando a lista chega (ou quando a versão não existe nesse loader).
   useEffect(() => {
     if (versoes?.length && !versoes.includes(versao)) aoMudar(loader, versoes[0])
   }, [versoes, versao, loader, aoMudar])
   return (
     <div className="grid grid-cols-2 gap-3">
-      <label className="flex flex-col gap-1 text-[13px]">
+      <label className="flex flex-col gap-1 text-meta">
         {t('telaInstalacoes.loader')}
         <Selecao
           aria-label={t('telaInstalacoes.loader')}
@@ -433,7 +456,7 @@ function CamposVersao({
           ))}
         </Selecao>
       </label>
-      <label className="flex flex-col gap-1 text-[13px]">
+      <label className="flex flex-col gap-1 text-meta">
         {t('telaInstalacoes.versaoDoMinecraft')}
         {versoes === null ? (
           <span className="text-muted">{t('telaInstalacoes.carregando')}</span>
@@ -544,7 +567,7 @@ function DialogoNova({
 
       {modo === 'zero' ? (
         <div className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1 text-[13px]">
+          <label className="flex flex-col gap-1 text-meta">
             {t('telaInstalacoes.nome')}
             <Campo
               value={nome}
@@ -574,14 +597,14 @@ function DialogoNova({
             autoFocus
           />
           <ul
-            className="flex max-h-[280px] flex-col overflow-y-auto"
+            className="flex max-h-[18.6667rem] flex-col overflow-y-auto"
             role="listbox"
             aria-label={t('telaInstalacoes.modpacks')}
           >
             {packs === null ? (
               <Esqueleto linhas={3} />
             ) : packs.length === 0 ? (
-              <li className="text-[13px] text-muted">
+              <li className="text-meta text-muted">
                 {t('telaInstalacoes.nenhumModpackEncontrado')}
               </li>
             ) : (
@@ -602,7 +625,7 @@ function DialogoNova({
                       <span aria-hidden="true" className="banner-padrao h-10 w-10 shrink-0" />
                     )}
                     <span className="min-w-0">
-                      <span className="block truncate text-[13px] font-bold" title={p.titulo}>
+                      <span className="block truncate text-meta font-bold" title={p.titulo}>
                         {p.titulo}
                       </span>
                       <span className="block truncate text-xs text-muted">
@@ -654,7 +677,7 @@ function DialogoEditar({
       }}
     >
       <div className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1 text-[13px]">
+        <label className="flex flex-col gap-1 text-meta">
           {t('telaInstalacoes.nome')}
           <Campo value={nome} maxLength={48} onChange={(e) => setNome(e.target.value)} />
         </label>
@@ -715,7 +738,7 @@ function DialogoConvite({
         aoClicar: () => aoEntrar(() => window.api.entrarComConvite(texto.trim(), pedido))
       }}
     >
-      <div className="flex flex-col gap-3 text-[13px]">
+      <div className="flex flex-col gap-3 text-meta">
         <p>{t('telaInstalacoes.coleOCodigoOuO')}</p>
         <textarea
           value={texto}
@@ -724,7 +747,7 @@ function DialogoConvite({
           autoFocus
           aria-label={t('telaInstalacoes.codigoOuLinkDoConvite')}
           placeholder="26.12.34.56:8788#K7QF-M2XA-9TBC-H4PZ"
-          className="border border-linha bg-panel-2 p-2 font-mono text-[13px]"
+          className="border border-linha bg-panel-2 p-2 font-mono text-meta"
         />
         <label className="flex flex-col gap-1">
           {t('telaInstalacoes.seuNickNoMinecraft')}
@@ -756,5 +779,140 @@ function DialogoConvite({
         </Botao>
       </div>
     </Dialogo>
+  )
+}
+
+// Cartão de instalação (ESPEC-UI seção 6): capa, nome, o que é, versão e última vez jogada, JOGAR
+// e mais opções. O nome abre a página da instalação.
+function CartaoInstalacao({
+  i,
+  aoAbrir,
+  children
+}: {
+  i: Instalacao
+  aoAbrir: () => void
+  children: React.ReactNode
+}): React.JSX.Element {
+  const cor = corDoNome(i.nome)
+  return (
+    <li
+      data-testid="cartao-instalacao"
+      data-instalacao={i.nome}
+      className="anim-item flex list-none flex-col overflow-hidden rounded-(--raio-item) border border-borda bg-(--superficie) transition-colors duration-(--dur-fast) passar:border-borda-campo"
+    >
+      <div className="relative aspect-[16/5] overflow-hidden">
+        {i.imagem ? (
+          <img src={i.imagem} alt="" className="h-full w-full object-cover" />
+        ) : (
+          <div
+            aria-hidden="true"
+            className="h-full w-full"
+            style={{
+              background: `linear-gradient(135deg, ${cor}, color-mix(in srgb, ${cor} 55%, black))`
+            }}
+          />
+        )}
+      </div>
+      <div className="flex flex-1 flex-col gap-1 p-5">
+        <h2 className="min-w-0 truncate text-cartao font-bold" title={i.nome}>
+          <button
+            type="button"
+            data-testid="abrir-item"
+            onClick={aoAbrir}
+            className="max-w-full truncate text-left underline-offset-4 passar:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque"
+          >
+            {i.nome}
+          </button>
+        </h2>
+        <p className="truncate text-secundario text-texto-suave" data-campo="o-que-e">
+          {oQueEInstalacao(i.origem, i.mods)}
+        </p>
+        <p className="truncate text-secundario text-texto-suave tabular-nums">
+          {NOMES_LOADER[i.loader]} {i.versao} · {quando(i.ultimoUso)}
+        </p>
+        {i.origem.tipo === 'convite' && i.convite?.online === false && (
+          <Selo tom="aviso" className="mt-1 self-start">
+            {t('telaInstalacoes.servidorForaDoAr')}
+          </Selo>
+        )}
+        <div className="mt-auto flex items-center gap-2 pt-4">{children}</div>
+      </div>
+    </li>
+  )
+}
+
+// Passo 55: a ação principal do cabeçalho da página da instalação. O mesmo fluxo do cartão:
+// JOGAR (ou Atualizar e jogar), INSTALAR enquanto a pasta não está pronta, e o erro embaixo.
+export function JogarDaInstalacao({
+  i,
+  aoMudar
+}: {
+  i: Instalacao
+  aoMudar: () => Promise<void>
+}): React.JSX.Element {
+  const fluxo = useJogar(aoMudar)
+  const abrirLigado = useAbrirLauncherLigado()
+  const ocupada = fluxo.ocupado === i.id
+  return (
+    <div className="flex flex-col items-end gap-2">
+      {abrirLigado ? (
+        <Botao
+          variante="primario"
+          tamanho="grande"
+          data-testid="jogar-instalacao"
+          className="font-titulo tracking-wide uppercase"
+          disabled={!!fluxo.ocupado}
+          onClick={() => void fluxo.jogar(i)}
+        >
+          {ocupada
+            ? t('telaInstalacoes.preparando')
+            : desatualizada(i)
+              ? t('telaInstalacoes.atualizarEJogar')
+              : t('telaInstalacoes.jogar')}
+        </Botao>
+      ) : (
+        <>
+          {(precisaInstalar(i) || ocupada) && (
+            <Botao
+              variante="primario"
+              disabled={!!fluxo.ocupado}
+              onClick={() => void fluxo.jogar(i, undefined, 'instalar')}
+            >
+              {ocupada ? t('telaInstalacoes.instalando') : rotuloInstalar(i, false)}
+            </Botao>
+          )}
+          <JogarEmBreve />
+        </>
+      )}
+      {fluxo.erro && <MensagemErro erro={fluxo.erro} />}
+      {fluxo.dialogo}
+    </div>
+  )
+}
+
+// Capa pequena do cabeçalho da página (64 px), e as etiquetas com o que é e a versão.
+export function CapaDaInstalacao({ i }: { i: Instalacao }): React.JSX.Element {
+  const cor = corDoNome(i.nome)
+  return i.imagem ? (
+    <img src={i.imagem} alt="" className="h-16 w-16 rounded-(--raio-item) object-cover" />
+  ) : (
+    <span
+      aria-hidden="true"
+      className="block h-16 w-16 rounded-(--raio-item)"
+      style={{
+        background: `linear-gradient(135deg, ${cor}, color-mix(in srgb, ${cor} 55%, black))`
+      }}
+    />
+  )
+}
+
+export function EtiquetasDaInstalacao({ i }: { i: Instalacao }): React.JSX.Element {
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <Selo>{oQueEInstalacao(i.origem, i.mods)}</Selo>
+      <Selo>
+        {NOMES_LOADER[i.loader]} {i.versao}
+      </Selo>
+    </span>
   )
 }

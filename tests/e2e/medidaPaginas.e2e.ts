@@ -1,7 +1,15 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Page } from '@playwright/test'
-import { criarPeloAssistente, expect, pagina, pastaServidor, test, type AppDeTeste } from './apoio'
+import {
+  criarPeloAssistente,
+  expect,
+  pagina,
+  pastaServidor,
+  test,
+  type AppDeTeste,
+  filtrarConteudo
+} from './apoio'
 import { MC } from './simulado'
 
 // Fase V9 (@desempenho, npm run desempenho:fundo -- medidaPaginas): tempo até a primeira página
@@ -50,28 +58,30 @@ test('@desempenho páginas: 2.000 instalados e busca grande', async ({ abrir, si
   await criarPeloAssistente(j, 'Servidor Medida', MC)
   await j.evaluate(() => localStorage.clear()) // tamanho de página padrão (24)
 
-  // 2.000 instalados (aba "Outros": .jar postos à mão).
+  // 2.000 instalados (.jar postos à mão, na etiqueta Plugins do Conteúdo).
   const plugins = join(pastaServidor(a.pasta, 'Servidor Medida'), 'plugins')
   mkdirSync(plugins, { recursive: true })
   for (let i = 1; i <= 2000; i++) writeFileSync(join(plugins, `Plugin${i}-1.0.jar`), 'jar falso')
   await pagina(j, 'Mods')
-  await j.getByRole('tab', { name: 'Instalados', exact: true }).click()
-  await expect(j.getByRole('tab', { name: /^Outros/ })).toBeVisible({ timeout: 120_000 })
+  await expect(j.getByRole('button', { name: /^Plugins/ })).toBeVisible({ timeout: 120_000 })
   let inicio = Date.now()
-  await j.getByRole('tab', { name: /^Outros/ }).click()
+  await filtrarConteudo(j, /^Plugins/)
   await expect(j.getByText(/^Plugin\d+-1\.0/).first()).toBeVisible({ timeout: 120_000 })
   anotar('Instalados, 2.000 itens', Date.now() - inicio, await memoria(a, j))
 
   // Busca grande: a primeira página e depois "10 páginas" adiante.
   inicio = Date.now()
-  await j.getByRole('tab', { name: 'Explorar', exact: true }).click()
+  await pagina(j, 'Mods', 'Explorar')
   await expect(j.getByText('Sodium 1', { exact: true })).toBeVisible({ timeout: 60_000 })
   anotar('Busca de 5.000, 1ª página', Date.now() - inicio, await memoria(a, j))
   const barra = j.getByRole('navigation', { name: 'Páginas' })
   inicio = Date.now()
   if (await barra.count()) {
-    await j.getByLabel('Ir para a página').fill('10')
-    await j.getByRole('button', { name: 'Ir', exact: true }).click()
+    await j.getByRole('navigation', { name: 'Páginas' }).getByLabel('Ir para a página').fill('10')
+    await j
+      .getByRole('navigation', { name: 'Páginas' })
+      .getByRole('button', { name: 'Ir', exact: true })
+      .click()
     await expect(j.getByText('Sodium 217', { exact: true })).toBeVisible()
   } else {
     // Rolagem infinita: rola até ter carregado 240 itens.

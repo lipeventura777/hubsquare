@@ -75,3 +75,34 @@ test('logo: arquivo antigo fica com a logo visível e acompanhando o fundo; esco
     'fundo'
   )
 })
+
+test('tema do app (Passo 53): quem já usa fica no Minecraft; instalação nova segue o Windows', () => {
+  const velho = migrarAparencia(antigo, false, true)
+  assert.equal(velho.aparencia.temaApp, 'minecraft')
+  assert.equal(velho.aparencia.oferecerMinecraft, false)
+  assert.equal(velho.temaNovo, true) // regrava para o tema não mudar se os arquivos sumirem
+
+  const nova = migrarAparencia({}, true, false)
+  assert.equal(nova.aparencia.temaApp, 'sistema')
+  assert.equal(nova.aparencia.oferecerMinecraft, true)
+  assert.equal(nova.temaNovo, true)
+
+  const escolhido = migrarAparencia({ ...PADRAO, temaApp: 'claro', oferecerMinecraft: false }, true)
+  assert.equal(escolhido.aparencia.temaApp, 'claro')
+  assert.equal(escolhido.temaNovo, false)
+})
+
+test('tamanho da interface: só os valores da lista; o resto vira 100%', () => {
+  assert.equal(
+    migrarAparencia({ ...PADRAO, tamanhoInterface: 1.15 }, false).aparencia.tamanhoInterface,
+    1.15
+  )
+  assert.equal(
+    migrarAparencia({ ...PADRAO, tamanhoInterface: 3 }, false).aparencia.tamanhoInterface,
+    1
+  )
+  assert.equal(
+    migrarAparencia({ ...PADRAO, tamanhoInterface: '1.3' }, false).aparencia.tamanhoInterface,
+    1
+  )
+})

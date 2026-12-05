@@ -17,9 +17,11 @@ import {
   type PerfilLauncher
 } from './launcherRegras'
 import { t } from '../shared/i18n'
+import { limparAutenticacao } from '../shared/jogoDiretoRegras'
 
-// Minecraft Launcher oficial (Fase P1). O app nunca abre o jogo sozinho nem faz login: ele só
-// grava um perfil no launcher_profiles.json (com backup antes) e abre o launcher.
+// Minecraft Launcher oficial (Fase P1): o app grava um perfil no launcher_profiles.json (com backup
+// antes) e abre o launcher. É o caminho do JOGAR sem conta conectada, sem a posse do jogo conferida
+// ou com "Abrir o jogo pelo launcher oficial" ligado (passo 51; o outro caminho é jogoDireto.ts).
 
 const rodar = promisify(execFile)
 
@@ -97,7 +99,10 @@ export async function anotarFalha(motivo: string): Promise<void> {
   const pasta = join(app.getPath('userData'), 'logs')
   await mkdir(pasta, { recursive: true })
     .then(() =>
-      appendFile(join(pasta, 'erros.log'), `[${new Date().toISOString()}] Jogar: ${motivo}\n`)
+      appendFile(
+        join(pasta, 'erros.log'),
+        `[${new Date().toISOString()}] Jogar: ${limparAutenticacao(motivo)}\n`
+      )
     )
     .catch(() => {}) // é o próprio registro: sem ele não há onde anotar
 }

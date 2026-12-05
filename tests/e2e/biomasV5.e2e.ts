@@ -37,7 +37,7 @@ for (const bioma of NOVOS) {
   })
 }
 
-test('doze biomas na escolha de fundo do app e da instalação, com Vidro leve nos novos', async ({
+test('doze biomas na escolha de fundo do app e da instalação, sem desfoque nos novos', async ({
   abrir
 }) => {
   mkdirSync(PRINTS, { recursive: true })
@@ -46,8 +46,7 @@ test('doze biomas na escolha de fundo do app e da instalação, com Vidro leve n
   await criarPeloAssistente(j, 'Servidor Doze', MC)
   const html = j.locator('html')
 
-  await j.getByRole('button', { name: 'Aparência' }).click()
-  await j.getByRole('tab', { name: 'Fundo' }).click()
+  await pagina(j, 'Aparência', 'Fundo')
   const claros = j.getByRole('radiogroup', { name: 'Biomas claros' })
   const escuros = j.getByRole('radiogroup', { name: 'Biomas escuros' })
   await expect(claros.getByRole('radio')).toHaveCount(4)
@@ -94,8 +93,9 @@ test('doze biomas na escolha de fundo do app e da instalação, com Vidro leve n
     raiz.dataset.bioma = antes
     return r
   }, NOVOS)
+  // Passo 53: nada de vidro desfocado, em nenhum bioma (a opção Vidro leve saiu).
   for (const d of desfoques) {
-    expect(d.normal, d.b).toContain('blur(')
+    expect(d.normal, d.b).toBe('none')
     expect(d.leve, d.b).toBe('none')
   }
 

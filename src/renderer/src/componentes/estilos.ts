@@ -1,43 +1,53 @@
-// Classes do Tailwind dos componentes base (DESIGN.md, seções 5 e 6.7). As cores vêm dos tokens.
+// Classes do Tailwind dos componentes base (DESIGN.md seção 5). As cores vêm dos tokens por função.
 
-export type Variante = 'primario' | 'secundario' | 'perigo' | 'atencao' | 'destaque'
+export type Variante = 'primario' | 'secundario' | 'fantasma' | 'perigo'
 
 const CORES: Record<Variante, string> = {
-  primario: 'bg-accent text-accent-text border-accent-shadow hover:bg-accent-hover',
-  secundario: 'bg-secondary text-on-light border-secondary-shadow hover:brightness-95',
-  perigo: 'bg-danger text-on-dark border-danger-shadow hover:brightness-90',
-  atencao: 'bg-warning text-on-light border-warning-shadow hover:brightness-95',
-  destaque: 'bg-highlight text-on-dark border-highlight-shadow hover:brightness-90'
+  primario:
+    'border-transparent bg-destaque text-texto-no-destaque enabled:passar:bg-destaque-hover',
+  secundario: 'border-borda bg-superficie text-texto enabled:passar:bg-superficie-2',
+  fantasma: 'border-transparent bg-transparent text-texto enabled:passar:bg-superficie-2',
+  // Só para ação destrutiva: o texto em --perigo, nunca o botão inteiro vermelho.
+  perigo:
+    'border-borda bg-superficie text-perigo enabled:passar:bg-[color-mix(in_srgb,var(--perigo)_12%,var(--superficie))]'
 }
 
-// Relevo: borda de baixo mais escura + brilho em cima. Pressionado: desce 2px e a borda afina.
-const RELEVO =
-  'inline-flex items-center justify-center gap-2 border-b-[3px] shadow-[inset_0_1px_0_var(--relevo-brilho)] ' +
-  'transition-[transform,background-color,border-color] duration-(--dur-fast) ease-(--ease-entrada) select-none ' +
-  'enabled:active:translate-y-[2px] enabled:active:border-b-1 ' +
-  'disabled:cursor-not-allowed disabled:opacity-50'
+// Pressionado: encolhe 3% (só transform, sem mexer no layout). Desabilitado: apagado e sem clique.
+const BASE =
+  'inline-flex shrink-0 items-center justify-center gap-2 border font-semibold select-none whitespace-nowrap ' +
+  'transition-[transform,background-color,border-color,color] duration-(--dur-fast) ease-(--ease-entrada) ' +
+  'enabled:apertar:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-55 aria-busy:cursor-progress'
 
 const MEDIDAS = {
-  pequeno: 'h-8 rounded-[calc(var(--raio-pequeno)-2px)] px-3 text-[13px] font-bold',
-  normal: 'h-10 rounded-(--raio-pequeno) px-[18px] text-[13px] font-bold',
-  // Botão principal da barra de ação (seção 6.4): 232×52, fonte pixel 24px em caixa alta.
+  // Dentro de cartões e listas: 36 px em 1366.
+  pequeno: 'h-[max(36px,2.4rem)] rounded-(--raio-controle-pequeno) px-3 text-sm',
+  // Ações de página e diálogos: o alvo de 40 px.
+  normal: 'h-(--alvo) rounded-(--raio-pequeno) px-4.5 text-corpo',
+  // JOGAR e LIGAR: primário grande, fonte de título em caixa alta, com o relevo de bloco.
   grande:
-    'botao-grande h-[52px] w-[232px] rounded-[calc(var(--raio-pequeno)+2px)] font-pixel text-2xl uppercase'
+    'botao-grande h-[3.4667rem] w-[15.4667rem] rounded-(--raio-pequeno) font-titulo text-2xl uppercase'
 }
 
 export function classesBotao(
   variante: Variante = 'secundario',
   tamanho: keyof typeof MEDIDAS = 'normal'
 ): string {
-  return `${RELEVO} ${MEDIDAS[tamanho]} ${CORES[variante]}`
+  return `${BASE} ${MEDIDAS[tamanho]} ${CORES[variante]}`
 }
 
-// Campo de texto e select (seção 6.7): 36px, fundo --bg-panel-2, borda --border, foco em --accent.
+// Botão só com ícone: quadrado do alvo, sempre com aria-label.
+export const botaoIcone =
+  'inline-flex h-(--alvo) w-(--alvo) shrink-0 items-center justify-center rounded-(--raio-pequeno) ' +
+  'text-texto-suave transition-colors duration-(--dur-fast) enabled:passar:bg-superficie-2 enabled:passar:text-texto ' +
+  'disabled:cursor-not-allowed disabled:opacity-55 [&>svg]:h-[1.2rem] [&>svg]:w-[1.2rem]'
+
+// Campo de texto e seletor: 40 px, fundo --superficie, borda --borda-campo (3:1).
 export const campo =
-  'h-9 w-full border border-linha bg-panel-2 px-3 text-[13px] text-texto outline-none ' +
-  'transition-colors duration-(--dur-fast) focus:border-accent disabled:opacity-50'
+  'h-(--alvo) w-full rounded-(--raio-pequeno) border border-borda-campo bg-superficie px-3 text-corpo text-texto ' +
+  'placeholder:text-texto-suave outline-none transition-colors duration-(--dur-fast) ' +
+  'enabled:passar:border-texto-suave focus-visible:border-foco disabled:cursor-not-allowed disabled:opacity-55'
 
-// Rótulo pequeno em caixa alta (seção 4): cabeçalho de seção, título acima das abas, stats.
-export const rotuloPequeno = 'text-xs font-bold uppercase tracking-[.02em] text-muted'
+// Rótulo de grupo (antes era pequeno e em caixa alta; a ESPEC tira a caixa alta).
+export const rotuloPequeno = 'text-sm font-semibold text-muted'
 
-export const cartao = 'border border-linha bg-panel p-4'
+export const cartao = 'rounded-(--raio-item) border border-borda bg-superficie p-4'

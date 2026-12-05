@@ -90,7 +90,7 @@ export function TelaCelular(): React.JSX.Element {
           disabled={ocupado || (!e.ativo && !e.temPin)}
           aoMudar={(v) => rodar(() => window.api.ativarCelular(v))}
         />
-        <p className="text-[13px] text-muted">
+        <p className="text-meta text-muted">
           {t('telaCelular.peloNavegadorDoCelularVoce')}
           {!e.temPin && t('telaCelular.crieUmPinAbaixoPara')}
         </p>
@@ -101,7 +101,7 @@ export function TelaCelular(): React.JSX.Element {
 
       <Secao titulo={t('telaCelular.pin')}>
         <div className="grid grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1 text-[13px]">
+          <label className="flex flex-col gap-1 text-meta">
             {e.temPin ? t('telaCelular.novoPin') : t('telaCelular.pin6A8Numeros')}
             <Campo
               type="password"
@@ -112,7 +112,7 @@ export function TelaCelular(): React.JSX.Element {
               onChange={(ev) => setPin(ev.target.value.replace(/\D/g, ''))}
             />
           </label>
-          <label className="flex flex-col gap-1 text-[13px]">
+          <label className="flex flex-col gap-1 text-meta">
             {t('telaCelular.repitaOPin')}
             <Campo
               type="password"
@@ -181,13 +181,13 @@ export function TelaCelular(): React.JSX.Element {
 
       <Secao titulo={t('telaCelular.enderecos')}>
         {!e.ativo && (
-          <p className="text-[13px] text-muted">{t('telaCelular.ligueOPainelParaAbrir')}</p>
+          <p className="text-meta text-muted">{t('telaCelular.ligueOPainelParaAbrir')}</p>
         )}
         <div className="flex flex-col gap-3">
           {e.enderecos.map((a) => (
             <CardPainel key={a.rotulo} titulo={a.rotulo}>
               {!a.url ? (
-                <p className="text-[13px] text-muted">
+                <p className="text-meta text-muted">
                   {a.rotulo.startsWith('Tailscale')
                     ? t('telaCelular.tailscaleNaoEncontradoVejaO')
                     : a.rotulo.startsWith('Radmin')
@@ -198,7 +198,7 @@ export function TelaCelular(): React.JSX.Element {
                 <div className="flex items-center gap-4">
                   {e.ativo && a.escutando && <Qr texto={a.url} />}
                   <div className="flex min-w-0 flex-col gap-2">
-                    <span className="font-mono text-[13px] break-all">{a.url}</span>
+                    <span className="font-mono text-meta break-all">{a.url}</span>
                     <span className="text-xs text-muted">
                       {!e.ativo
                         ? t('telaCelular.oPainelEstaDesligado')
@@ -221,7 +221,7 @@ export function TelaCelular(): React.JSX.Element {
             {e.aparelhos.map((a) => (
               <li
                 key={a.id}
-                className="flex items-center justify-between gap-3 px-4 py-2 text-[13px]"
+                className="flex items-center justify-between gap-3 px-4 py-2 text-meta"
               >
                 <b>{a.aparelho}</b>
                 <span className="text-xs text-muted">
@@ -234,7 +234,7 @@ export function TelaCelular(): React.JSX.Element {
             ))}
           </ul>
         ) : (
-          <p className="text-[13px] text-muted">{t('telaCelular.nenhumAparelhoConectado')}</p>
+          <p className="text-meta text-muted">{t('telaCelular.nenhumAparelhoConectado')}</p>
         )}
         <Botao
           variante="perigo"
@@ -248,7 +248,7 @@ export function TelaCelular(): React.JSX.Element {
       </Secao>
 
       <Secao titulo={t('telaCelular.foraDeCasaTailscale')}>
-        <ol className="flex list-decimal flex-col gap-2 pl-5 text-[13px]">
+        <ol className="flex list-decimal flex-col gap-2 pl-5 text-meta">
           <li>
             {t('telaCelular.noPcBaixeOTailscale')}{' '}
             <a

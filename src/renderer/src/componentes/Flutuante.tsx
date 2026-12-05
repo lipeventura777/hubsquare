@@ -12,6 +12,18 @@ import { calcularPosicao, type LadoFlutuante, type Posicao } from '../../../shar
 
 type Alinhar = 'inicio' | 'fim' | 'centro'
 
+// A área com rolagem em volta da âncora (a lista abre até a borda dela, não da janela).
+function areaQueRola(a: HTMLElement): { top: number; bottom: number } | undefined {
+  for (let el = a.parentElement; el && el !== document.body; el = el.parentElement) {
+    const { overflowY } = getComputedStyle(el)
+    if (overflowY === 'auto' || overflowY === 'scroll') {
+      const r = el.getBoundingClientRect()
+      return { top: r.top, bottom: r.bottom }
+    }
+  }
+  return undefined
+}
+
 // Mede a âncora e o conteúdo e diz onde a camada fica (null se ainda não dá para medir).
 function medir(
   a: HTMLElement | null,
@@ -27,7 +39,8 @@ function medir(
     { altura: el.scrollHeight, largura: Math.max(el.offsetWidth, larguraDaAncora ? r.width : 0) },
     { largura: window.innerWidth, altura: window.innerHeight },
     lado,
-    alinhar
+    alinhar,
+    areaQueRola(a)
   )
   return { ...p, ...(larguraDaAncora && { minWidth: r.width }) }
 }
@@ -74,7 +87,12 @@ export function Flutuante({
   useEffect(() => {
     if (aberto) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- abre (ou cancela a saída)
-      setDestino(ancora.current?.closest('dialog[open]') ?? document.body)
+      setDestino(
+        ancora.current?.closest('dialog[open]') ??
+          // Passo 53: dentro de um tema próprio (a vitrine mostra os três lado a lado), herda as cores dele.
+          ancora.current?.closest('[data-tema]:not(html)') ??
+          document.body
+      )
       setMontado(true)
       setSaindo(false)
       return

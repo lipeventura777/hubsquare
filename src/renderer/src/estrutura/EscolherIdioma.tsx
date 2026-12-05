@@ -2,8 +2,8 @@ import { useState } from 'react'
 import type { ErroTela } from '../../../shared/tipos'
 import { idiomaAtual, t, TEXTOS, type Idioma } from '../../../shared/i18n'
 import { MensagemErro } from '../componentes/MensagemErro'
-import { CardPainel } from '../componentes/paineis'
-import { Botao } from '../componentes/ui'
+import { LinhaConfig } from '../componentes/ListaConfiguracoes'
+import { Botao, Selecao } from '../componentes/ui'
 
 // Fase I1: dois cartões grandes, um por idioma. O nome de cada idioma fica sempre na própria
 // língua, para quem trocou sem querer achar o caminho de volta.
@@ -27,7 +27,7 @@ export function CartoesIdioma({
       aria-label={t('idioma.titulo')}
       className="grid gap-3 min-[720px]:grid-cols-2"
     >
-      {OPCOES.map((o, n) => {
+      {OPCOES.map((o) => {
         const ativo = o.idioma === marcado
         return (
           <button
@@ -38,10 +38,9 @@ export function CartoesIdioma({
             lang={o.idioma}
             disabled={ocupado}
             onClick={() => aoEscolher(o.idioma)}
-            className={`anim-item flex min-h-[96px] flex-col justify-center gap-2 rounded-[var(--raio-item)] border-2 bg-panel p-6 text-left transition-colors duration-(--dur-fast) disabled:opacity-60 ${
+            className={`anim-item flex min-h-[6.4rem] flex-col justify-center gap-2 rounded-[var(--raio-item)] border-2 bg-panel p-6 text-left transition-colors duration-(--dur-fast) disabled:opacity-60 ${
               ativo ? 'border-accent' : 'border-linha hover:border-muted'
             }`}
-            style={{ '--ordem': n } as React.CSSProperties}
           >
             <span className="texto-pixel text-xl">{o.nome}</span>
             {ativo && (
@@ -75,10 +74,10 @@ export function EscolherIdioma(): React.JSX.Element {
 
   return (
     <div className="flex h-screen items-center justify-center p-6 text-texto">
-      <div className="vidro-painel flex w-full max-w-[760px] flex-col gap-6 p-10">
+      <div className="placa flex w-full max-w-[50.6667rem] flex-col gap-6 p-10">
         <div className="flex flex-col gap-2">
-          <h1 className="texto-pixel text-[28px]">HubSquare</h1>
-          <p className="text-[13px] text-muted">{t('idioma.escolhaInicial')}</p>
+          <h1 className="texto-pixel text-titulo">HubSquare</h1>
+          <p className="text-meta text-muted">{t('idioma.escolhaInicial')}</p>
         </div>
         <CartoesIdioma marcado={marcado} ocupado={ocupado} aoEscolher={setMarcado} />
         <Botao
@@ -95,8 +94,9 @@ export function EscolherIdioma(): React.JSX.Element {
   )
 }
 
-// Engrenagem › Idioma / Language: troca na hora, sem reiniciar.
-export function AbaIdioma(): React.JSX.Element {
+// Configurações › Aparência › Idioma (Passo 57): um seletor, como no mockup. Troca na hora, sem
+// reiniciar (a tela recarrega no idioma novo). Os nomes ficam sempre na própria língua.
+export function LinhaIdioma(): React.JSX.Element {
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<ErroTela | null>(null)
 
@@ -111,16 +111,29 @@ export function AbaIdioma(): React.JSX.Element {
   }
 
   return (
-    <CardPainel titulo={t('idioma.titulo')}>
-      <div className="flex flex-col gap-4">
-        <CartoesIdioma
-          marcado={idiomaAtual()}
-          ocupado={ocupado}
-          aoEscolher={(i) => void escolher(i)}
-        />
-        <p className="text-[13px] text-muted">{t('idioma.trocaNaHora')}</p>
-        {erro && <MensagemErro erro={erro} />}
-      </div>
-    </CardPainel>
+    <LinhaConfig
+      testid="opcao-idioma"
+      ancora="Idioma / Language"
+      rotulo={t('configuracoes.idioma')}
+      explicacao={
+        <>
+          {t('configuracoes.idiomaExplicacao')}
+          {erro && <MensagemErro erro={erro} />}
+        </>
+      }
+    >
+      <Selecao
+        value={idiomaAtual()}
+        disabled={ocupado}
+        className="w-56"
+        onChange={(e) => void escolher(e.target.value as Idioma)}
+      >
+        {OPCOES.map((o) => (
+          <option key={o.idioma} value={o.idioma} lang={o.idioma}>
+            {o.nome}
+          </option>
+        ))}
+      </Selecao>
+    </LinhaConfig>
   )
 }

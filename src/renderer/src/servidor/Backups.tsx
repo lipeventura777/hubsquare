@@ -123,13 +123,13 @@ export function Backups({ estado }: { estado: EstadoServidor }): React.JSX.Eleme
 
   return (
     <Secao titulo={t('backups.backups', { length: backups.length })}>
-      <p className="text-[13px] text-muted">
+      <p className="text-meta text-muted">
         {t('backups.umBackupEFeitoSozinho', { manter })}
         {!desligado && t('backups.desligueOServidorParaRestaurar')}
       </p>
 
       <div className="flex flex-wrap items-center gap-3">
-        <p className="text-[13px]">
+        <p className="text-meta">
           {t('backups.espacoUsado')} <b>{formatarTamanho(usado)}</b>
         </p>
         <span className="flex-1" />
@@ -178,13 +178,12 @@ export function Backups({ estado }: { estado: EstadoServidor }): React.JSX.Eleme
       {!carregou ? (
         <Esqueleto linhas={3} forma="cards" />
       ) : backups.length === 0 ? (
-        <p className="text-[13px] text-muted">{t('backups.nenhumBackupAindaOPrimeiro')}</p>
+        <p className="text-meta text-muted">{t('backups.nenhumBackupAindaOPrimeiro')}</p>
       ) : (
-        <div className="flex flex-wrap gap-4">
+        <div className="grade-cartoes">
           {visiveis.map((b, i) => (
             <CardImagem
               key={b.arquivo}
-              ordem={i}
               imagem={
                 screenshots.length ? screenshots[i % screenshots.length].miniatura : undefined
               }
@@ -292,7 +291,7 @@ export function Backups({ estado }: { estado: EstadoServidor }): React.JSX.Eleme
         }}
       >
         {apagando && (
-          <div className="flex flex-col gap-3 text-[13px]">
+          <div className="flex flex-col gap-3 text-meta">
             <p>{t('backups.istoEApagadoDeVez')}</p>
             <ul className="flex max-h-48 flex-col gap-1 overflow-auto">
               {apagando.map((b) => (

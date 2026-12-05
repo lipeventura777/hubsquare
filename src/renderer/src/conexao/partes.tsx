@@ -18,7 +18,7 @@ export function Endereco({ endereco }: { endereco: string }): React.JSX.Element 
   return (
     <div className="flex items-center gap-3 border border-linha bg-panel-2 p-3">
       <code className="flex-1 font-mono text-base font-bold break-all">{endereco}</code>
-      <Botao variante="destaque" onClick={copiar}>
+      <Botao variante="primario" onClick={copiar}>
         <IconeCopiar className="h-4 w-4" />
         {copiado ? t('partes.copiado') : t('partes.copiarEndereco')}
       </Botao>
@@ -77,9 +77,9 @@ export function Firewall({
         <Aviso tipo="sucesso">{t('partes.oJavaJaEstaLiberado')}</Aviso>
       ) : (
         <>
-          <p className="text-[13px] text-muted">{t('partes.oFirewallDoWindowsPode')}</p>
+          <p className="text-meta text-muted">{t('partes.oFirewallDoWindowsPode')}</p>
           <Botao
-            variante="atencao"
+            variante="secundario"
             onClick={liberar}
             disabled={liberando || liberado === null}
             className="self-start"

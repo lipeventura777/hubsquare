@@ -5,12 +5,9 @@
 | [ARCHITECTURE.md](ARCHITECTURE.md) | English | how the code is organized and how the parts talk |
 | [como-lancar-versao.md](como-lancar-versao.md) | Português | how to release a new version |
 | [como-ler-relatorio.md](como-ler-relatorio.md) | Português | how to read an error report `.zip` |
-| [design/acabamento-v3.md](design/acabamento-v3.md) | Português | visual polish notes (phase V3) |
 | [pendencias/abrir-launcher.md](pendencias/abrir-launcher.md) | Português | pending: opening the official launcher |
-| [pendencias/aviso-atualizacao.md](pendencias/aviso-atualizacao.md) | Português | pending: app update notice |
 | [pendencias/testar-quando-voltar.md](pendencias/testar-quando-voltar.md) | Português | what still needs a manual check on a real PC |
 | [pendencias/o-que-fazer-vitrine.md](pendencias/o-que-fazer-vitrine.md) | Português | what is left to do on the GitHub page, step by step |
-| [pendencias/arquivo/](pendencias/arquivo/) | Português | old checklists, already checked and approved |
 | [CONFIGURAR-GITHUB.md](CONFIGURAR-GITHUB.md) | Português | About text, topics, social preview and other repository settings to set on GitHub |
 | [GITHUB-SPONSORS.md](GITHUB-SPONSORS.md) | Português + English | checklist and ready-to-paste profile texts to open the GitHub Sponsors page |
 | [ATIVAR-SPONSORS.md](ATIVAR-SPONSORS.md) | Português | the one command that turns Sponsors on in the app, README and FUNDING.yml |

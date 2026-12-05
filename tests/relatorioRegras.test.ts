@@ -137,3 +137,26 @@ test('fim do log, itens, nome do arquivo, LEIA-ME e conferência final', () => {
     '[2026-11-13T11:00:00.000Z] Erro B\n  at y'
   )
 })
+
+test('conta Microsoft: tokens plantados não aparecem no relatório', () => {
+  const xsts = 'eyXstsFalso.TokenDoXbox-123456789abcdef'
+  const refresh = 'M.C552_BL2.0.U.-RefreshFalso!abc*xyz'
+  const l = { casas: [], segredos: [xsts, refresh, 'jogador@exemplo.com'] }
+  const texto = [
+    `login: XBL3.0 x=1234567890;${xsts}`,
+    'XBL3.0 x=9999;outroTokenQualquer123',
+    `{"refresh_token":"${refresh}","RpsTicket":"d=AccessDoMsal","uhs":"1234567890"}`,
+    'conta: jogador@exemplo.com'
+  ].join('\n')
+  const limpo = limparTexto(texto, l)
+  for (const s of [
+    xsts,
+    refresh,
+    'outroTokenQualquer123',
+    'AccessDoMsal',
+    '1234567890',
+    'jogador@exemplo.com'
+  ])
+    assert.ok(!limpo.includes(s), `${s} sobrou em: ${limpo}`)
+  assert.equal(sobrouSegredo({ 'erros.log': limpo }, l.segredos), null)
+})

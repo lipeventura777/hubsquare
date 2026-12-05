@@ -124,11 +124,10 @@ function Ranking({
   unidade?: string
   tudo: boolean
 }): React.JSX.Element {
-  if (!linhas.length)
-    return <p className="text-[13px] text-muted">{t('abaEstatisticas.semDados')}</p>
+  if (!linhas.length) return <p className="text-meta text-muted">{t('abaEstatisticas.semDados')}</p>
   const total = linhas.reduce((s, l) => s + l.valor, 0)
   return (
-    <ul className="flex flex-col gap-1 text-[13px]">
+    <ul className="flex flex-col gap-1 text-meta">
       <li className="flex justify-between gap-2 border-b border-linha pb-1 font-bold">
         {t('abaEstatisticas.total')}
         <span className="font-mono">

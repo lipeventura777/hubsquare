@@ -14,6 +14,7 @@ import type {
 import { compactarMundo, protegerBackup, tar as tarCriar } from './backup'
 import { gravarPropriedades, lerArquivoPropriedades } from './config'
 import { registrarPendencias } from './downloadsManuais'
+import { exigirOnlineMode } from './avisoOnline'
 import { ErroApp, detalhar } from './erros'
 import { limitarProgresso } from './filaDownloads'
 import { tar, temAtalho } from './importarZip'
@@ -446,6 +447,7 @@ async function criarDoPacote(
     if (!existsSync(join(provisoria, 'server.properties'))) {
       await gravarPropriedades(provisoria, { 'white-list': 'true', 'enforce-whitelist': 'true' })
     }
+    const onlineModeLigadoAoImportar = await exigirOnlineMode(provisoria)
     const info = {
       nome,
       tipo: p.tipo,
@@ -458,7 +460,8 @@ async function criarDoPacote(
       javaDosMods: p.javaDosMods,
       // Cópia: outro servidor, com id próprio (ele não atualiza nem é atualizado pelo original).
       idFixo: modo === 'novo' ? p.idFixo : randomUUID(),
-      fundo
+      fundo,
+      ...(onlineModeLigadoAoImportar && { onlineModeLigadoAoImportar })
     }
     await writeFile(join(provisoria, ARQUIVO_INFO), JSON.stringify(info, null, 2))
     await rename(provisoria, pasta)

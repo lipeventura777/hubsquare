@@ -4,7 +4,7 @@ import './assets/main.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
-import { aplicarBiomaGuardado } from './aparencia/tema'
+import { aplicarTemaGuardado } from './aparencia/tema'
 import { ErroGlobal, LimiteDeErro } from './componentes/ErroGlobal'
 import { AvisoVersaoApp } from './componentes/AvisoVersaoApp'
 import { AvisoPedido } from './componentes/AvisoPedido'
@@ -30,7 +30,7 @@ window.addEventListener('drop', (e) => {
 })
 
 // Antes de desenhar a tela, para não piscar o tema errado.
-aplicarBiomaGuardado()
+aplicarTemaGuardado()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

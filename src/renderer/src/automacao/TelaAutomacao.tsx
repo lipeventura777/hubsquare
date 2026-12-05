@@ -2,16 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Automacao, ErroTela, EstadoAutomacao } from '../../../shared/tipos'
 import { MensagemErro } from '../componentes/MensagemErro'
 import { Esqueleto } from '../componentes/movimento'
-import {
-  Aviso,
-  Botao,
-  CaixaSelecao,
-  Campo,
-  LinhaControle,
-  PaginaAjustes,
-  Secao,
-  Slider
-} from '../componentes/ui'
+import { Aviso, Botao, CaixaSelecao, Campo, Interruptor, Slider } from '../componentes/ui'
+import { CorpoDeConfiguracoes, GrupoConfig, LinhaConfig } from '../componentes/ListaConfiguracoes'
+import { useAvisarSalvo } from '../componentes/contextosConfiguracoes'
+import { useMudancasPendentes } from '../estrutura/mudancasPendentes'
+import { rascunhoMudou } from '../../../shared/configuracoesRegras'
 import { useEstadoServidor } from '../servidor/comandos'
 import { hora, t } from '../../../shared/i18n'
 
@@ -47,15 +42,18 @@ function quando(ms: number): string {
   return `${DIAS_LONGOS[d.getDay()]}, ${hora(d)}`
 }
 
-// Tela Automação (Fase 19). Cada aba salva só a parte dela.
-export function TelaAutomacao({ aba }: { aba: string }): React.JSX.Element {
+// Servidor › Configurações › Automação (Fase 19; lista desde o Passo 57). Cada grupo tem o seu
+// Salvar e salva só a parte dele, como as abas de antes. Sair com mudanças pede confirmação.
+export function TelaAutomacao(): React.JSX.Element {
   const { estado } = useEstadoServidor()
   const [dados, setDados] = useState<EstadoAutomacao | null>(null)
   const [rascunho, setRascunho] = useState<Automacao | null>(null)
   const [salvando, setSalvando] = useState(false)
-  const [salvo, setSalvo] = useState(false)
   const [erro, setErro] = useState<ErroTela | null>(null)
   const [agora, setAgora] = useState(() => Date.now())
+  const avisar = useAvisarSalvo()
+  const mudou = !!dados && !!rascunho && rascunhoMudou(dados.config, rascunho)
+  useMudancasPendentes(mudou)
 
   const ler = useCallback(async (): Promise<void> => {
     const r = await window.api.lerAutomacao()
@@ -75,44 +73,83 @@ export function TelaAutomacao({ aba }: { aba: string }): React.JSX.Element {
 
   if (!dados || !rascunho) {
     return (
-      <PaginaAjustes>
+      <CorpoDeConfiguracoes>
         {erro ? <MensagemErro erro={erro} /> : <Esqueleto linhas={4} />}
-      </PaginaAjustes>
+      </CorpoDeConfiguracoes>
     )
   }
 
-  const mudou = JSON.stringify(rascunho) !== JSON.stringify(dados.config)
   const ligado = estado === 'ligado'
 
-  async function salvar(): Promise<void> {
-    if (!rascunho) return
+  // Salva só a parte do grupo; as outras continuam como estão no rascunho.
+  async function salvar(parte: keyof Automacao): Promise<void> {
+    if (!rascunho || !dados) return
     setSalvando(true)
     setErro(null)
-    const r = await window.api.salvarAutomacao(rascunho)
+    const r = await window.api.salvarAutomacao({ ...dados.config, [parte]: rascunho[parte] })
     setSalvando(false)
     if (!r.ok) return setErro(r.erro)
     setDados(r.valor)
-    setRascunho(r.valor.config)
-    setSalvo(true)
-    setTimeout(() => setSalvo(false), 2000)
+    setRascunho((atual) => atual && { ...atual, [parte]: r.valor.config[parte] })
+    avisar()
+  }
+  const rodape = (parte: keyof Automacao): React.ReactNode => {
+    const sujo = rascunhoMudou(dados.config[parte], rascunho[parte])
+    return (
+      <>
+        <Botao variante="primario" disabled={!sujo || salvando} onClick={() => void salvar(parte)}>
+          {salvando ? t('telaAutomacao.salvando') : t('telaAutomacao.salvar')}
+        </Botao>
+        {sujo && (
+          <Botao
+            onClick={() => setRascunho({ ...rascunho, [parte]: dados.config[parte] })}
+            disabled={salvando}
+          >
+            {t('telaAutomacao.desfazer')}
+          </Botao>
+        )}
+      </>
+    )
   }
 
   const mudar = <K extends keyof Automacao>(parte: K, valor: Partial<Automacao[K]>): void =>
     setRascunho((r) => (r ? { ...r, [parte]: { ...r[parte], ...valor } } : r))
 
   return (
-    <PaginaAjustes>
-      <p className="text-xs text-muted">{t('telaAutomacao.asAutomacoesSoFuncionamCom')}</p>
+    <CorpoDeConfiguracoes>
+      <p className="pt-4 text-secundario text-texto-suave">
+        {t('telaAutomacao.asAutomacoesSoFuncionamCom')}
+      </p>
 
-      {aba === 'Desligar quando vazio' && (
-        <Secao titulo={t('telaAutomacao.desligarQuandoVazio')}>
-          <LinhaControle
+      <GrupoConfig
+        titulo={t('telaAutomacao.desligarQuandoVazio')}
+        id="vazio"
+        ocupado={salvando}
+        rodape={rodape('vazio')}
+      >
+        <LinhaConfig
+          testid="opcao-desligar-vazio"
+          rotulo={t('telaAutomacao.desligarQuandoNinguemEstiverJogando')}
+          explicacao={
+            dados.config.vazio.ligado && ligado
+              ? dados.vazioDesligaEm
+                ? t('telaAutomacao.desligaEmSeNinguemEntrar', {
+                    daquiA: daquiA(dados.vazioDesligaEm, agora)
+                  })
+                : t('telaAutomacao.temGenteOnlineAContagem')
+              : t('telaAutomacao.oTempoSoContaCom')
+          }
+        >
+          <Interruptor
             rotulo={t('telaAutomacao.desligarQuandoNinguemEstiverJogando')}
             ligado={rascunho.vazio.ligado}
             aoMudar={(v) => mudar('vazio', { ligado: v })}
           />
+        </LinhaConfig>
+        <LinhaConfig rotulo={t('telaAutomacao.depoisDeQuantoTempoVazio')} largo>
           <Slider
             rotulo={t('telaAutomacao.depoisDeQuantoTempoVazio')}
+            rotuloOculto
             valor={rascunho.vazio.minutos}
             min={5}
             max={120}
@@ -120,26 +157,31 @@ export function TelaAutomacao({ aba }: { aba: string }): React.JSX.Element {
             aoMudar={(v) => mudar('vazio', { minutos: v })}
             formatar={(v) => `${v} min`}
           />
-          <p className="text-[13px] text-muted">{t('telaAutomacao.oTempoSoContaCom')}</p>
-          {dados.config.vazio.ligado && ligado && (
-            <p className="text-[13px]">
-              {dados.vazioDesligaEm
-                ? t('telaAutomacao.desligaEmSeNinguemEntrar', {
-                    daquiA: daquiA(dados.vazioDesligaEm, agora)
-                  })
-                : t('telaAutomacao.temGenteOnlineAContagem')}
-            </p>
-          )}
-        </Secao>
-      )}
+        </LinhaConfig>
+      </GrupoConfig>
 
-      {aba === 'Reinício' && (
-        <Secao titulo={t('telaAutomacao.reinicioAgendado')}>
-          <LinhaControle
+      <GrupoConfig
+        titulo={t('telaAutomacao.reinicioAgendado')}
+        id="reinicio"
+        ocupado={salvando}
+        rodape={rodape('reinicio')}
+      >
+        <LinhaConfig
+          testid="opcao-reinicio"
+          rotulo={t('telaAutomacao.reiniciarEmDiasEHorario')}
+          explicacao={
+            dados.proximoReinicio
+              ? `${t('telaAutomacao.proximoReinicio', { quando: quando(dados.proximoReinicio) })}${!ligado ? t('telaAutomacao.soAconteceSeOServidor') : ''}.`
+              : t('telaAutomacao.osJogadoresRecebemUmAviso')
+          }
+        >
+          <Interruptor
             rotulo={t('telaAutomacao.reiniciarEmDiasEHorario')}
             ligado={rascunho.reinicio.ligado}
             aoMudar={(v) => mudar('reinicio', { ligado: v })}
           />
+        </LinhaConfig>
+        <LinhaConfig rotulo={t('telaAutomacao.dias')} largo>
           <div className="flex flex-wrap gap-3">
             {DIAS.map((d, i) => (
               <CaixaSelecao
@@ -157,81 +199,74 @@ export function TelaAutomacao({ aba }: { aba: string }): React.JSX.Element {
               </CaixaSelecao>
             ))}
           </div>
-          <label className="flex items-center gap-3 text-[13px]">
-            {t('telaAutomacao.horario')}
-            <Campo
-              type="time"
-              value={rascunho.reinicio.hora}
-              onChange={(e) => e.target.value && mudar('reinicio', { hora: e.target.value })}
-              className="w-32"
-            />
-          </label>
-          <p className="text-[13px] text-muted">{t('telaAutomacao.osJogadoresRecebemUmAviso')}</p>
           {rascunho.reinicio.ligado && !rascunho.reinicio.dias.length && (
-            <Aviso tipo="atencao">{t('telaAutomacao.escolhaPeloMenosUmDia')}</Aviso>
+            <div className="pt-3">
+              <Aviso tipo="atencao">{t('telaAutomacao.escolhaPeloMenosUmDia')}</Aviso>
+            </div>
           )}
-          {dados.proximoReinicio && (
-            <p className="text-[13px]">
-              {t('telaAutomacao.proximoReinicio', { quando: quando(dados.proximoReinicio) })}
-              {!ligado && t('telaAutomacao.soAconteceSeOServidor')}.
-            </p>
-          )}
-        </Secao>
-      )}
+        </LinhaConfig>
+        <LinhaConfig rotulo={t('telaAutomacao.horario')}>
+          <Campo
+            type="time"
+            aria-label={t('telaAutomacao.horario')}
+            value={rascunho.reinicio.hora}
+            onChange={(e) => e.target.value && mudar('reinicio', { hora: e.target.value })}
+            className="w-32"
+          />
+        </LinhaConfig>
+      </GrupoConfig>
 
-      {aba === 'Backup agendado' && (
-        <Secao titulo={t('telaAutomacao.backupAgendado')}>
-          <LinhaControle
+      <GrupoConfig
+        titulo={t('telaAutomacao.backupAgendado')}
+        id="backup"
+        ocupado={salvando}
+        rodape={rodape('backup')}
+      >
+        <LinhaConfig
+          testid="opcao-backup-agendado"
+          rotulo={t('telaAutomacao.fazerBackupComOServidor')}
+          explicacao={
+            dados.config.backup.ligado
+              ? dados.backupRodando
+                ? t('telaAutomacao.fazendoOBackupAgora')
+                : dados.proximoBackup
+                  ? t('telaAutomacao.proximoBackupEm', {
+                      daquiA: daquiA(dados.proximoBackup, agora)
+                    })
+                  : t('telaAutomacao.oPrimeiroBackupAconteceDepois')
+              : t('telaAutomacao.semDesligarOAppPausa')
+          }
+        >
+          <Interruptor
             rotulo={t('telaAutomacao.fazerBackupComOServidor')}
             ligado={rascunho.backup.ligado}
             aoMudar={(v) => mudar('backup', { ligado: v })}
           />
+        </LinhaConfig>
+        <LinhaConfig rotulo={t('telaAutomacao.aCada')} largo>
           <Slider
             rotulo={t('telaAutomacao.aCada')}
+            rotuloOculto
             valor={rascunho.backup.horas}
             min={1}
             max={48}
             aoMudar={(v) => mudar('backup', { horas: v })}
             formatar={(v) => `${v} ${v === 1 ? t('telaAutomacao.hora') : t('telaAutomacao.horas')}`}
           />
+        </LinhaConfig>
+        <LinhaConfig rotulo={t('telaAutomacao.manterOsUltimos')} largo>
           <Slider
             rotulo={t('telaAutomacao.manterOsUltimos')}
+            rotuloOculto
             valor={rascunho.backup.manter}
             min={1}
             max={50}
             aoMudar={(v) => mudar('backup', { manter: v })}
             formatar={(v) => `${v} backups`}
           />
-          <p className="text-[13px] text-muted">{t('telaAutomacao.semDesligarOAppPausa')}</p>
-          {dados.config.backup.ligado && (
-            <p className="text-[13px]">
-              {dados.backupRodando
-                ? t('telaAutomacao.fazendoOBackupAgora')
-                : dados.proximoBackup
-                  ? t('telaAutomacao.proximoBackupEm', {
-                      daquiA: daquiA(dados.proximoBackup, agora)
-                    })
-                  : t('telaAutomacao.oPrimeiroBackupAconteceDepois')}
-            </p>
-          )}
-        </Secao>
-      )}
-
-      <div className="flex items-center gap-3">
-        <Botao variante="primario" disabled={!mudou || salvando} onClick={salvar}>
-          {salvando
-            ? t('telaAutomacao.salvando')
-            : salvo
-              ? t('telaAutomacao.salvo')
-              : t('telaAutomacao.salvar')}
-        </Botao>
-        {mudou && (
-          <Botao onClick={() => setRascunho(dados.config)} disabled={salvando}>
-            {t('telaAutomacao.desfazer')}
-          </Botao>
-        )}
-      </div>
+        </LinhaConfig>
+      </GrupoConfig>
       {erro && <MensagemErro erro={erro} />}
-    </PaginaAjustes>
+    </CorpoDeConfiguracoes>
   )
 }

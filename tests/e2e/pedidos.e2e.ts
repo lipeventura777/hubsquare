@@ -37,8 +37,10 @@ test('pedido: o amigo pede ao aceitar o convite, o dono aprova e o nick entra na
 
   // O amigo vê a resposta na tela Jogar (a rota de leitura só fala do UUID dele).
   await pagina(amigo.janela, 'Jogar')
-  await amigo.janela.getByLabel('Instalação', { exact: true }).click()
-  await amigo.janela.getByRole('option', { name: /Servidor Amigos/ }).click()
+  await amigo.janela
+    .getByTestId('cartao-jogar')
+    .filter({ hasText: /Servidor Amigos/ })
+    .click()
   await expect(amigo.janela.getByText('Aprovado: você está na whitelist')).toBeVisible({
     timeout: 30_000
   })

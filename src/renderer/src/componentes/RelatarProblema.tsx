@@ -87,7 +87,7 @@ function DialogoRelatar({ aoFechar }: { aoFechar: () => void }): React.JSX.Eleme
         aoClicar: () => void enviar('email')
       }}
     >
-      <div className="flex flex-col gap-3 text-[13px]">
+      <div className="flex flex-col gap-3 text-meta">
         <p>{t('relatar.explicacao')}</p>
         <label className="flex flex-col gap-1">
           {t('relatar.tipo')}
@@ -110,7 +110,7 @@ function DialogoRelatar({ aoFechar }: { aoFechar: () => void }): React.JSX.Eleme
             disabled={ocupado}
             onChange={(e) => setDescricao(e.target.value)}
             placeholder={t('relatar.descricaoDica')}
-            className="h-32 resize-y border border-linha bg-panel-2 px-3 py-2 text-[13px] text-texto outline-none focus:border-accent"
+            className="h-32 resize-y border border-linha bg-panel-2 px-3 py-2 text-meta text-texto outline-none focus:border-accent"
           />
         </label>
         <div>
@@ -137,7 +137,7 @@ function DialogoRelatar({ aoFechar }: { aoFechar: () => void }): React.JSX.Eleme
                 <code className="font-mono">{enviado.email}</code>
                 <Botao
                   tamanho="pequeno"
-                  variante="destaque"
+                  variante="primario"
                   onClick={() => void copiarEmail(enviado.email)}
                 >
                   {copiado ? t('relatar.copiado') : t('relatar.copiar')}

@@ -7,7 +7,8 @@ import {
   ligarServidorFalso,
   pagina,
   test,
-  type AppDeTeste
+  type AppDeTeste,
+  importarPor
 } from './apoio'
 import { FABRIC_LOADER, MC } from './simulado'
 
@@ -83,9 +84,8 @@ const TRAVAMENTO = {
 async function criarServidorDoPack(a: AppDeTeste, pack: string): Promise<string> {
   const j = a.janela
   await criarPeloAssistente(j, 'Primeiro')
-  await j.getByText('Primeiro').first().click()
-  await j.getByRole('button', { name: 'Criar servidor' }).click()
-  await j.getByText('A partir de um modpack').click()
+  await j.locator('[data-nav="Servidores"]').click()
+  await importarPor(j, 'A partir de um modpack')
   await a.escolherArquivo(pack)
   await j.getByRole('button', { name: 'Abrir arquivo .mrpack' }).click()
   await expect(j.getByText('Pack Com Cliente').first()).toBeVisible({ timeout: 60_000 })
@@ -95,7 +95,11 @@ async function criarServidorDoPack(a: AppDeTeste, pack: string): Promise<string>
   await eula.check({ force: true })
   await j.getByRole('button', { name: 'Criar servidor' }).click()
   await expect(j.getByText('Tudo pronto!')).toBeVisible({ timeout: 90_000 })
+  // Passo 54: o app recarrega já na página do servidor novo.
+  const recarregou = j.waitForEvent('load')
   await j.getByRole('button', { name: 'Ir para o painel' }).click()
+  await recarregou
+  await expect(j.locator('[data-nav="Servidores"]')).toHaveAttribute('aria-current', 'page')
   const servidores = join(a.pasta, 'documents', 'HubSquare', 'servidores')
   return join(
     servidores,
@@ -149,8 +153,7 @@ test('modpack: mod só de cliente não vai para o servidor; o que trava é posto
   await expect(cartao.getByRole('button', { name: 'Devolver Cliente Falso.jar' })).toBeDisabled()
 
   // Tudo no Registro de eventos › Ações do app.
-  await pagina(j, 'Registro de eventos')
-  await j.getByRole('tab', { name: 'Ações do app' }).click()
+  await pagina(j, 'Registro de eventos', 'Ações do app')
   await expect(j.getByText(/O mod Cliente Falso\.jar travou o servidor ao ligar/)).toBeVisible()
 
   // Devolver (servidor desligado): o arquivo volta para mods e o aviso some.

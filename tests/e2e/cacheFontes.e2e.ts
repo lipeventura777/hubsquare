@@ -53,8 +53,7 @@ const buscasCF = (s: Simulado): number[] => buscas(s, `${HOST_PROXY}/v1/mods/sea
 const buscasModrinth = (s: Simulado): number[] => buscas(s, 'api.modrinth.com/v2/search', 'offset')
 
 async function abrirExplorar(j: Page): Promise<void> {
-  await pagina(j, 'Mods')
-  await j.getByRole('tab', { name: 'Explorar', exact: true }).click()
+  await pagina(j, 'Mods', 'Explorar')
 }
 
 async function comCurseForge(
@@ -63,7 +62,7 @@ async function comCurseForge(
   const a = await abrir('app')
   await criarPeloAssistente(a.janela, 'Servidor Cache', MC)
   await abrirExplorar(a.janela)
-  await a.janela.getByRole('button', { name: 'CurseForge', exact: true }).click()
+  await a.janela.getByRole('radio', { name: 'CurseForge', exact: true }).click()
   return a.janela
 }
 
@@ -75,9 +74,15 @@ test('CurseForge: ir para a página 2 e voltar pede de novo, e nunca adianta a p
   const j = await comCurseForge(abrir)
   const mostrando = j.getByText(/^Mostrando /)
   await expect(mostrando).toHaveText('Mostrando 1–24 de 500')
-  await j.getByRole('button', { name: 'Página 2', exact: true }).click()
+  await j
+    .getByRole('navigation', { name: 'Páginas' })
+    .getByRole('button', { name: 'Página 2', exact: true })
+    .click()
   await expect(mostrando).toHaveText('Mostrando 25–48 de 500')
-  await j.getByRole('button', { name: 'Página 1', exact: true }).click()
+  await j
+    .getByRole('navigation', { name: 'Páginas' })
+    .getByRole('button', { name: 'Página 1', exact: true })
+    .click()
   await expect(mostrando).toHaveText('Mostrando 1–24 de 500')
   // A pré-busca (se existisse) dispara com o app parado, em até 3 s.
   await j.waitForTimeout(4500)
@@ -93,7 +98,8 @@ test('CurseForge: digitar não pede nada; só o Procurar pede, uma vez', async (
   await expect(j.getByText(/^Mostrando /)).toHaveText('Mostrando 1–24 de 500')
   await j.waitForTimeout(500)
   const antes = buscasCF(simulado!).length
-  const campo = j.getByLabel('Procurar mods no CurseForge')
+  // Passo 60: no servidor Paper o Explorar abre em Plugins, o tipo que ele aceita.
+  const campo = j.getByLabel(/^Procurar .+ no CurseForge$/)
   await campo.pressSequentially('sodiumxx', { delay: 25 })
   await j.waitForTimeout(1500)
   expect(buscasCF(simulado!).length).toBe(antes)
@@ -116,11 +122,17 @@ test('Modrinth: voltar para a página 1 não pede de novo dentro dos 5 minutos',
   await abrirExplorar(j)
   const mostrando = j.getByText(/^Mostrando /)
   await expect(mostrando).toHaveText('Mostrando 1–24 de 500')
-  await j.getByRole('button', { name: 'Página 2', exact: true }).click()
+  await j
+    .getByRole('navigation', { name: 'Páginas' })
+    .getByRole('button', { name: 'Página 2', exact: true })
+    .click()
   await expect(mostrando).toHaveText('Mostrando 25–48 de 500')
   await j.waitForTimeout(500)
   const antes = buscasModrinth(simulado!).length
-  await j.getByRole('button', { name: 'Página 1', exact: true }).click()
+  await j
+    .getByRole('navigation', { name: 'Páginas' })
+    .getByRole('button', { name: 'Página 1', exact: true })
+    .click()
   await expect(mostrando).toHaveText('Mostrando 1–24 de 500')
   await j.waitForTimeout(500)
   // A volta saiu do cache; só a pré-busca da página 2 (já guardada) ficaria de fora.

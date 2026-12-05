@@ -31,7 +31,7 @@ export function ErroGlobal(): React.JSX.Element | null {
   }, [])
   if (!erro) return null
   return (
-    <div className="anim-aviso fixed right-4 bottom-4 z-(--z-avisos) w-[420px] max-w-[calc(100vw-32px)] bg-panel shadow-lg">
+    <div className="anim-aviso fixed right-4 bottom-4 z-(--z-avisos) w-[28rem] max-w-[calc(100vw-32px)] bg-panel shadow-lg">
       <MensagemErro erro={erro} />
       <div className="flex justify-end px-4 pb-3">
         <Botao tamanho="pequeno" onClick={() => setErro(null)}>
@@ -51,7 +51,7 @@ export class LimiteDeErro extends Component<{ children: React.ReactNode }, { err
   render(): React.ReactNode {
     if (!this.state.erro) return this.props.children
     return (
-      <div className="m-auto flex max-w-[560px] flex-col gap-3 p-10">
+      <div className="m-auto flex max-w-[37.3333rem] flex-col gap-3 p-10">
         <MensagemErro erro={erroDaTela(this.state.erro)} />
         <div>
           <Botao variante="primario" onClick={() => location.reload()}>

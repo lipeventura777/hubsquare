@@ -74,3 +74,23 @@ test('centralizada no ponto (dica do gráfico)', () => {
   assert.equal(p.left, 450)
   assert.equal(p.cima, true)
 })
+
+test('Passo 53: mede o espaço até a borda da área que rola, não da janela', () => {
+  // Área que rola de 80 a 400: embaixo da âncora (fim em 336) sobram 52 px, em cima 196.
+  const area = { top: 80, bottom: 400 }
+  const p = calcularPosicao(
+    ancora(300),
+    { altura: 150, largura: 200 },
+    janela,
+    'baixo',
+    'inicio',
+    area
+  )
+  assert.equal(p.cima, true)
+  assert.equal(p.maxHeight, 300 - 80 - 4 - 8)
+  // Sem área, a mesma âncora abre embaixo (a janela tem espaço).
+  assert.equal(
+    calcularPosicao(ancora(300), { altura: 150, largura: 200 }, janela, 'baixo', 'inicio').cima,
+    false
+  )
+})

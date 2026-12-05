@@ -2,12 +2,13 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path'
 import { type Page } from '@playwright/test'
 import {
-  area,
   criarPeloAssistente,
   expect,
+  irParaRota,
   pagina,
   pastaServidor,
   test,
+  visitarTelas,
   type AppDeTeste
 } from './apoio'
 import { MC } from './simulado'
@@ -21,14 +22,17 @@ const idiomaSalvo = (pasta: string): unknown =>
   JSON.parse(readFileSync(join(dados(pasta), 'idioma.json'), 'utf8')).idioma
 const PRINTS = join(__dirname, '..', '..', '.teste', 'prints-i1')
 
-// Engrenagem › Idioma / Language › o cartão do idioma. A tela recarrega sozinha.
+// Configurações › Aparência › Idioma (Passo 57: uma linha com seleção). A tela recarrega sozinha.
 async function trocarIdioma(j: Page, nome: 'English (US)' | 'Português (Brasil)'): Promise<void> {
-  await j.getByRole('button', { name: /^(Aparência|Appearance)$/ }).click()
-  await j.getByRole('tab', { name: 'Idioma / Language' }).click()
+  await irParaRota(j, { pagina: 'Configurações', secao: 'Aparência', sub: 'Idioma / Language' })
+  const linha = j.locator('[data-testid="opcao-idioma"]:not([inert] *)')
+  await linha.getByRole('combobox').click()
   const recarregou = j.waitForEvent('load')
-  await j.getByRole('radio', { name: nome }).click()
+  await j.getByRole('option', { name: nome }).click()
   await recarregou
-  await expect(j.getByRole('radio', { name: nome })).toHaveAttribute('aria-checked', 'true')
+  await expect(
+    j.locator('[data-testid="opcao-idioma"]:not([inert] *)').getByRole('combobox')
+  ).toHaveText(nome)
 }
 
 test('primeira abertura: escolhe o idioma antes das boas-vindas', async ({ abrir }) => {
@@ -78,13 +82,13 @@ test('engrenagem › Idioma / Language: troca na hora, sem reiniciar, com os for
   await trocarIdioma(j, 'English (US)')
   expect(a.app.process().pid).toBe(pid) // o app não reiniciou
   expect(idiomaSalvo(a.pasta)).toBe('en-US')
-  await expect(j.locator('[data-indicador="Painel"]')).toContainText('Dashboard')
+  await expect(j.locator('[data-nav="Servidores"]')).toContainText('Servers')
   await pagina(j, 'Arquivos')
   await expect(j.getByText('1.5 KB', { exact: true })).toBeVisible()
   await expect(j.getByText(/^\d{1,2}\/\d{1,2}\/\d{2},/).first()).toBeVisible()
 
   await trocarIdioma(j, 'Português (Brasil)')
-  await expect(j.locator('[data-indicador="Painel"]')).toContainText('Painel')
+  await expect(j.locator('[data-nav="Servidores"]')).toContainText('Servidores')
   expect(idiomaSalvo(a.pasta)).toBe('pt-BR')
 })
 
@@ -135,26 +139,10 @@ test('prints de todas as telas em português e em inglês, sem texto cortado', a
     if (!existsSync(pasta)) mkdirSync(pasta, { recursive: true })
     for (const w of [1280, 1920]) {
       await tamanho(a, w, w === 1280 ? 800 : 1080)
-      for (const nomeArea of ['ServSquare', 'PlaySquare'] as const) {
-        await area(j, nomeArea)
-        await j.waitForTimeout(600)
-        const nomes = await j
-          .locator('nav [data-indicador]')
-          .evaluateAll((els) => els.map((e) => e.getAttribute('data-indicador')!))
-        for (const nome of [...nomes, 'Aparência']) {
-          if (nome === 'Aparência')
-            await j.getByRole('button', { name: /^(Aparência|Appearance)$/ }).click()
-          else await j.locator(`nav [data-indicador="${nome}"]`).first().click()
-          const abas = j.locator('header [role="tab"]')
-          const n = Math.max(await abas.count(), 1)
-          for (let i = 0; i < n; i++) {
-            if (await abas.count()) await abas.nth(i).click()
-            const tela = `${nomeArea}-${nome}${(await abas.count()) ? `-${i + 1}` : ''}`
-            for (const c of await cortes(j)) falhas.push(`${idioma} ${w} ${tela}: ${c}`)
-            await j.screenshot({ path: join(pasta, `${tela.replace(/[^\w-]+/g, '_')}-${w}.png`) })
-          }
-        }
-      }
+      await visitarTelas(j, async (tela) => {
+        for (const c of await cortes(j)) falhas.push(`${idioma} ${w} ${tela}: ${c}`)
+        await j.screenshot({ path: join(pasta, `${tela.replace(/[^\w-]+/g, '_')}-${w}.png`) })
+      })
     }
   }
   writeFileSync(join(PRINTS, 'cortes.txt'), falhas.join('\n') + '\n')

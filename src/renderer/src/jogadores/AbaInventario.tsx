@@ -138,7 +138,7 @@ function Slot({ item }: { item: SlotItem }): React.JSX.Element {
             role="tooltip"
             className="pointer-events-none"
           >
-            <div className="flex w-max max-w-64 flex-col gap-0.5 border border-linha bg-panel px-2 py-1.5 text-[13px] shadow-lg">
+            <div className="flex w-max max-w-64 flex-col gap-0.5 border border-linha bg-panel px-2 py-1.5 text-meta shadow-lg">
               <span className="font-bold">
                 {item.nomeProprio ?? item.nome}
                 {item.quantidade > 1 && t('abaInventario.texto', { quantidade: item.quantidade })}

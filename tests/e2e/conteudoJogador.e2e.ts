@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, instalacaoSalva, pagina, prepararPlay, test } from './apoio'
+import { expect, instalacaoSalva, pagina, prepararPlay, test, removerDoConteudo } from './apoio'
 import { arquivosFalsos, MC, type Simulado } from './simulado'
 
 // Passo 40: PlaySquare › Explorar e Conteúdo. São os mesmos componentes da tela Mods, apontados
@@ -101,16 +101,23 @@ test('Explorar e Conteúdo do jogador: instala um mod na instalação e remove d
   let pasta = ''
   const a = await abrir('app', (p) => {
     pasta = join(p, 'documents', 'HubSquare', 'jogo', 'Meu Fabric')
-    prepararPlay(p, [instalacaoSalva(p, ID, 'Meu Fabric', { loader: 'fabric' })])
+    prepararPlay(p, [
+      instalacaoSalva(p, ID, 'Meu Fabric', { loader: 'fabric' }),
+      instalacaoSalva(p, 'e'.repeat(32), 'Outra', { loader: 'fabric' })
+    ])
   })
   const j = a.janela
+  const outra = join(a.pasta, 'documents', 'HubSquare', 'jogo', 'Outra', 'mods')
 
-  // Explorar: a busca traz o mod simulado, os filtros já vêm da instalação.
-  await pagina(j, 'Explorar')
-  await expect(j.getByRole('combobox', { name: 'Instalação' })).toContainText('Meu Fabric')
+  // Passo 55: Conteúdo › Adicionar conteúdo abre o Explorar com esta instalação de destino; a
+  // busca traz o mod simulado e os filtros já vêm da instalação.
+  await pagina(j, 'Conteúdo')
+  await j.getByTestId('adicionar-conteudo').click()
+  await expect(j.getByRole('button', { name: 'Voltar para Meu Fabric' })).toBeVisible()
   await j.getByText('Mod de Teste').first().click()
   await j.getByRole('button', { name: 'Instalar no meu jogo' }).first().click()
-  const dialogo = j.getByRole('dialog')
+  // O diálogo do plano abre por cima do painel, que também é um diálogo.
+  const dialogo = j.locator('dialog[open]')
   await expect(dialogo.getByRole('listitem')).toContainText('Mod de Teste')
   await dialogo.getByRole('button', { name: 'Instalar', exact: true }).click()
 
@@ -120,13 +127,20 @@ test('Explorar e Conteúdo do jogador: instala um mod na instalação e remove d
   expect(sha('sha1', readFileSync(arquivo))).toBe(sha('sha1', jar))
   const lista = JSON.parse(readFileSync(join(pasta, 'hubsquare-mods.json'), 'utf8'))
   expect(lista.itens[0]).toMatchObject({ projetoId: 'AAAAAAAA', arquivo: 'mod-de-teste-1.0.0.jar' })
+  // A outra instalação não recebe nada.
+  expect(existsSync(join(outra, 'mod-de-teste-1.0.0.jar'))).toBe(false)
 
   // Conteúdo: o mod aparece como "Meu"; remover pede confirmação e tira o arquivo da pasta.
-  await pagina(j, 'Conteúdo')
+  // Passo 56: os detalhes são um painel por cima; Esc fecha antes de trocar de página.
+  await j.keyboard.press('Escape')
+  await expect(j.getByTestId('painel-conteudo')).toBeHidden()
+  // Passo 60: o Voltar leva para a aba Conteúdo desta instalação.
+  await j.getByRole('button', { name: 'Voltar para Meu Fabric' }).click()
+  await expect(j.getByRole('tab', { name: 'Conteúdo', selected: true })).toBeVisible()
+  await expect(j.getByRole('heading', { name: 'Meu Fabric' })).toBeVisible()
   await expect(j.getByText('Mod de Teste').first()).toBeVisible()
   await expect(j.getByText('Meu', { exact: true }).first()).toBeVisible()
-  await j.getByRole('button', { name: 'Remover', exact: true }).first().click()
-  await j.getByRole('dialog').getByRole('button', { name: 'Remover', exact: true }).click()
+  await removerDoConteudo(j, 'Mod de Teste')
   await expect(j.getByRole('button', { name: 'Desfazer' })).toBeVisible()
   expect(existsSync(arquivo)).toBe(false)
 })

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { classesBotao } from '../componentes/estilos'
 import { VARIAVEL_JOGADOR, comandoDestrutivo, expandirAtalho } from '../../../shared/comandos'
 import {
   CORES_ETIQUETA,
@@ -98,7 +99,7 @@ function useRodarAtalho(ligado: boolean): {
       }}
     >
       {a && (
-        <div className="flex flex-col gap-3 text-[13px]">
+        <div className="flex flex-col gap-3 text-meta">
           {precisaJogador(a) && (
             <EscolherJogadores
               online={online}
@@ -142,8 +143,7 @@ function BotaoAtalho({
       disabled={!ligado || rodando}
       onClick={aoUsar}
       title={a.comandos.map((c) => `/${c}`).join('\n')}
-      className="flex h-8 items-center gap-2 border-b-[3px] bg-panel-2 px-3 text-[13px] font-bold transition-transform duration-(--dur-fast) ease-(--ease-entrada) enabled:hover:brightness-110 enabled:active:translate-y-[2px] disabled:cursor-not-allowed disabled:opacity-50"
-      style={{ borderBottomColor: COR_ETIQUETA[a.cor]?.hex }}
+      className={`${classesBotao('secundario', 'pequeno')} justify-start`}
     >
       <span style={{ color: COR_ETIQUETA[a.cor]?.hex }}>
         <Icone className="h-4 w-4" />
@@ -163,7 +163,7 @@ export function BotoesAtalhos({ ligado }: { ligado: boolean }): React.JSX.Elemen
   const comEstrela = atalhos.filter((a) => a.estrela)
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2" aria-label={t('atalhos.atalhos')}>
+      <div className="grid grid-cols-2 gap-2" aria-label={t('atalhos.atalhos')}>
         {comEstrela.map((a) => (
           <BotaoAtalho
             key={a.id}
@@ -174,7 +174,9 @@ export function BotoesAtalhos({ ligado }: { ligado: boolean }): React.JSX.Elemen
           />
         ))}
         {!comEstrela.length && (
-          <span className="text-xs text-muted">{t('atalhos.marqueAtalhosComEstrelaEm')}</span>
+          <span className="col-span-2 text-secundario text-texto-suave">
+            {t('atalhos.marqueAtalhosComEstrelaEm')}
+          </span>
         )}
       </div>
       <Respostas respostas={respostas} />
@@ -240,7 +242,7 @@ export function Atalhos({ ligado }: { ligado: boolean }): React.JSX.Element {
 
   return (
     <div className="flex flex-col gap-6">
-      {!ligado && <p className="text-[13px] text-muted">{t('atalhos.comOServidorDesligadoDa')}</p>}
+      {!ligado && <p className="text-meta text-muted">{t('atalhos.comOServidorDesligadoDa')}</p>}
       <Respostas respostas={respostas} />
       {(erro || erroUso) && <MensagemErro erro={(erro ?? erroUso)!} />}
 
@@ -253,7 +255,7 @@ export function Atalhos({ ligado }: { ligado: boolean }): React.JSX.Element {
         }
       >
         {!atalhos?.length ? (
-          <p className="text-[13px] text-muted">{t('atalhos.nenhumAtalhoAinda')}</p>
+          <p className="text-meta text-muted">{t('atalhos.nenhumAtalhoAinda')}</p>
         ) : (
           <ul className="flex flex-col divide-y divide-linha">
             {atalhos.map((a) => (
@@ -297,7 +299,7 @@ export function Atalhos({ ligado }: { ligado: boolean }): React.JSX.Element {
         >
           <div className="flex flex-col gap-4">
             <div className="grid gap-3 min-[900px]:grid-cols-[1fr_200px_160px]">
-              <label className="flex flex-col gap-1 text-[13px]">
+              <label className="flex flex-col gap-1 text-meta">
                 {t('atalhos.nome')}
                 <Campo
                   maxLength={24}
@@ -305,7 +307,7 @@ export function Atalhos({ ligado }: { ligado: boolean }): React.JSX.Element {
                   onChange={(e) => setEditando({ ...editando, nome: e.target.value })}
                 />
               </label>
-              <label className="flex flex-col gap-1 text-[13px]">
+              <label className="flex flex-col gap-1 text-meta">
                 {t('atalhos.icone')}
                 <Selecao
                   value={editando.icone}
@@ -320,7 +322,7 @@ export function Atalhos({ ligado }: { ligado: boolean }): React.JSX.Element {
                   ))}
                 </Selecao>
               </label>
-              <label className="flex flex-col gap-1 text-[13px]">
+              <label className="flex flex-col gap-1 text-meta">
                 {t('atalhos.intervaloEntreComandosS')}
                 <Campo
                   inputMode="decimal"
@@ -352,7 +354,7 @@ export function Atalhos({ ligado }: { ligado: boolean }): React.JSX.Element {
                 />
               ))}
             </div>
-            <label className="flex flex-col gap-1 text-[13px]">
+            <label className="flex flex-col gap-1 text-meta">
               {t('atalhos.comandosUmPorLinhaUse', { VARIAVEL_JOGADOR })}
               <textarea
                 value={texto}
@@ -360,7 +362,7 @@ export function Atalhos({ ligado }: { ligado: boolean }): React.JSX.Element {
                 placeholder={
                   'give {jogador} minecraft:bread 16\neffect give {jogador} minecraft:speed 60 1\nsay Kit entregue!'
                 }
-                className="h-32 resize-y border border-linha bg-panel-2 px-3 py-2 font-mono text-[13px] text-texto outline-none focus:border-accent"
+                className="h-32 resize-y border border-linha bg-panel-2 px-3 py-2 font-mono text-meta text-texto outline-none focus:border-accent"
               />
             </label>
             {linhas.some(comandoDestrutivo) && (

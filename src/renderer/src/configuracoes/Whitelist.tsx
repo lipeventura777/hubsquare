@@ -71,7 +71,7 @@ export function ListaDoServidor({ lista }: { lista: ListaId }): React.JSX.Elemen
   return (
     <>
       <Secao titulo={t('whitelist.adicionar')}>
-        <p className="text-[13px] text-muted">{textos.explicacao}</p>
+        <p className="text-meta text-muted">{textos.explicacao}</p>
         <form onSubmit={adicionar} className="flex gap-2">
           <Campo
             value={valor}
@@ -89,16 +89,15 @@ export function ListaDoServidor({ lista }: { lista: ListaId }): React.JSX.Elemen
 
       <Secao titulo={`${textos.titulo} (${itens.length})`}>
         {itens.length === 0 ? (
-          <p className="text-[13px] text-muted">{t('whitelist.ninguemNaListaAinda')}</p>
+          <p className="text-meta text-muted">{t('whitelist.ninguemNaListaAinda')}</p>
         ) : (
           <ul className="divide-y divide-linha border border-linha bg-panel">
-            {itens.map((a, i) => (
+            {itens.map((a) => (
               <li
                 key={a.uuid || a.name}
                 className="anim-item flex h-11 items-center justify-between px-3"
-                style={{ '--ordem': i } as React.CSSProperties}
               >
-                <span className="text-[13px]">{a.name}</span>
+                <span className="text-meta">{a.name}</span>
                 <Botao
                   variante="perigo"
                   tamanho="pequeno"

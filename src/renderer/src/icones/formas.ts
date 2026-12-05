@@ -48,6 +48,10 @@ export const FORMAS = {
       'M8 5h2V3h4v2h2l2-2 3 3-2 2v2h2v4h-2v2l2 2-3 3-2-2h-2v2h-4v-2H8l-2 2-3-3 2-2v-2H3v-4h2V8L3 6l3-3zM10 10h4v4h-4z'
   },
 
+  // ---------- Barra lateral do Passo 54 ----------
+  inicio: { traco: 'M3 11l8-8h2l8 8M5 9v12h14V9M10 21v-6h4v6' }, // casa
+  jogar: { traco: 'M3 8h18v10H3zM6 13h4M8 11v4M15 12h2M15 15h2' }, // controle
+
   // ---------- Barra lateral do PlaySquare ----------
   instalacoes: { traco: 'M3 8h13v13H3zM3 8l5-5h13l-5 5M21 3v13l-5 5' },
   explorar: { traco: 'M4 4h11v11H4zM15 15l5 5' },

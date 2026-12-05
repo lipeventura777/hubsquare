@@ -43,14 +43,14 @@ for (const [tema, bioma] of TEMAS) {
     // Todo ícone da barra lateral é do conjunto novo (grade de 24 px, traço de 2 px). A logo
     // ([data-logo]) não é ícone de interface: fica de fora.
     const icones = await j
-      .locator('nav svg:not([data-logo] svg)')
+      .locator('[data-testid="barra-lateral"] svg:not([data-logo] svg)')
       .evaluateAll((s) =>
         s.map((e) => `${e.getAttribute('viewBox')} ${e.getAttribute('stroke-width')}`)
       )
-    expect(icones.length).toBeGreaterThan(10)
+    // Passo 54: a barra tem 6 itens e o botão de recolher (antes eram mais de 10 itens).
+    expect(icones.length).toBeGreaterThanOrEqual(7)
     expect([...new Set(icones)]).toEqual(['0 0 24 24 2'])
-    await pagina(j, 'Mods')
-    await j.getByRole('tab', { name: 'Explorar' }).click()
+    await pagina(j, 'Mods', 'Explorar')
     await foto(j, tema, '02-explorar')
     await area(j, 'PlaySquare')
     await pagina(j, 'Jogar')

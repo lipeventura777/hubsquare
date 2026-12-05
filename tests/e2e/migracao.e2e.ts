@@ -148,8 +148,7 @@ test('migração 1.4.0 → HubSquare: servidores, instalações, backups e gameD
   await conferirMigrado(a.pasta)
   await expect(j.locator('[data-aviso="migracao"]')).toHaveCount(0)
 
-  await j.getByRole('tab', { name: 'PlaySquare' }).click()
-  await j.locator('[data-indicador="Instalações"]').click()
+  await j.locator('[data-nav="Instalações"]').click()
   await expect(j.getByText(INSTALACAO).first()).toBeVisible()
 })
 

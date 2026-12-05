@@ -101,7 +101,7 @@ export function DetalhesJogador({
 
   return (
     <div className="min-h-0 flex-1 overflow-auto">
-      <div className="mx-auto flex max-w-[1100px] flex-col gap-4 p-10">
+      <div className="coluna-pagina flex flex-col gap-4 py-8">
         <Botao tamanho="pequeno" className="self-start" onClick={aoVoltar}>
           {t('detalhesJogador.jogadores')}
         </Botao>
@@ -134,7 +134,7 @@ export function DetalhesJogador({
               </div>
             )}
           </div>
-          <label className="flex flex-col gap-1 text-[13px]">
+          <label className="flex flex-col gap-1 text-meta">
             {t('detalhesJogador.modoDeJogo')}
             <Selecao
               value={dados?.modo ?? ''}
@@ -160,7 +160,7 @@ export function DetalhesJogador({
               role="tab"
               aria-selected={aba === a}
               onClick={() => setAba(a)}
-              className={`-mb-px border-b-2 px-3 py-2 text-[13px] font-bold ${
+              className={`-mb-px border-b-2 px-3 py-2 text-meta font-bold ${
                 aba === a ? 'border-accent text-texto' : 'border-transparent text-muted'
               }`}
             >
@@ -202,7 +202,7 @@ export function DetalhesJogador({
                     aoMatar={() => setMatando(true)}
                   />
                 ) : (
-                  <p className="text-[13px] text-muted">
+                  <p className="text-meta text-muted">
                     {t('detalhesJogador.semDadosAindaElesAparecem')}
                   </p>
                 )}
@@ -305,7 +305,7 @@ function SaudeExperiencia({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <span className="text-center text-[13px] font-bold">
+        <span className="text-center text-meta font-bold">
           {t('detalhesJogador.nivel', { nivel: dados.nivel })}
         </span>
         <div
@@ -323,7 +323,7 @@ function SaudeExperiencia({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2">
           <Botao
-            variante="atencao"
+            variante="secundario"
             tamanho="pequeno"
             disabled={!online}
             title={dica}
@@ -332,7 +332,7 @@ function SaudeExperiencia({
             {t('detalhesJogador.matar2')}
           </Botao>
           <Botao
-            variante="atencao"
+            variante="secundario"
             tamanho="pequeno"
             disabled={!online}
             title={dica}
@@ -428,9 +428,9 @@ function LinhaLocal({
   online: boolean
   aoTeleportar: (local: Local) => void
 }): React.JSX.Element {
-  if (!local) return <p className="text-[13px] text-muted">{t('detalhesJogador.semDados')}</p>
+  if (!local) return <p className="text-meta text-muted">{t('detalhesJogador.semDados')}</p>
   return (
-    <div className="flex items-center justify-between gap-3 text-[13px]">
+    <div className="flex items-center justify-between gap-3 text-meta">
       <span>
         <span className="font-mono">
           {t('detalhesJogador.xYZ', {
@@ -444,7 +444,7 @@ function LinhaLocal({
         </span>
       </span>
       <Botao
-        variante="destaque"
+        variante="primario"
         tamanho="pequeno"
         disabled={!online}
         title={online ? undefined : SO_ONLINE}

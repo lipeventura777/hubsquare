@@ -1,6 +1,7 @@
 import { app, shell } from 'electron'
 import { randomUUID } from 'crypto'
 import { existsSync } from 'fs'
+import { segredosDaConta } from './conta'
 import { mkdir, open, readdir, readFile, rm, stat, writeFile } from 'fs/promises'
 import { freemem, homedir, release, tmpdir, totalmem, version } from 'os'
 import { dirname, join } from 'path'
@@ -84,7 +85,7 @@ function textosDe(v: unknown): string[] {
 }
 
 // Os segredos que existem neste PC: tokens dos convites, PIN e sessões do celular, chave do
-// CurseForge, segredo do playit. Eles são trocados onde quer que apareçam.
+// CurseForge, segredo do playit e os tokens da conta Microsoft. Eles são trocados onde quer que apareçam.
 async function segredosDoPc(): Promise<string[]> {
   const lista: string[] = []
   lista.push(...textosDe(await lerJson(join(dados(), 'celular.json'))))
@@ -97,6 +98,8 @@ async function segredosDoPc(): Promise<string[]> {
     if (typeof c?.token === 'string') lista.push(c.token)
   }
   for (const i of await instalacoes()) if (i.origem?.token) lista.push(i.origem.token)
+  // Conta Microsoft (prévia): tokens do Xbox, o cache do MSAL e o nome da conta.
+  lista.push(...(await segredosDaConta()))
   // Os do celular incluem números e palavras curtas: só valem os que parecem segredo.
   return lista.filter((x) => typeof x === 'string' && x.length >= 6)
 }

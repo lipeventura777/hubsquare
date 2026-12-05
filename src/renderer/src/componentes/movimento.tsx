@@ -112,8 +112,8 @@ export function BarraProgresso({
 
 // Esqueleto de carregamento (seção 6.23): blocos --bg-panel-2 com brilho passando.
 // Esqueleto (Fase P8): no formato do que vai aparecer (linhas de 80 px com o ícone, cards de
-// 300 px com a imagem 16:9 ou a grade de jogadores), para nada pular quando os dados chegam. Só
-// aparece depois de 150 ms (.esqueleto-atraso): carregamento rápido não pisca.
+// 300 px com a imagem 16:9 ou a grade de jogadores), para nada pular quando os dados chegam.
+// Aparece na hora (Passo 59).
 type FormaEsqueleto = 'linhas' | 'lista' | 'cards' | 'jogadores'
 const BLOCO = 'anim-esqueleto bg-panel-2'
 export function Esqueleto({
@@ -128,13 +128,14 @@ export function Esqueleto({
     <div
       role="status"
       aria-label={t('movimento.carregando')}
-      className={`esqueleto-atraso ${
+      data-esqueleto
+      className={
         forma === 'cards'
           ? 'flex flex-wrap gap-4'
           : forma === 'jogadores'
             ? 'grid grid-cols-1 gap-3 min-[700px]:grid-cols-2 min-[1100px]:grid-cols-4'
             : 'flex flex-col gap-3'
-      }`}
+      }
     >
       {itens.map((i) =>
         forma === 'lista' ? (
@@ -146,7 +147,7 @@ export function Esqueleto({
             </div>
           </div>
         ) : forma === 'cards' ? (
-          <div key={i} className="flex w-[300px] flex-col border border-linha bg-panel">
+          <div key={i} className="flex w-[20rem] flex-col border border-linha bg-panel">
             <div className={`${BLOCO} aspect-video`} />
             <div className="flex flex-col gap-3 p-3">
               <div className={`${BLOCO} h-4 w-2/3`} />
@@ -156,7 +157,7 @@ export function Esqueleto({
         ) : forma === 'jogadores' ? (
           <div
             key={i}
-            className="flex h-[72px] items-center gap-3 border border-linha bg-panel px-4"
+            className="flex h-[4.8rem] items-center gap-3 border border-linha bg-panel px-4"
           >
             <div className={`${BLOCO} size-10 shrink-0`} />
             <div className={`${BLOCO} h-4 w-1/2`} />

@@ -80,7 +80,7 @@ export function TelaMundos(): React.JSX.Element {
   return (
     <PaginaAjustes largo>
       <Secao titulo={t('telaMundos.mundos')}>
-        <p className="text-[13px] text-muted">
+        <p className="text-meta text-muted">
           {t('telaMundos.oMundoAtivoEO')}
           {!desligado && t('telaMundos.desligueOServidorParaMexer')}
         </p>
@@ -121,11 +121,10 @@ export function TelaMundos(): React.JSX.Element {
             texto={t('telaMundos.oServidorCriaOPrimeiro')}
           />
         ) : (
-          <div className="flex flex-wrap gap-4">
-            {mundos.map((m, i) => (
+          <div className="grade-cartoes">
+            {mundos.map((m) => (
               <CardImagem
                 key={m.nome}
-                ordem={i}
                 etiqueta={m.ativo ? t('telaMundos.mundoAtual') : t('telaMundos.mundo')}
                 titulo={m.nome}
                 info={`${dataHora(m.data)} · ${tamanho(m.tamanho)}`}
@@ -200,11 +199,11 @@ export function TelaMundos(): React.JSX.Element {
           <p>{t('telaMundos.oMundoEONether')}</p>
         ) : (
           <div className="flex flex-col gap-3">
-            <label className="flex flex-col gap-1 text-[13px]">
+            <label className="flex flex-col gap-1 text-meta">
               {t('telaMundos.nomeDaPastaDoMundo')}
               <Campo autoFocus value={nome} onChange={(e) => setNome(e.target.value)} />
             </label>
-            <label className="flex flex-col gap-1 text-[13px]">
+            <label className="flex flex-col gap-1 text-meta">
               {t('telaMundos.seedOpcional')}
               <Campo
                 value={seed}

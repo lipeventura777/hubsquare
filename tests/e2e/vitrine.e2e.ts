@@ -5,7 +5,7 @@ import { type Locator, type Page } from '@playwright/test'
 import { area, criarPeloAssistente, expect, pagina, test, type AppDeTeste } from './apoio'
 import { MC } from './simulado'
 
-// Fase V11: modo vitrine no Painel e no Jogar. O fundo do app é a mesma instância antes, durante
+// Fase V11: modo vitrine no Jogar (o Passo 58 tirou a vitrine da Visão geral do servidor). O fundo do app é a mesma instância antes, durante
 // e depois; ficam a barra lateral (compactável) e o bloco (ícone, nome, LIGAR/JOGAR e o olho que
 // traz o painel de volta); saída pelo olho, Esc ou outra tela; lembrar ao reabrir e Tab só no visível. Prints em .teste/prints-v11/.
 
@@ -60,29 +60,35 @@ const opacidade = (j: Page, seletor: string): Promise<number> =>
     .first()
     .evaluate((e) => Number(getComputedStyle(e).opacity))
 const larguraDaBarra = (j: Page): Promise<number> =>
-  j.locator('nav[aria-label="Seções"]').evaluate((n) => n.getBoundingClientRect().width)
+  j.getByTestId('barra-lateral').evaluate((n) => n.getBoundingClientRect().width)
 
 // Na vitrine: a barra lateral fica (usável); somem o cabeçalho (com o medidor) e o vidro do
 // painel; o bloco tem o nome, o botão principal e o olho que traz o painel de volta.
 async function soOBlocoEABarra(j: Page): Promise<void> {
-  await expect.poll(() => opacidade(j, '.vitrine-titulo')).toBe(0)
-  await expect(j.locator('nav[aria-label="Seções"]')).toBeVisible()
-  expect(await dentroDeInert(j.getByRole('tab', { name: 'ServSquare' }))).toBe(false)
-  const vidro = await j
-    .locator('main.vidro-painel')
-    .evaluate((e) => getComputedStyle(e).backgroundColor)
-  expect(vidro).toMatch(/rgba\(0, 0, 0, 0\)|transparent/)
+  // O conteúdo do Jogar (cartões e listas) some com fade.
+  await expect.poll(() => opacidade(j, '.vitrine-sai')).toBe(0)
+  await expect(j.getByTestId('barra-lateral')).toBeVisible()
+  expect(await dentroDeInert(j.locator('[data-nav="Servidores"]'))).toBe(false)
+  // O vidro some com transição (250 ms): espera a cor final.
+  await expect
+    .poll(() => j.locator('main.vidro-painel').evaluate((e) => getComputedStyle(e).backgroundColor))
+    .toMatch(/rgba\(0, 0, 0, 0\)|transparent/)
   await expect(bloco(j).getByRole('button', { name: 'Fundo' })).toHaveCount(0)
   await expect(bloco(j).getByRole('button', { name: 'Mostrar painel' })).toBeVisible()
 }
 
-test('vitrine no Painel: o fundo é a mesma instância, barra lateral compactável, olho no bloco e Esc', async ({
+test('vitrine: barra lateral compactável, olho no bloco, lembra ao reabrir, Esc; sem vitrine na Visão geral', async ({
   abrir
 }) => {
   mkdirSync(PRINTS, { recursive: true })
   const a = await abrir()
   const j = a.janela
   await criarPeloAssistente(j, 'Servidor Vitrine', MC)
+  // Passo 58: a Visão geral do servidor segue o mockup, sem banner nem vitrine.
+  await pagina(j, 'Painel')
+  await expect(j.getByRole('button', { name: 'Esconder painel' })).toHaveCount(0)
+  await area(j, 'PlaySquare')
+  await pagina(j, 'Jogar')
   await guardarFundo(j)
   const larguraAntes = await larguraDaBarra(j)
 
@@ -92,32 +98,25 @@ test('vitrine no Painel: o fundo é a mesma instância, barra lateral compactáv
   await soOBlocoEABarra(j)
   expect(await mesmoFundo(j)).toBe(true)
   expect(await larguraDaBarra(j)).toBe(larguraAntes) // a barra fica como estava
-  // O resto do Painel fica fora do Tab e do leitor de tela.
-  expect(await dentroDeInert(j.getByRole('button', { name: 'Mais ações' }))).toBe(true)
+  // O resto do Jogar fica fora do Tab e do leitor de tela.
+  expect(await dentroDeInert(j.getByTestId('cartao-jogar').first())).toBe(true)
   const vistos = await tabSoNoVisivel(j)
   expect(vistos).toContain('Mostrar painel')
 
   // Compactar a barra lateral na vitrine (e expandir de novo), sem sair dela.
-  await j.getByRole('button', { name: 'Recolher a barra lateral' }).click()
+  await j.getByTestId('recolher-barra').click()
   await expect.poll(() => larguraDaBarra(j)).toBeLessThan(80)
   await expect(bloco(j)).toBeVisible()
   await j.waitForTimeout(400)
-  await j.screenshot({ path: join(PRINTS, 'painel-vitrine-compacta.png') })
-  await j.getByRole('button', { name: 'Expandir a barra lateral' }).click()
+  await j.screenshot({ path: join(PRINTS, 'jogar-vitrine-compacta.png') })
+  await j.getByTestId('recolher-barra').click()
   await expect.poll(() => larguraDaBarra(j)).toBe(larguraAntes)
-  expect(await mesmoFundo(j)).toBe(true)
-
-  // LIGAR pelo bloco continua funcionando.
-  await bloco(j).getByRole('button', { name: 'Ligar', exact: true }).click()
-  await expect(bloco(j)).toBeVisible()
-  await j.waitForTimeout(400)
-  await j.screenshot({ path: join(PRINTS, 'painel-vitrine.png') })
   expect(await mesmoFundo(j)).toBe(true)
 
   // Pelo olho do bloco: o painel volta, com o mesmo fundo.
   await bloco(j).getByRole('button', { name: 'Mostrar painel' }).click()
   await expect(bloco(j)).toHaveCount(0)
-  await expect.poll(() => opacidade(j, '.vitrine-titulo')).toBe(1)
+  await expect.poll(() => opacidade(j, '.vitrine-sai')).toBe(1)
   expect(await mesmoFundo(j)).toBe(true)
 
   // Reabrir lembra a vitrine; Esc também sai; outra tela da barra lateral também.
@@ -130,8 +129,8 @@ test('vitrine no Painel: o fundo é a mesma instância, barra lateral compactáv
   expect(await mesmoFundo(j)).toBe(true)
   await j.getByRole('button', { name: 'Esconder painel' }).click()
   await expect(bloco(j)).toBeVisible()
-  await pagina(j, 'Opções')
-  await pagina(j, 'Painel')
+  await pagina(j, 'Instalações')
+  await pagina(j, 'Jogar')
   await expect(bloco(j)).toHaveCount(0)
 })
 
@@ -148,7 +147,7 @@ test('vitrine no Jogar: o fundo é a mesma instância, JOGAR no bloco e Esc', as
   await expect(bloco(j).getByRole('heading', { name: 'Servidor Jogo' })).toBeVisible()
   await soOBlocoEABarra(j)
   expect(await mesmoFundo(j)).toBe(true)
-  expect(await dentroDeInert(j.getByRole('combobox', { name: 'Instalação' }))).toBe(true)
+  expect(await dentroDeInert(j.getByTestId('cartao-jogar').first())).toBe(true)
   await tabSoNoVisivel(j)
 
   // O botão principal (JOGAR, ou INSTALAR/ATUALIZAR com o launcher desligado) funciona pelo bloco.
@@ -168,7 +167,7 @@ test('vitrine no Jogar: o fundo é a mesma instância, JOGAR no bloco e Esc', as
   await expect(bloco(j)).toBeVisible()
   expect(await mesmoFundo(j)).toBe(true)
 
-  // Esc sai (a barra lateral, com as abas Serv/Play, fica fora do alcance na vitrine). O diálogo
+  // Esc sai (a barra lateral fica fora do alcance na vitrine). O diálogo
   // do JOGAR pode abrir só agora (PC lento); aí o primeiro Esc fecha ele, e o seguinte sai.
   await expect(async () => {
     await j.keyboard.press('Escape')
@@ -229,10 +228,7 @@ for (const [nome, aparencia, imagem] of [
     const a = await abrirCom(abrir, nome, aparencia, imagem)
     const j = a.janela
     await criarPeloAssistente(j, `Servidor ${nome}`, MC)
-    for (const [area_, tela, arquivo] of [
-      ['ServSquare', 'Painel', 'painel'],
-      ['PlaySquare', 'Jogar', 'jogar']
-    ] as const) {
+    for (const [area_, tela, arquivo] of [['PlaySquare', 'Jogar', 'jogar']] as const) {
       await area(j, area_)
       await pagina(j, tela)
       await j.waitForTimeout(500)

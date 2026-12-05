@@ -28,7 +28,7 @@ export function Respostas({
 }): React.JSX.Element | null {
   if (!respostas.length) return null
   return (
-    <ul aria-live="polite" className="flex flex-col gap-1 text-[13px]">
+    <ul aria-live="polite" className="flex flex-col gap-1 text-meta">
       {respostas.map((r, i) => (
         <li
           key={i}
@@ -172,21 +172,19 @@ export function EscolherJogadores({
   rotulo?: string
 }): React.JSX.Element {
   if (!online.length) {
-    return <p className="text-[13px] text-muted">{t('pecas.ninguemOnlineAgora')}</p>
+    return <p className="text-meta text-muted">{t('pecas.ninguemOnlineAgora')}</p>
   }
   const todos = !umSo && online.every((n) => escolhidos.includes(n))
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-xs font-bold tracking-[.02em] text-muted uppercase">
-        {rotulo}
-      </legend>
+      <legend className="mb-1 text-meta font-semibold text-texto-suave">{rotulo}</legend>
       <div className="flex flex-wrap gap-2">
         {!umSo && (
           <button
             type="button"
             aria-pressed={todos}
             onClick={() => aoMudar(todos ? [] : online)}
-            className={`h-9 border-2 px-3 text-[13px] ${todos ? 'border-accent bg-panel-2' : 'border-linha'}`}
+            className={`h-9 border-2 px-3 text-meta ${todos ? 'border-accent bg-panel-2' : 'border-linha'}`}
           >
             {t('pecas.todos', { length: online.length })}
           </button>
@@ -203,7 +201,7 @@ export function EscolherJogadores({
                   umSo ? [n] : marcado ? escolhidos.filter((x) => x !== n) : [...escolhidos, n]
                 )
               }
-              className={`flex h-9 items-center gap-2 border-2 pr-3 pl-1 text-[13px] transition-colors duration-(--dur-fast) ${
+              className={`flex h-9 items-center gap-2 border-2 pr-3 pl-1 text-meta transition-colors duration-(--dur-fast) ${
                 marcado ? 'border-accent bg-panel-2' : 'border-linha hover:border-muted'
               }`}
             >

@@ -1,6 +1,5 @@
 import { IconeFechar, IconeRecolher } from '../icones'
 import { useState } from 'react'
-import { useIndicador } from '../componentes/movimento'
 import { Botao, CaixaSelecao, Campo, Selecao } from '../componentes/ui'
 import { IconeProjeto } from './TelaMods'
 import { t } from '../../../shared/i18n'
@@ -31,53 +30,6 @@ export function usePreferencia(chave: string, padrao: string): [string, (v: stri
   ]
 }
 
-// Abas no mesmo desenho das abas do cabeçalho (seção 6.2), em 14px, com contador opcional.
-export function AbasDeTipo<T extends string>({
-  abas,
-  ativa,
-  aoEscolher,
-  rotulo
-}: {
-  abas: { id: T; nome: string; contador?: number }[]
-  ativa: T
-  aoEscolher: (t: T) => void
-  rotulo: string
-}): React.JSX.Element {
-  const { conteiner, indicador } = useIndicador(ativa, 'x')
-  return (
-    <div
-      ref={conteiner as React.RefObject<HTMLDivElement>}
-      role="tablist"
-      aria-label={rotulo}
-      className="relative flex h-10 flex-wrap items-stretch gap-6 border-b border-linha"
-    >
-      {abas.map((a) => (
-        <button
-          key={a.id}
-          type="button"
-          role="tab"
-          data-indicador={a.id}
-          aria-selected={a.id === ativa}
-          onClick={() => aoEscolher(a.id)}
-          className={`text-sm transition-colors duration-(--dur-fast) ${
-            a.id === ativa ? 'font-bold' : 'text-muted hover:text-texto'
-          }`}
-        >
-          {a.nome}
-          {a.contador !== undefined && (
-            <span className="ml-1.5 bg-panel-2 px-1.5 text-xs font-normal">{a.contador}</span>
-          )}
-        </button>
-      ))}
-      <span
-        ref={indicador as React.RefObject<HTMLSpanElement>}
-        aria-hidden="true"
-        className="absolute bottom-1 left-0 h-[3px] w-6 bg-accent transition-transform duration-(--dur-base) ease-(--ease-entrada)"
-      />
-    </div>
-  )
-}
-
 // "« Filtros", busca, ordenação e "Grade | Lista".
 export function BarraDeBusca<O extends string>({
   painel,
@@ -101,8 +53,8 @@ export function BarraDeBusca<O extends string>({
   ordens: { valor: O; rotulo: string }[]
   ordem: O
   aoOrdenar: (o: O) => void
-  vista: string
-  aoMudarVista: (v: string) => void
+  vista?: string
+  aoMudarVista?: (v: string) => void // sem ele, some o "Grade | Lista" (Conteúdo só tem linhas)
 }): React.JSX.Element {
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -114,7 +66,7 @@ export function BarraDeBusca<O extends string>({
         )}
       </Botao>
       <form
-        className="flex min-w-[240px] flex-1 gap-2"
+        className="flex min-w-[16rem] flex-1 gap-2"
         onSubmit={(e) => {
           e.preventDefault()
           aoProcurar?.()
@@ -146,19 +98,21 @@ export function BarraDeBusca<O extends string>({
           </option>
         ))}
       </Selecao>
-      <div role="group" aria-label={t('partesExplorar.mostrarResultadosEm')} className="flex">
-        {(['grade', 'lista'] as const).map((v) => (
-          <Botao
-            key={v}
-            tamanho="pequeno"
-            variante={vista === v ? 'primario' : 'secundario'}
-            aria-pressed={vista === v}
-            onClick={() => aoMudarVista(v)}
-          >
-            {v === 'grade' ? t('partesExplorar.grade') : t('partesExplorar.lista')}
-          </Botao>
-        ))}
-      </div>
+      {aoMudarVista && (
+        <div role="group" aria-label={t('partesExplorar.mostrarResultadosEm')} className="flex">
+          {(['grade', 'lista'] as const).map((v) => (
+            <Botao
+              key={v}
+              tamanho="pequeno"
+              variante={vista === v ? 'primario' : 'secundario'}
+              aria-pressed={vista === v}
+              onClick={() => aoMudarVista(v)}
+            >
+              {v === 'grade' ? t('partesExplorar.grade') : t('partesExplorar.lista')}
+            </Botao>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -214,15 +168,14 @@ export function GrupoFiltro({
 }): React.JSX.Element {
   return (
     <fieldset className="flex flex-col gap-1">
-      <legend className="mb-2 text-xs font-bold tracking-[.02em] text-muted uppercase">
-        {titulo}
-      </legend>
+      <legend className="mb-2 text-meta font-semibold text-texto-suave">{titulo}</legend>
       {children}
     </fieldset>
   )
 }
 
-const GRADE = 'grid grid-cols-1 gap-3 min-[900px]:grid-cols-2 min-[1300px]:grid-cols-3'
+// Colunas pela largura da área dos resultados (container), não da janela.
+const GRADE = 'grid grid-cols-1 gap-3 @min-[34rem]:grid-cols-2 @min-[52rem]:grid-cols-3'
 
 export function ListaDeCards({
   vista,
@@ -271,7 +224,8 @@ export function CardProjeto({
   vista,
   aoAbrir,
   selecao,
-  acoes
+  acoes,
+  pe
 }: {
   icone: string | null
   titulo: string
@@ -282,6 +236,7 @@ export function CardProjeto({
   aoAbrir: () => void
   selecao?: { marcada: boolean; aoMudar: (v: boolean) => void }
   acoes?: React.ReactNode
+  pe?: React.ReactNode // Passo 56: onde roda e Instalar (embaixo na grade, à direita na lista)
 }): React.JSX.Element {
   const grade = vista === 'grade'
   return (
@@ -289,7 +244,7 @@ export function CardProjeto({
       <div
         className={`flex h-full gap-3 transition-colors duration-(--dur-fast) ${
           grade
-            ? 'flex-col border border-linha bg-panel p-3 hover:border-muted'
+            ? 'flex-col rounded-(--raio-item) border border-borda bg-superficie p-4 passar:border-texto-suave'
             : 'items-center px-3 py-2 hover:bg-panel-2'
         }`}
       >
@@ -315,7 +270,7 @@ export function CardProjeto({
                 {linha}
               </p>
               {descricao && (
-                <p className={`text-[13px] ${grade ? 'line-clamp-2' : 'truncate'}`}>{descricao}</p>
+                <p className={`text-meta ${grade ? 'line-clamp-2' : 'truncate'}`}>{descricao}</p>
               )}
               {grade && etiquetas && (
                 <div className="mt-1 flex flex-wrap items-center gap-1">{etiquetas}</div>
@@ -323,10 +278,13 @@ export function CardProjeto({
             </div>
           </button>
         </div>
-        {(acoes || (!grade && etiquetas)) && (
-          <div className={`flex shrink-0 items-center gap-2 ${grade ? 'justify-end' : ''}`}>
+        {(acoes || pe || (!grade && etiquetas)) && (
+          <div
+            className={`flex shrink-0 items-center gap-2 ${grade ? (pe ? 'justify-between' : 'justify-end') : ''}`}
+          >
             {!grade && etiquetas}
             {acoes}
+            {pe}
           </div>
         )}
       </div>
@@ -345,12 +303,13 @@ export function EsqueletoDeCards({
     <div
       role="status"
       aria-label={t('partesExplorar.carregando')}
-      className={`esqueleto-atraso ${vista === 'grade' ? GRADE : 'flex flex-col gap-2'}`}
+      data-esqueleto
+      className={vista === 'grade' ? GRADE : 'flex flex-col gap-2'}
     >
       {Array.from({ length: quantos }, (_, i) => (
         <div
           key={i}
-          className={`anim-esqueleto bg-panel-2 ${vista === 'grade' ? 'h-[112px]' : 'h-14'}`}
+          className={`anim-esqueleto bg-panel-2 ${vista === 'grade' ? 'h-[7.4667rem]' : 'h-14'}`}
         />
       ))}
     </div>

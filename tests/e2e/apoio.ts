@@ -11,6 +11,13 @@ import { execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync, copyFileSync, existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { iniciarSimulado, type Simulado } from './simulado'
+import {
+  completarRota,
+  deAntigo,
+  itemAtivo,
+  type AreaDaRota,
+  type Rota
+} from '../../src/shared/navegacaoRegras'
 
 // Abre o HubSquare compilado (out/) numa pasta de teste nova em .teste/e2e/, que some no fim.
 // Nunca usa as pastas reais (HUBSQUARE_DADOS), nunca vai à internet no modo rápido
@@ -77,6 +84,9 @@ async function abrirApp(
     TMP: join(pasta, 'temp')
   })
   if (simulado) env.HUBSQUARE_DOWNLOADS = simulado.url
+  // As pastas de teste começam vazias, como numa instalação nova. Os testes seguem no tema
+  // Minecraft (o de quem já usa o app); tema.e2e.ts troca isso para testar a instalação nova.
+  env.HUBSQUARE_TEMA_INICIAL ??= 'minecraft'
   mkdirSync(join(pasta, 'temp'), { recursive: true })
 
   // Com duas instâncias (dono e amigo), a segunda janela fica coberta pela primeira e o Chromium
@@ -442,17 +452,119 @@ export const test = base.extend<{
 
 export { expect }
 
-// Atalhos de tela.
-export const area = (j: Page, nome: 'ServSquare' | 'PlaySquare'): Promise<void> =>
-  j.getByRole('tab', { name: nome }).click()
+// Atalhos de tela (Passo 54). Os testes ainda falam nas telas antigas ("Mods", "Opções"...) e na
+// área de antes (ServSquare ou PlaySquare); aqui cada nome vira a rota nova (deAntigo) e o
+// caminho até ela é feito com cliques de verdade: barra lateral, abas da página e divisões.
+const areaDaJanela = new WeakMap<Page, AreaDaRota>()
+
+export async function irParaRota(j: Page, rota: Rota): Promise<void> {
+  const r = completarRota(rota)
+  // Passo 60: o Explorar abre no último destino da barra lateral; o servidor é escolhido antes.
+  if (r.pagina === 'Explorar' && r.aba === 'servidor') {
+    await j.evaluate(() => localStorage.setItem('hubsquare:destinoExplorar', 'servidor'))
+  }
+  await j.locator(`[data-nav="${itemAtivo(r)}"]`).click()
+  if (r.pagina === 'Servidor') {
+    await j.locator('[data-testid="abrir-servidor"][data-ativo]').click()
+  }
+  if (r.pagina === 'Instalação') {
+    await j.locator('[data-testid="abrir-item"]').first().click()
+  }
+  if (r.pagina === 'Explorar') {
+    if (r.aba === 'servidor') {
+      await expect(
+        j.getByTestId('cartao-destino').getByText('Servidor', { exact: true })
+      ).toBeVisible()
+    }
+  } else if (r.aba) {
+    await j.getByTestId('cabecalho-pagina').locator(`[data-aba="${r.aba}"]`).click()
+  }
+  if (r.secao && r.pagina !== 'Explorar') {
+    await j.locator(`[data-secao="${r.secao}"]`).first().click()
+  }
+  // Passo 57: nas Configurações do app o sub é um grupo da lista (rola até ele); o Fundo abre as
+  // escolhas embaixo da linha.
+  if (r.sub && r.pagina === 'Configurações') {
+    const grupo = j.locator(`[data-grupo="${r.sub}"]`)
+    await grupo.scrollIntoViewIfNeeded()
+    if (r.sub === 'Fundo' && !(await j.getByTestId('escolha-do-fundo').count())) {
+      await grupo.getByRole('button', { name: 'Escolher fundo' }).click()
+    }
+  } else if (r.sub) await j.locator(`[data-secao="${r.sub}"]`).last().click()
+}
+
+// Todas as páginas (as da barra, mais Servidor e Instalação quando existem) e, em cada uma, todas
+// as abas do cabeçalho e as seções da lista lateral (Configurações). `visitar` recebe o caminho.
+export async function visitarTelas(
+  j: Page,
+  visitar: (caminho: string) => Promise<void>
+): Promise<void> {
+  const paginas: Rota[] = [
+    { pagina: 'Início' },
+    { pagina: 'Servidores' },
+    { pagina: 'Servidor' },
+    { pagina: 'Jogar' },
+    { pagina: 'Instalações' },
+    { pagina: 'Instalação' },
+    { pagina: 'Explorar', aba: 'jogo' },
+    { pagina: 'Explorar', aba: 'servidor' },
+    { pagina: 'Configurações' }
+  ]
+  const nomes = (seletor: string, atributo: string): Promise<string[]> =>
+    j
+      .locator(seletor)
+      .evaluateAll((els, a) => [...new Set(els.map((e) => e.getAttribute(a)!))], atributo)
+  for (const r of paginas) {
+    if (!(await j.locator(`[data-nav="${itemAtivo(r)}"]`).count())) continue // modo amigo
+    await j.locator(`[data-nav="${itemAtivo(r)}"]`).click()
+    if (r.pagina === 'Servidor' && !(await j.getByTestId('abrir-servidor').count())) continue
+    if (r.pagina === 'Instalação' && !(await j.getByTestId('abrir-item').count())) continue
+    if (r.pagina === 'Explorar' && r.aba === 'servidor') {
+      if (!(await j.getByRole('combobox', { name: 'Instalando em' }).count())) continue
+    }
+    await irParaRota(j, r)
+    await j.waitForTimeout(300) // a página anterior termina de sair
+    const abas =
+      r.pagina === 'Explorar'
+        ? []
+        : await nomes('[data-testid="cabecalho-pagina"] [data-aba]', 'data-aba')
+    for (const aba of abas.length ? abas : [undefined]) {
+      if (aba)
+        await j.locator(`[data-testid="cabecalho-pagina"] [data-aba="${aba}"]`).last().click()
+      const base = [r.pagina, r.pagina === 'Explorar' ? r.aba : aba].filter(Boolean).join(' › ')
+      const secoes = await nomes('[data-testid="lista-de-secoes"] [data-secao]', 'data-secao')
+      if (!secoes.length) {
+        await visitar(base)
+        continue
+      }
+      for (const secao of secoes) {
+        await j.locator(`[data-testid="lista-de-secoes"] [data-secao="${secao}"]`).click()
+        await visitar(`${base} › ${secao}`)
+      }
+    }
+  }
+}
+
+export const area = async (j: Page, nome: 'ServSquare' | 'PlaySquare'): Promise<void> => {
+  const a = nome === 'PlaySquare' ? 'play' : 'serv'
+  areaDaJanela.set(j, a)
+  await irParaRota(j, a === 'play' ? { pagina: 'Jogar' } : { pagina: 'Servidor' })
+}
 // Dono e amigo como duas instâncias no mesmo runner do GitHub: o app do amigo não recebe a resposta
 // do servidor do convite (conexão e fetch funcionam fora do fluxo; causa no runner ainda aberta,
 // docs/pendencias/ci-convite.md). Esses testes rodam no PC (npm run test:e2e) e ficam fora do CI.
 export const soNoPc = (): void =>
   test.skip(!!process.env.GITHUB_ACTIONS, 'dono e amigo no mesmo runner do GitHub: roda só no PC')
 
-export const pagina = (j: Page, nome: string): Promise<void> =>
-  j.locator(`[data-indicador="${nome}"]`).click()
+export const pagina = async (j: Page, nome: string, aba?: string): Promise<void> => {
+  const a = areaDaJanela.get(j) ?? 'serv'
+  const outra = a === 'serv' ? 'play' : 'serv'
+  // Nome que só existe na outra área (ex.: "Ajustes do jogo"), ou cujo item não está na barra
+  // (Servidores no modo amigo): vale o da outra área.
+  const r = deAntigo(a, nome, aba)
+  const semItem = !(await j.locator(`[data-nav="${itemAtivo(completarRota(r))}"]`).count())
+  return irParaRota(j, r.pagina === 'Início' || semItem ? deAntigo(outra, nome, aba) : r)
+}
 
 export const pastaServidor = (raiz: string, nome: string): string =>
   join(raiz, 'documents', 'HubSquare', 'servidores', nome)
@@ -481,7 +593,7 @@ export async function criarPeloAssistente(
   await j.getByRole('button', { name: 'Criar servidor' }).click()
   await expect(j.getByText('Tudo pronto!')).toBeVisible({ timeout: 10 * 60_000 })
   await j.getByRole('button', { name: 'Ir para o painel' }).click()
-  await expect(j.getByRole('tab', { name: 'ServSquare' })).toBeVisible()
+  await expect(j.locator('[data-nav="Servidores"]')).toHaveAttribute('aria-current', 'page')
 }
 
 // Dono com servidor e convite numa porta própria do teste (nunca a 8788 de um HubSquare de
@@ -664,4 +776,79 @@ export function pngDeTeste(
     bloco('IDAT', pixels),
     bloco('IEND', Buffer.alloc(0))
   ])
+}
+
+// ---------- Passo 51: JOGAR direto ----------
+// Quando o app abre o Java do jogo (argumentos com --accessToken), entra no lugar um "jogo" de
+// mentira (o Node copiado como javaw.exe) que grava os argumentos recebidos em `arquivo`, escreve
+// a linha que o jogo de verdade escreve ao entrar e fica aberto até `fechar`.
+export async function jogoDiretoFalso(
+  a: AppDeTeste,
+  arquivo: string,
+  fechaSozinho = false // o "jogo" sai com erro antes de abrir
+): Promise<{ fechar: () => Promise<void>; tentativas: () => Promise<number> }> {
+  const exe = join(RAIZ, '.teste', 'e2e-arquivos', 'javaw.exe')
+  if (!existsSync(exe)) {
+    mkdirSync(join(exe, '..'), { recursive: true })
+    copyFileSync(process.execPath, exe)
+  }
+  await a.app.evaluate(
+    (_, { exe, arquivo, fechaSozinho }) => {
+      const req = (process as unknown as { mainModule: NodeJS.Module }).mainModule.require
+      const cp = req('child_process')
+      const original = cp.spawn
+      const g = globalThis as unknown as Record<string, unknown>
+      cp.spawn = function (cmd: string, args: string[], ...resto: unknown[]) {
+        if (
+          /javaw?\.exe$/i.test(String(cmd)) &&
+          Array.isArray(args) &&
+          args.includes('--accessToken')
+        ) {
+          g.__tentativas = Number(g.__tentativas ?? 0) + 1
+          const script = fechaSozinho
+            ? 'process.exit(1)'
+            : `require('fs').writeFileSync(${JSON.stringify(arquivo)}, JSON.stringify(process.argv.slice(1))); console.log('[main/INFO]: Setting user: falso'); setInterval(() => {}, 1000)`
+          const filho = original.call(this, exe, ['-e', script, '--', ...args], ...resto)
+          g.__jogoDireto = filho
+          return filho
+        }
+        return original.call(this, cmd, args, ...resto)
+      }
+    },
+    { exe, arquivo, fechaSozinho }
+  )
+  return {
+    tentativas: () =>
+      a.app.evaluate(() =>
+        Number((globalThis as unknown as { __tentativas?: number }).__tentativas ?? 0)
+      ),
+    fechar: () =>
+      a.app.evaluate(() => {
+        ;(globalThis as unknown as { __jogoDireto?: { kill: () => void } }).__jogoDireto?.kill()
+      })
+  }
+}
+
+// Passo 55: na tela Servidores, .zip, .hubserver e modpack ficam no menu Importar.
+export async function importarPor(j: Page, item: string): Promise<void> {
+  await j.getByRole('button', { name: 'Importar', exact: true }).click()
+  await j.getByRole('menuitem', { name: item }).click()
+}
+
+// Passo 55: o Conteúdo filtra por etiqueta (Tudo, Mods, Datapacks, Outros, Atualizações...).
+export async function filtrarConteudo(j: Page, nome: string | RegExp): Promise<void> {
+  await j
+    .getByRole('group', { name: 'O que está instalado' })
+    .getByRole('button', { name: nome })
+    .click()
+}
+
+// Passo 55: Remover fica no menu ⋯ de cada linha do Conteúdo (sem botão vermelho na linha).
+export async function removerDoConteudo(j: Page, titulo?: string): Promise<void> {
+  const menu = j.getByRole('button', {
+    name: titulo ? `Mais ações para ${titulo}` : /^Mais ações para /
+  })
+  await menu.first().click()
+  await j.getByRole('menuitem', { name: 'Remover', exact: true }).click()
+  await j.getByRole('dialog').getByRole('button', { name: 'Remover', exact: true }).click()
 }

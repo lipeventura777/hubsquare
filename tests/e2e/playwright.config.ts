@@ -16,8 +16,9 @@ export default defineConfig({
   timeout: 120_000,
   expect: { timeout: 20_000 },
   projects: [
-    { name: 'rapido', grepInvert: /@lento|@desempenho/ },
+    { name: 'rapido', grepInvert: /@lento|@desempenho|@medicao/ },
     { name: 'lento', grep: /@lento/, timeout: 15 * 60_000 },
-    { name: 'desempenho', grep: /@desempenho/ }
+    { name: 'desempenho', grep: /@desempenho/ },
+    { name: 'medicao', grep: /@medicao/, timeout: 90 * 60_000 }
   ]
 })

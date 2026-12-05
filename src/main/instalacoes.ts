@@ -42,7 +42,7 @@ import {
   validarManifesto
 } from './conviteRegras'
 import { gravarComSeguranca, lerArquivoPropriedades, lerTexto, limitesRam } from './config'
-import { detalhar, ErroApp } from './erros'
+import { detalhar, ErroApp, paraTela } from './erros'
 import { lerIcone } from './icone'
 import {
   abrirLauncher,
@@ -86,7 +86,9 @@ import { baixar, buscarJsonOpcional, type AoProgredir } from './rede'
 import { atualizarInfo, lerEstado, ligar } from './servidor'
 import { lerJogadores } from './jogadores'
 import { ativarServidor } from './listaServidores'
-import { pingar, vigiarJogo } from './jogo'
+import { acompanharJogo, pingar, vigiarJogo } from './jogo'
+import { abrirJogoDireto, RAIZ_JOGO } from './jogoDireto'
+import { contaParaJogar, type ContaParaJogar } from './conta'
 import { ipRadmin, resolverEndereco } from './conexao'
 import { lookup } from 'dns/promises'
 import { isIP } from 'net'
@@ -121,7 +123,10 @@ import { registrarErro } from './registroErros'
 // Mundos, prints e configurações da pasta nunca são apagados por uma atualização: o app só troca
 // os arquivos que ele mesmo pôs (anotados em hubsquare-instalacao.json, dentro da pasta).
 
-type Salva = Omit<Instalacao, 'imagem' | 'convite' | 'fundo' | 'instalada' | 'atualizar'> & {
+type Salva = Omit<
+  Instalacao,
+  'imagem' | 'convite' | 'fundo' | 'instalada' | 'atualizar' | 'mods'
+> & {
   fundo?: EscolhaFundo | null // Fase V4: null = igual ao app; sem o campo = ainda não migrada
   bannerBioma?: Bioma | null // antes da V4 (fica no arquivo para versões antigas)
   arquivoImagem: string | null
@@ -314,6 +319,12 @@ async function sincronizar(): Promise<void> {
   if (mudou) await gravar({ ...indice, instalacoes })
 }
 
+// Passo 55: quantos mods ativos a instalação tem (o cartão diz "Modpack · 120 mods").
+async function contarMods(pasta: string): Promise<number> {
+  const nomes = await readdir(join(pasta, 'mods')).catch(() => [])
+  return nomes.filter((n) => n.toLowerCase().endsWith('.jar')).length
+}
+
 export async function listarInstalacoes(): Promise<Instalacao[]> {
   await sincronizarComServidores()
   const { instalacoes } = await lerIndice()
@@ -323,6 +334,7 @@ export async function listarInstalacoes(): Promise<Instalacao[]> {
       imagem: await imagemDe({ ...i, arquivoImagem: _a }),
       convite: await estadoDoConvite({ ...i, arquivoImagem: _a }),
       fundo: i.fundo ?? null,
+      mods: await contarMods(i.pasta),
       ...(await situacaoDaInstalacao({ ...i, arquivoImagem: _a }))
     }))
   )
@@ -1183,6 +1195,7 @@ export interface OpcoesJogar {
   atualizar?: boolean // o jogador viu o que entra e o que sai e confirmou
   recusados?: string[] // recomendados que ele não quer
   copiarOpcoes?: boolean // resposta da primeira vez: copiar o options.txt da .minecraft
+  launcherOficial?: boolean // passo 51: "Abrir pelo launcher oficial" depois de o direto falhar
 }
 
 // Jogar: prepara o que falta, grava o perfil no launcher oficial e abre o launcher.
@@ -1302,8 +1315,10 @@ async function situacaoDaInstalacao(i: Salva): Promise<{ instalada: boolean; atu
   return { instalada: true, atualizar: (await assinatura(i)) !== i.assinaturaInstalada }
 }
 
-// Jogar: prepara o que falta, grava o perfil no launcher oficial e abre o launcher.
-// Quem faz login e abre o jogo é sempre o launcher oficial.
+// Jogar: prepara o que falta e abre o jogo. Decisão de 02/12/2026 (passo 51): com a conta
+// conectada e a posse do jogo conferida agora, abre direto pelo HubSquare (jogoDireto.ts); sem
+// isso, ou com "Abrir o jogo pelo launcher oficial" ligado, grava o perfil no launcher oficial e
+// abre o launcher. Nunca abre o jogo sem conta verificada fora do launcher oficial.
 // Com ABRIR_LAUNCHER_LIGADO (launcherOficial.ts) em false, o Jogar fica desligado ("Em breve").
 export async function jogar(
   id: unknown,
@@ -1320,15 +1335,24 @@ export async function jogar(
     const o = (opcoes ?? {}) as OpcoesJogar
     const recusados = recusadosDe(o)
     if (recusados) i = await mudar(i.id, { recusados })
-    const launcher = await detectarLauncher()
-    if (!launcher) {
-      await anotarFalha(t('p.instalacoes.nenhumMinecraftLauncherEncontradoNem'))
-      return { situacao: 'semLauncher' }
+    const ajustes = await lerAjustesJogo()
+    // O caminho vem antes de tudo: só o do launcher oficial precisa do launcher.
+    const escolhaOficial = o.launcherOficial === true || ajustes.sempreLauncherOficial
+    const conta: ContaParaJogar | null = escolhaOficial ? null : await contaParaJogar()
+    const direto = conta && 'token' in conta ? conta : null
+    const motivo = conta && 'motivo' in conta ? t(MOTIVO_LAUNCHER[conta.motivo]) : undefined
+    let launcher: Awaited<ReturnType<typeof detectarLauncher>> = null
+    if (!direto) {
+      launcher = await detectarLauncher()
+      if (!launcher) {
+        await anotarFalha(t('p.instalacoes.nenhumMinecraftLauncherEncontradoNem'))
+        return { situacao: 'semLauncher' }
+      }
+      // O launcher regrava o arquivo de perfis enquanto está aberto: a mudança se perderia.
+      if (await launcherAberto()) return { situacao: 'launcherAberto' }
+      exigirPerfis()
+      await corrigirPerfisMigrados() // Fase E2: gameDir das outras instalações depois da migração
     }
-    // O launcher regrava o arquivo de perfis enquanto está aberto: a mudança se perderia.
-    if (await launcherAberto()) return { situacao: 'launcherAberto' }
-    exigirPerfis()
-    await corrigirPerfisMigrados() // Fase E2: gameDir das outras instalações depois da migração
 
     const r = await prepararPasta(i, o, aoProgredir)
     if (r.parar) return r.parar
@@ -1338,12 +1362,39 @@ export async function jogar(
       i.origem.tipo === 'servidor' && i.loader !== 'vanilla' && !i.versaoLoader
         ? await descobrirServidor(i).catch(() => null)
         : i.versaoLoader
-    const versaoId = await garantirVersaoCliente(i.loader, i.versao, versaoLoader, aoProgredir)
+    const agora = new Date().toISOString()
 
+    if (direto) {
+      try {
+        const versaoId = await garantirVersaoCliente(
+          i.loader,
+          i.versao,
+          versaoLoader,
+          aoProgredir,
+          RAIZ_JOGO()
+        )
+        const { processo } = await abrirJogoDireto(
+          { versaoId, pasta: i.pasta, ram: i.ram, resolucao: ajustes.resolucao },
+          direto,
+          aoProgredir
+        )
+        await mudar(i.id, { ultimoUso: agora })
+        acompanharJogo(i.id, i.pasta, processo)
+        return {
+          situacao: 'pronto',
+          frase: t('p.instalacoes.oJogoEstaAbrindo', { nome: i.nome }),
+          avisos
+        }
+      } catch (e) {
+        // Falhou antes de o jogo abrir: diz o porquê e oferece o launcher oficial (sem repetir).
+        await anotarFalha(detalhar(e))
+        return { situacao: 'diretoFalhou', erro: paraTela(e) }
+      }
+    }
+
+    const versaoId = await garantirVersaoCliente(i.loader, i.versao, versaoLoader, aoProgredir)
     aoProgredir({ etapa: t('p.instalacoes.criandoAInstalacaoNoMinecraft'), recebido: 0, total: 0 })
     const imagem = await imagemDe(i)
-    const agora = new Date().toISOString()
-    const ajustes = await lerAjustesJogo()
     await gravarPerfil(
       chaveDoPerfil(i.id),
       montarPerfil({
@@ -1358,13 +1409,13 @@ export async function jogar(
     )
     await mudar(i.id, { ultimoUso: agora })
     aoProgredir({ etapa: t('p.instalacoes.abrindoOMinecraftLauncher'), recebido: 0, total: 0 })
-    await abrirLauncher(launcher)
+    await abrirLauncher(launcher!)
     vigiarJogo(i.id, i.pasta)
     const frase =
       i.origem.tipo === 'servidor' || i.origem.tipo === 'convite'
         ? t('p.instalacoes.cliqueEmJogarNoLauncher', { nome: i.nome, nome2: i.nome })
         : t('p.instalacoes.cliqueEmJogarNoLauncher2', { nome: i.nome })
-    return { situacao: 'pronto', frase, avisos }
+    return { situacao: 'pronto', frase, avisos, ...(motivo && { motivo }) }
   } catch (e) {
     await anotarFalha(detalhar(e))
     throw e
@@ -1372,6 +1423,13 @@ export async function jogar(
     jogando = false
   }
 }
+
+// Por que o JOGAR foi pelo launcher oficial (uma linha no diálogo de pronto).
+const MOTIVO_LAUNCHER = {
+  semConta: 'p.instalacoes.motivoSemConta',
+  semJogo: 'p.instalacoes.motivoSemJogo',
+  semResposta: 'p.instalacoes.motivoSemResposta'
+} as const
 
 // ---------- Exportar para Modrinth App / Prism Launcher (Correção P1) ----------
 

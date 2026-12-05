@@ -15,7 +15,7 @@ import {
   RARO_MIN_S,
   velocidadeMaxima
 } from '../src/shared/movimentoRegras.ts'
-import { hex, rgbDeTexto } from '../src/shared/contrasteRegras.ts'
+import { hex } from '../src/shared/contrasteRegras.ts'
 import { BIOMAS } from '../src/shared/tipos.ts'
 
 // Limites de movimento dos fundos vivos (Fase V6): as regras e cada um dos doze biomas rodando
@@ -58,15 +58,17 @@ const CSS = readFileSync(
   join(import.meta.dirname, '..', 'src', 'renderer', 'src', 'assets', 'tokens.css'),
   'utf8'
 )
-function vidroDo(bioma: string): { cor: [number, number, number]; alfa: number } {
-  const seletor = bioma === 'dia' ? ":root,\n[data-bioma='dia'] {" : `[data-bioma='${bioma}'] {`
-  const inicio = CSS.indexOf(seletor)
-  const bloco = CSS.slice(inicio, CSS.indexOf('}', inicio))
-  return {
-    cor: rgbDeTexto(/--vidro-rgb:\s*([^;]+);/.exec(bloco)![1]),
-    alfa: Number(/--vidro-alfa:\s*([^;]+);/.exec(bloco)![1])
-  }
-}
+// Passo 53: o texto fica sobre a área de conteúdo do tema Minecraft (--painel-conteudo), a mesma em
+// todos os fundos. O brilho que pisca atrás dela não pode mudar mais que BRILHO_MAX.
+const inicio = CSS.indexOf("[data-tema='minecraft'] {")
+const [vr, vg, vb, valfa] = /--painel-conteudo:\s*rgba\(([^)]+)\);/
+  .exec(CSS.slice(inicio, CSS.indexOf('}', inicio)))![1]
+  .split(',')
+  .map(Number)
+const vidroDo = (): { cor: [number, number, number]; alfa: number } => ({
+  cor: [vr, vg, vb],
+  alfa: valfa
+})
 
 const SEGUNDOS = 240
 const DT = 1 / 30
@@ -74,7 +76,7 @@ const VEL = velocidadeMaxima(LARGURA, ALTURA)
 
 for (const bioma of BIOMAS) {
   test(`${bioma}: dentro dos limites de movimento`, () => {
-    const vidro = vidroDo(bioma)
+    const vidro = vidroDo()
     for (const [a, b] of ARTE[bioma].brilhos) {
       const m = mudancaAtrasDoVidro(hex(a), hex(b), vidro.cor, vidro.alfa)
       assert.ok(m <= BRILHO_MAX, `${bioma}: brilho ${a}/${b} muda ${m.toFixed(2)} atrás do texto`)

@@ -47,7 +47,7 @@ export function BotaoDownloadsPendentes({ alvo }: { alvo: string }): React.JSX.E
           ? t('downloadsNecessarios.falta1ArquivoQuePrecisa')
           : t('downloadsNecessarios.faltamArquivosQuePrecisamSer', { n })}
       </span>
-      <Botao variante="atencao" tamanho="pequeno" onClick={() => abrirDownloads(alvo)}>
+      <Botao variante="secundario" tamanho="pequeno" onClick={() => abrirDownloads(alvo)}>
         {t('downloadsNecessarios.downloadsPendentes', { n })}
       </Botao>
     </Aviso>
@@ -127,7 +127,7 @@ function Linha({
           </div>
         </div>
         {/* key: o selo entra de novo (fade + escala) a cada troca de estado. */}
-        <span key={d.estado} className={`anim-estalo shrink-0 text-[13px] font-bold ${e.cor}`}>
+        <span key={d.estado} className={`anim-estalo shrink-0 text-meta font-bold ${e.cor}`}>
           {e.texto}
           {d.estado === 'pronto' && (
             <IconeOk className="ml-1 inline h-[1em] w-[1em] align-[-0.125em]" />
@@ -213,7 +213,7 @@ export function DownloadsNecessarios(): React.JSX.Element {
         fechar()
       }}
       aria-labelledby="titulo-downloads"
-      className="m-auto w-[680px] max-w-[calc(100vw-32px)] border-2 border-linha bg-panel p-6 text-texto backdrop:bg-[var(--overlay)]"
+      className="m-auto max-h-[calc(100vh-48px)] w-[45.3333rem] max-w-[calc(100vw-32px)] overflow-auto border border-borda bg-flutuante p-6 text-texto"
     >
       <h2 id="titulo-downloads" className="texto-pixel text-xl">
         {t('downloadsNecessarios.downloadsNecessarios')}
@@ -223,7 +223,7 @@ export function DownloadsNecessarios(): React.JSX.Element {
       </p>
 
       <div className="mt-4 flex flex-col gap-2">
-        <div className="flex items-baseline gap-3 text-[13px]">
+        <div className="flex items-baseline gap-3 text-meta">
           <b>{t('downloadsNecessarios.deProntos', { prontos, length: itens.length })}</b>
           {!tudoPronto && faltam.length > 0 && (
             <span className="text-xs text-muted">
@@ -265,7 +265,7 @@ export function DownloadsNecessarios(): React.JSX.Element {
           <Aviso tipo="atencao">
             <span className="flex-1">{t('downloadsNecessarios.semConexaoAviso')}</span>
             <Botao
-              variante="atencao"
+              variante="secundario"
               tamanho="pequeno"
               onClick={() => void window.api.procurarDownloads()}
             >

@@ -1,0 +1,35 @@
+{
+ "id": "fabric-loader-0.16.9-1.21.1",
+ "inheritsFrom": "1.21.1",
+ "releaseTime": "2026-12-02T14:16:32+0000",
+ "time": "2026-12-02T14:16:32+0000",
+ "type": "release",
+ "mainClass": "net.fabricmc.loader.impl.launch.knot.KnotClient",
+ "arguments": {
+  "game": [],
+  "jvm": [
+   "-XX:+UnlockDiagnosticVMOptions",
+   "-XX:-UseBASE64Intrinsics",
+   "-DFabricMcEmu= net.minecraft.client.main.Main "
+  ]
+ },
+ "libraries": [
+  {
+   "name": "org.ow2.asm:asm:9.7.1",
+   "url": "https://maven.fabricmc.net/",
+   "md5": "e2cdd32d198ad31427d298eee9d39d8d",
+   "sha1": "f0ed132a49244b042cd0e15702ab9f2ce3cc8436",
+   "sha256": "8cadd43ac5eb6d09de05faecca38b917a040bb9139c7edeb4cc81c740b713281",
+   "sha512": "4767b01603dad5c79cc1e2b5f3722f72b1059d928f184f446ba11badeb1b381b3a3a9a801cc43d25d396df950b09d19597c73173c411b1da890de808b94f1f50",
+   "size": 126093
+  },
+  {
+   "name": "net.fabricmc:intermediary:1.21.1",
+   "url": "https://maven.fabricmc.net/"
+  },
+  {
+   "name": "net.fabricmc:fabric-loader:0.16.9",
+   "url": "https://maven.fabricmc.net/"
+  }
+ ]
+}

@@ -44,7 +44,7 @@ for (const bioma of BIOMAS) {
     await j.getByRole('combobox').first().click()
     await foto(j, bioma, '08-lista-flutuante')
     await j.keyboard.press('Escape')
-    await j.getByRole('button', { name: 'Aparência' }).click()
+    await pagina(j, 'Aparência')
     await foto(j, bioma, '09-aparencia')
 
     await area(j, 'PlaySquare')
@@ -57,8 +57,8 @@ for (const bioma of BIOMAS) {
 
     // Engrenagem › Sobre › Apoiar o projeto (doação opcional; só abre ao clicar).
     await j.keyboard.press('Escape')
-    await j.getByRole('button', { name: 'Aparência' }).click()
-    await j.getByRole('tab', { name: 'Sobre' }).click()
+    await pagina(j, 'Registro de eventos', 'Ações do app')
+    await j.locator('[data-grupo="Sobre"]').scrollIntoViewIfNeeded()
     await foto(j, bioma, '13-sobre')
     await j.locator('main').getByRole('button', { name: 'Apoiar o projeto', exact: true }).click()
     await foto(j, bioma, '14-apoiar')

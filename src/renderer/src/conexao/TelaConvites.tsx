@@ -23,11 +23,11 @@ function Copiavel({ rotulo, texto }: { rotulo: string; texto: string }): React.J
     <div className="flex flex-col gap-1">
       <span className="text-xs text-muted">{rotulo}</span>
       <div className="flex items-center gap-3 border border-linha bg-panel-2 p-3">
-        <code className="max-h-20 flex-1 overflow-y-auto font-mono text-[13px] font-bold break-all">
+        <code className="max-h-20 flex-1 overflow-y-auto font-mono text-meta font-bold break-all">
           {texto}
         </code>
         <Botao
-          variante="destaque"
+          variante="primario"
           onClick={async () => {
             await window.api.copiar(texto)
             setCopiado(true)
@@ -85,7 +85,7 @@ export function TelaConvites(): React.JSX.Element {
   return (
     <PaginaAjustes>
       <div className="flex items-center gap-4 border border-linha bg-panel p-4">
-        <p className="flex-1 text-[13px]">{t('telaConvites.oConviteMandaParaOs')}</p>
+        <p className="flex-1 text-meta">{t('telaConvites.oConviteMandaParaOs')}</p>
         {!estado.ativo && (
           <Botao
             variante="primario"
@@ -153,7 +153,7 @@ export function TelaConvites(): React.JSX.Element {
       {/* A lista de mods proibidos fica em Mods › Proibidos para jogadores (Fase P3). */}
 
       <Secao titulo={t('telaConvites.avancado')}>
-        <label className="flex flex-col gap-1 text-[13px]">
+        <label className="flex flex-col gap-1 text-meta">
           {t('telaConvites.portaDoConviteSoLeitura')}
           <Campo
             inputMode="numeric"
@@ -161,7 +161,7 @@ export function TelaConvites(): React.JSX.Element {
             onChange={(e) => setPorta(e.target.value.replace(/\D/g, '').slice(0, 5))}
           />
         </label>
-        <label className="flex flex-col gap-1 text-[13px]">
+        <label className="flex flex-col gap-1 text-meta">
           {t('telaConvites.tunelDoPlayitGgPara')}
           <Campo
             placeholder={t('telaConvites.exNomeAtPlyGg')}
@@ -198,7 +198,7 @@ export function TelaConvites(): React.JSX.Element {
           }
         }}
       >
-        <p className="text-[13px]">{t('telaConvites.oCodigoOLinkE')}</p>
+        <p className="text-meta">{t('telaConvites.oCodigoOLinkE')}</p>
         <Botao
           variante="secundario"
           className="mt-3 self-start"

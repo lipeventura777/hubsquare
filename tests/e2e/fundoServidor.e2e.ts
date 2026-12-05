@@ -13,7 +13,7 @@ import {
 import { MC } from './simulado'
 
 // Fase V10: fundo próprio de cada servidor do ServSquare, pelo MESMO painel "Fundo" da tela Jogar.
-// Prints do Painel de dois servidores com fundos diferentes em .teste/prints-v10/.
+// Prints de dois servidores com fundos diferentes em .teste/prints-v10/.
 
 const PRINTS = join(__dirname, '..', '..', '.teste', 'prints-v10')
 const IMAGEM = join(__dirname, '..', '..', 'build', 'logo', 'png', 'hubsquare-512.png') // arte do próprio app
@@ -21,19 +21,24 @@ const infoDe = (raiz: string, nome: string): { fundo?: unknown } =>
   JSON.parse(readFileSync(join(pastaServidor(raiz, nome), 'hubsquare.json'), 'utf8'))
 const fundoDaJanela = (j: Page): Locator => j.locator('.fixed.-z-10 img[data-fundo]')
 
+// Passo 58: a escolha saiu do banner e fica em Servidor › Configurações › Geral.
 async function abrirPainelFundo(j: Page): Promise<Locator> {
-  await pagina(j, 'Painel')
+  await pagina(j, 'Opções')
   await j
-    .getByRole('region', { name: 'Servidor' })
+    .getByTestId('opcao-fundo-servidor')
     .getByRole('button', { name: 'Trocar o fundo' })
     .click()
   return j.getByRole('dialog', { name: 'Trocar o fundo' })
 }
 
 async function irParaServidor(j: Page, nome: string): Promise<void> {
-  await j.locator('button[title$="Ver todos os servidores"]').click()
-  await j.getByRole('button', { name: new RegExp(`^${nome} `) }).click()
-  await expect(j.getByRole('heading', { name: nome, level: 2 })).toBeVisible({ timeout: 30_000 })
+  await j.locator('[data-nav="Servidores"]').click()
+  // Passo 55: o nome da linha abre o servidor.
+  await j
+    .locator(`[data-testid="linha-servidor"][data-servidor="${nome}"]`)
+    .getByTestId('abrir-servidor')
+    .click()
+  await expect(j.getByRole('heading', { name: nome, level: 1 })).toBeVisible({ timeout: 30_000 })
 }
 
 test('fundo do servidor: imagem, bioma, trocar de servidor, igual à instalação e apagar a imagem', async ({
@@ -67,14 +72,13 @@ test('fundo do servidor: imagem, bioma, trocar de servidor, igual à instalaçã
   await pagina(j, 'Opções')
   await expect(fundoDaJanela(j)).toHaveCount(1)
   // Fora de um servidor (Servidores, Aparência): o fundo do app.
-  await j.locator('button[title$="Ver todos os servidores"]').click()
+  await j.locator('[data-nav="Servidores"]').click()
   await expect(fundoDaJanela(j)).toHaveCount(0)
 
   // Servidor 2: um bioma.
   await j.getByRole('button', { name: 'Criar servidor', exact: true }).click()
-  await j.getByRole('menuitem', { name: 'Do zero (assistente)' }).click()
   await criarPeloAssistente(j, 'Servidor Bioma', MC)
-  await expect(j.getByRole('heading', { name: 'Servidor Bioma', level: 2 })).toBeVisible()
+  await expect(j.getByRole('heading', { name: 'Servidor Bioma', level: 1 })).toBeVisible()
   await expect(fundoDaJanela(j)).toHaveCount(0)
   painel = await abrirPainelFundo(j)
   await painel.getByRole('radio', { name: 'Bioma' }).click()
@@ -103,10 +107,10 @@ test('fundo do servidor: imagem, bioma, trocar de servidor, igual à instalaçã
   await expect(html).toHaveAttribute('data-bioma', await biomaPadrao(a)) // a instalação está igual ao app
   await area(j, 'PlaySquare')
   await pagina(j, 'Jogar')
-  // A instalação deste servidor, no cartão da lista de instalações do Jogar.
+  // A instalação deste servidor, no cartão de "Suas instalações" do Jogar (Passo 56).
   await j
-    .locator('main')
-    .getByRole('button', { name: / Servidor Bioma \d/ })
+    .getByTestId('cartao-jogar')
+    .filter({ hasText: /Servidor Bioma/ })
     .first()
     .click()
   await expect(j.getByRole('region', { name: /^Instalação Servidor Bioma/ })).toBeVisible()
@@ -120,8 +124,7 @@ test('fundo do servidor: imagem, bioma, trocar de servidor, igual à instalaçã
   await expect(html).toHaveAttribute('data-bioma', 'aurora')
 
   // Apagar a imagem em uso: "Minhas imagens" mostra o servidor, e ele volta para "Igual ao app".
-  await j.getByRole('button', { name: 'Aparência' }).click()
-  await j.getByRole('tab', { name: 'Fundo' }).click()
+  await pagina(j, 'Aparência', 'Fundo')
   await expect(j.getByText('Em uso: Servidor Servidor Imagem')).toBeVisible()
   await j.getByRole('button', { name: 'Apagar…' }).first().click()
   await j.getByRole('dialog').getByRole('button', { name: 'Apagar', exact: true }).click()

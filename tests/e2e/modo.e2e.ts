@@ -7,7 +7,8 @@ import {
   pagina,
   pastaServidor,
   portasEscutando,
-  test
+  test,
+  irParaRota
 } from './apoio'
 import { MC } from './simulado'
 
@@ -27,9 +28,9 @@ test('modo amigo: primeira abertura, só o PlaySquare, nada escutando e fechar s
   const base = await portasEscutando(a)
   await j.getByRole('button', { name: /Só vou jogar com amigos/ }).click()
 
-  // Só o PlaySquare: sem a troca Serv/Play e sem o assistente de servidor.
-  await expect(j.locator('[data-indicador="Jogar"]')).toBeVisible()
-  await expect(j.getByRole('tab', { name: 'ServSquare' })).toHaveCount(0)
+  // Só o PlaySquare: sem o grupo ServSquare na barra e sem o assistente de servidor.
+  await expect(j.locator('[data-nav="Jogar"]')).toBeVisible()
+  await expect(j.locator('[data-nav="Servidores"]')).toHaveCount(0)
   await expect(j.getByText('Que tipo de servidor?')).toHaveCount(0)
   expect(modoSalvo(a.pasta)).toBe('amigo')
 
@@ -66,7 +67,7 @@ test('modo: trocar para o completo e voltar, sem perder o servidor', async ({ ab
   await expect(j.getByText('Bem-vindo ao HubSquare')).toBeVisible()
   const base = await portasEscutando(a)
   await j.getByRole('button', { name: /Só vou jogar com amigos/ }).click()
-  await pagina(j, 'Ajustes do jogo')
+  await irParaRota(j, { pagina: 'Configurações', secao: 'Avançado' })
   await j.getByRole('button', { name: 'Também quero hospedar servidores' }).click()
   // Completo e sem servidores: o assistente de sempre.
   await criarPeloAssistente(j, 'Servidor Volta', MC)
@@ -86,9 +87,9 @@ test('modo: trocar para o completo e voltar, sem perder o servidor', async ({ ab
 
   // Volta ao amigo: some o ServSquare e o convite para de escutar; nada é apagado.
   await area(j, 'PlaySquare')
-  await pagina(j, 'Ajustes do jogo')
+  await irParaRota(j, { pagina: 'Configurações', secao: 'Avançado' })
   await j.getByRole('button', { name: 'Usar só o PlaySquare (modo amigo)' }).click()
-  await expect(j.getByRole('tab', { name: 'ServSquare' })).toHaveCount(0)
+  await expect(j.locator('[data-nav="Servidores"]')).toHaveCount(0)
   await expect.poll(async () => (await portasEscutando(a)).sort()).toEqual(base.sort())
   expect(modoSalvo(a.pasta)).toBe('amigo')
   const servidor = pastaServidor(a.pasta, 'Servidor Volta')

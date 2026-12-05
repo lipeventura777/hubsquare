@@ -1,66 +1,39 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Captura, ErroTela, Instalacao } from '../../../shared/tipos'
+import type { Captura, ErroTela } from '../../../shared/tipos'
 import { IconeCaptura } from '../icones'
 import { MensagemErro } from '../componentes/MensagemErro'
 import { Esqueleto } from '../componentes/movimento'
-import { TituloPagina } from '../componentes/paineis'
-import { Aviso, Botao, Dialogo, EstadoVazio, Selecao } from '../componentes/ui'
+import { Aviso, Botao, Dialogo, EstadoVazio } from '../componentes/ui'
 import { t, idiomaAtual } from '../../../shared/i18n'
 
-// PlaySquare › Capturas de tela (Fase P5, DESIGN.md seção 6.1.6): os prints (F2) da pasta
-// screenshots de cada instalação, com filtro, visualização grande, copiar, abrir pasta, apagar
-// (com confirmação; vai para a Lixeira) e "Usar como fundo" da instalação.
+// Página da instalação › Capturas (Fase P5, DESIGN.md seção 6.1.6): os prints (F2) da pasta
+// screenshots da instalação aberta, com visualização grande, copiar, abrir pasta, apagar (com
+// confirmação; vai para a Lixeira) e "Usar como fundo" da instalação.
 
 const dataHora = new Intl.DateTimeFormat(idiomaAtual(), { dateStyle: 'short', timeStyle: 'short' })
 
-export function TelaCapturas(): React.JSX.Element {
-  const [instalacoes, setInstalacoes] = useState<Instalacao[]>([])
-  const [filtro, setFiltro] = useState<string>('')
+export function TelaCapturas({ instalacaoId }: { instalacaoId?: string }): React.JSX.Element {
   const [lista, setLista] = useState<Captura[] | null>(null)
   const [erro, setErro] = useState<ErroTela | null>(null)
   const [aberta, setAberta] = useState<Captura | null>(null)
 
+  // Sem instalação aberta não há prints para mostrar (null no processo principal é "todas").
   const carregar = useCallback(async (): Promise<void> => {
-    const r = await window.api.listarCapturas(filtro || null)
+    if (!instalacaoId) return setLista([])
+    const r = await window.api.listarCapturas(instalacaoId)
     if (r.ok) setLista(r.valor)
     else setErro(r.erro)
-  }, [filtro])
+  }, [instalacaoId])
 
   useEffect(() => {
-    window.api.listarInstalacoes().then((r) => r.ok && setInstalacoes(r.valor))
-  }, [])
-  useEffect(() => {
-    let vivo = true
-    window.api.listarCapturas(filtro || null).then((r) => {
-      if (!vivo) return
-      if (r.ok) setLista(r.valor)
-      else setErro(r.erro)
-    })
-    return () => {
-      vivo = false
-    }
-  }, [filtro])
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- primeira leitura dos prints
+    void carregar()
+  }, [carregar])
 
   return (
     <div className="min-h-0 flex-1 overflow-auto">
-      <div className="mx-auto flex max-w-[1100px] flex-col gap-4 p-10">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <TituloPagina>{t('telaCapturas.capturasDeTela')}</TituloPagina>
-          <Selecao
-            aria-label={t('telaCapturas.instalacao')}
-            value={filtro}
-            onChange={(e) => setFiltro(e.target.value)}
-            className="min-w-[220px]"
-          >
-            <option value="">{t('telaCapturas.todasAsInstalacoes')}</option>
-            {instalacoes.map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.nome}
-              </option>
-            ))}
-          </Selecao>
-        </div>
-        <p className="-mt-6 text-[13px] text-muted">{t('telaCapturas.osPrintsQueVoceTira')}</p>
+      <div className="coluna-pagina flex flex-col gap-4 py-8">
+        <p className="text-meta text-muted">{t('telaCapturas.osPrintsQueVoceTira')}</p>
         {erro && <MensagemErro erro={erro} />}
         {lista === null ? (
           <Esqueleto linhas={4} />
@@ -72,12 +45,11 @@ export function TelaCapturas(): React.JSX.Element {
           />
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
-            {lista.map((c, n) => (
+            {lista.map((c) => (
               <button
                 key={`${c.instalacaoId}/${c.nome}`}
                 type="button"
                 onClick={() => setAberta(c)}
-                style={{ '--ordem': n } as React.CSSProperties}
                 className="group anim-item isolate flex flex-col overflow-hidden border-2 border-linha bg-panel text-left transition-[transform,border-color] duration-(--dur-fast) ease-(--ease-entrada) hover:-translate-y-0.5 hover:border-muted active:translate-y-px"
               >
                 <span className="aspect-video overflow-hidden">
@@ -166,7 +138,7 @@ function VerCaptura({
           }
         }}
       >
-        <p className="text-[13px]">{t('telaCapturas.oPrintVaiParaA', { nome: c.nome })}</p>
+        <p className="text-meta">{t('telaCapturas.oPrintVaiParaA', { nome: c.nome })}</p>
         {erro && <MensagemErro erro={erro} />}
       </Dialogo>
     )
@@ -180,7 +152,7 @@ function VerCaptura({
       acao={{ rotulo: t('telaCapturas.fechar'), aoClicar: aoFechar }}
     >
       <div className="flex flex-col gap-3">
-        <div className="flex min-h-[200px] items-center justify-center bg-console">
+        <div className="flex min-h-[13.3333rem] items-center justify-center bg-console">
           {grande ? (
             <img
               src={grande}
@@ -212,7 +184,7 @@ function VerCaptura({
             {t('telaCapturas.abrirPasta')}
           </Botao>
           <Botao
-            variante="destaque"
+            variante="primario"
             onClick={() =>
               void rodar(
                 () => window.api.usarCapturaComoFundo(c.instalacaoId, c.nome),

@@ -1,16 +1,20 @@
-import { app, clipboard, nativeTheme, shell, BrowserWindow, ipcMain } from 'electron'
+import { app, clipboard, shell, BrowserWindow, ipcMain } from 'electron'
 import iconeJanela from '../../resources/hubsquare.ico?asset'
 import { join } from 'path'
 import { mkdirSync } from 'fs'
 import type { InfoServidor, Resultado } from '../shared/tipos'
+import type { TemaApp } from '../shared/temaRegras'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import {
   aplicarTema,
+  aplicarZoom,
+  corDaJanelaAtual,
   lerAparencia,
   lerFundo,
   listarScreenshots,
   salvarAparencia,
-  usarScreenshotComoFundo
+  usarScreenshotComoFundo,
+  lembrarUsoAnterior
 } from './aparencia'
 import {
   escolherImagem,
@@ -195,7 +199,8 @@ import {
 } from './backup'
 import { atualizarBandeja, criarBandeja } from './bandeja'
 import { devolverMod, modsDesativados } from './quarentenaMods'
-import { esconderAvisoOnline, estadoOnlineMode, ligarVerificacaoDeConta } from './avisoOnline'
+import { esconderAvisoOnline, estadoOnlineMode } from './avisoOnline'
+import { entrar, estadoDaConta, sair } from './conta'
 import { aoMudarIdioma, escolherIdioma, estadoIdioma, iniciarIdioma } from './idioma'
 import { abrirPastaDoServidor, renomearServidor } from './renomear'
 import { analisarZip, criarDeZip } from './importarZip'
@@ -206,7 +211,13 @@ import {
   previaPassar,
   receberHubserver
 } from './passarServidor'
-import { apagarServidor, ativarServidor, listarServidores, trocarServidor } from './listaServidores'
+import {
+  apagarServidor,
+  ativarServidor,
+  listarServidores,
+  tamanhosDosServidores,
+  trocarServidor
+} from './listaServidores'
 import { trocarSoftware } from './software'
 import { adicionar, listar, remover } from './whitelist'
 import {
@@ -215,7 +226,8 @@ import {
   lerAjustesJogo,
   mudarPastaDownloads,
   ocultarAviso,
-  salvarAjustesJogo
+  salvarAjustesJogo,
+  definirLauncherOficial
 } from './ajustesJogo'
 import {
   abrirPagina,
@@ -349,6 +361,7 @@ protegerJanelas()
 app.setPath('userData', migrarSePrecisar())
 // Fase I1: o idioma vem antes de qualquer texto do processo principal.
 iniciarIdioma()
+lembrarUsoAnterior() // Passo 53: o mesmo sinal decide o tema da instalação nova
 // Fase V4: o protocolo das imagens de fundo precisa ser registrado antes de o app ficar pronto.
 registrarEsquemaFundo()
 
@@ -449,16 +462,19 @@ function abrirRelatar(): void {
   } else j.webContents.send('app:relatar')
 }
 
+// Tema salvo, lido antes de abrir a janela (Passo 53).
+let temaDaJanela: TemaApp = 'sistema'
+
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
-    width: 1100,
-    height: 700,
-    minWidth: 800,
-    minHeight: 500,
+    width: 1280,
+    height: 760,
+    minWidth: 1024,
+    minHeight: 640,
     title: 'HubSquare',
     icon: iconeJanela, // a logo nova (o .ico tem a pequena e a completa)
-    // Mesma cor do --bg-app dos tokens, para não piscar outra cor ao abrir.
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#1e1e1e' : '#f2f2f2',
+    // Mesma cor do --fundo do tema salvo, para não piscar outra cor ao abrir.
+    backgroundColor: corDaJanelaAtual(temaDaJanela),
     show: false,
     autoHideMenuBar: true,
     webPreferences: {
@@ -471,6 +487,12 @@ function createWindow(): void {
 
   janela = mainWindow
   mainWindow.on('ready-to-show', () => mainWindow.show())
+  // Tamanho da interface (Passo 53): o zoom vale de novo a cada carga da tela.
+  mainWindow.webContents.on('did-finish-load', () => {
+    lerAparencia()
+      .then((a) => aplicarZoom(mainWindow.webContents, a.tamanhoInterface))
+      .catch(registrarErro('index.ts', 'aplicar o tamanho da interface'))
+  })
 
   // Fundo animado (Fase V2): minimizada ou na bandeja, o fundo para. Avisa a tela pelos eventos
   // da janela (o document.hidden do Chromium nem sempre muda ao minimizar).
@@ -513,7 +535,8 @@ app.whenReady().then(async () => {
   // Passo 37: dados do CurseForge gravados antes (só os ids ficam), com cópia do arquivo antigo.
   await limparDadosDoCurseForge().catch(registrarErro('index.ts', 'limpar os dados do CurseForge'))
   // Aplica o tema salvo antes de abrir a janela. Se o arquivo estiver estragado, segue o padrão.
-  aplicarTema((await lerAparencia().catch(() => null))?.bioma ?? 'dia')
+  temaDaJanela = (await lerAparencia().catch(() => null))?.temaApp ?? 'sistema'
+  aplicarTema(temaDaJanela)
   await migrarFundosDasInstalacoes().catch(
     registrarErro('index.ts', 'migrar os fundos das instalações')
   )
@@ -554,6 +577,7 @@ app.whenReady().then(async () => {
 
   // Vários servidores (Fase 11). Só o ativo pode estar ligado.
   ipcMain.handle('servidores:listar', () => tentar(listarServidores))
+  ipcMain.handle('servidores:tamanhos', () => tentar(tamanhosDosServidores))
   ipcMain.handle('servidores:ativar', (_e, id: unknown) => tentar(() => ativarServidor(id)))
   ipcMain.handle('servidores:trocar', (_e, id: unknown, ligarDepois: unknown) =>
     tentar(() => trocarServidor(id, ligarDepois))
@@ -799,7 +823,7 @@ app.whenReady().then(async () => {
   ambos('mods:importar', (e) => comServidor((i) => importarLista(i, janelaDe(e))))
 
   // Aba Instalados (Fase 23.2): tudo o que o servidor tem, remover e desfazer.
-  ambos('instalados:listar', () => comServidor(listarTudo))
+  ambos('instalados:listar', () => comServidor((i) => listarTudo(i, progresso)))
   ambos('instalados:remover', (_e, itens: unknown) =>
     comServidor((i) => removerInstalados(i, itens))
   )
@@ -901,6 +925,10 @@ app.whenReady().then(async () => {
 
   ipcMain.handle('aparencia:ler', () => tentar(lerAparencia))
   ipcMain.handle('aparencia:salvar', (_e, valor: unknown) => tentar(() => salvarAparencia(valor)))
+  // A tela está fechando com uma mudança por gravar: ela espera a resposta.
+  ipcMain.on('aparencia:salvarAoSair', (e, valor: unknown) => {
+    void tentar(() => salvarAparencia(valor)).finally(() => (e.returnValue = null))
+  })
   ipcMain.handle('aparencia:fundo', () => tentar(lerFundo))
   // Fundos (Fase V4): imagens guardadas na pasta de fundos, vistas pelo hubsquare-fundo://.
   ipcMain.handle('fundos:escolher', (e) =>
@@ -1034,6 +1062,9 @@ app.whenReady().then(async () => {
     tentar(() => usarCapturaComoFundo(id, nome))
   )
   ipcMain.handle('ajustesJogo:salvar', (_e, v: unknown) => tentar(() => salvarAjustesJogo(v)))
+  ipcMain.handle('ajustesJogo:launcherOficial', (_e, v: unknown) =>
+    tentar(() => definirLauncherOficial(v))
+  )
   ipcMain.handle('ajustesJogo:pasta', (e, voltar: unknown) =>
     tentar(() => escolherPastaInstalacoes(BrowserWindow.fromWebContents(e.sender), voltar))
   )
@@ -1138,8 +1169,11 @@ app.whenReady().then(async () => {
     comServidor((i) => devolverMod(i, arquivo))
   )
   ipcMain.handle('online:estado', () => comServidor(estadoOnlineMode))
-  ipcMain.handle('online:ligar', () => comServidor(ligarVerificacaoDeConta))
   ipcMain.handle('online:esconder', () => comServidor(esconderAvisoOnline))
+  // Conta Microsoft (prévia): login até o XSTS do Xbox.
+  ipcMain.handle('conta:estado', () => tentar(estadoDaConta))
+  ipcMain.handle('conta:entrar', () => tentar(entrar))
+  ipcMain.handle('conta:sair', () => tentar(sair))
   ipcMain.handle('backups:restaurar', (_e, arquivo: unknown) =>
     tentar(async () => restaurarBackup(await exigirServidor(), arquivo))
   )

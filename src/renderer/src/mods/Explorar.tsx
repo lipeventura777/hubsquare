@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { aceita, fontesDe, tiposAceitos } from '../../../shared/destinoExplorarRegras'
+import { MarcaDaFonte, NomeDaFonte, fraseNaoAceita } from './DestinoExplorar'
 import { useApi } from '../componentes/api'
 import {
   LOADERS_CONTEUDO,
   NOMES_CONTEUDO,
   NOMES_TIPOS,
-  TIPOS_POR_FONTE,
+  TIPOS_CONTEUDO,
   type ErroTela,
   type FiltrosExplorar,
   type InfoServidor,
@@ -14,9 +16,19 @@ import {
   type TipoConteudo
 } from '../../../shared/tipos'
 import { MensagemErro } from '../componentes/MensagemErro'
-import { IconeAtencao, IconeMods } from '../icones'
-import { Aviso, Botao, CaixaSelecao, EstadoVazio, OpcaoRadio, Selecao } from '../componentes/ui'
-import { FONTES, NOMES_FONTES, type Fonte } from '../../../shared/fontes'
+import { IconeAtencao, IconeExplorar, IconeMods } from '../icones'
+import {
+  Aviso,
+  Botao,
+  CaixaSelecao,
+  Campo,
+  EstadoVazio,
+  OpcaoRadio,
+  Segmentado,
+  Selecao,
+  Selo
+} from '../componentes/ui'
+import { NOMES_FONTES, type Fonte } from '../../../shared/fontes'
 import { podeGuardar, podePreBuscar } from '../../../shared/cacheFontesRegras'
 import {
   muitosResultados,
@@ -30,15 +42,12 @@ import type { ResultadoExplorar } from '../../../shared/tipos'
 import { DetalhesDoProjeto } from './DetalhesProjeto'
 import { NOMES_AMBIENTE, nomeCategoria, nomeGrupo, nomeLoader } from './nomesModrinth'
 import {
-  AbasDeTipo,
-  BarraDeBusca,
   CardProjeto,
   EsqueletoDeCards,
   Etiqueta,
   EtiquetasDeFiltro,
   GrupoFiltro,
   ListaDeCards,
-  PainelDeFiltros,
   usePreferencia
 } from './partesExplorar'
 import { t, idiomaAtual } from '../../../shared/i18n'
@@ -136,9 +145,10 @@ const guardada = (chave: string): ResultadoExplorar | null => {
   return g && Date.now() - g.quando < GUARDAR_MS ? g.valor : null
 }
 
+// info null: sem destino, sem versão nem loader de partida.
 function filtrosIniciais(
   tipo: TipoConteudo,
-  info: InfoServidor,
+  info: InfoServidor | null,
   termo = '',
   fonte: Fonte = 'modrinth',
   tamanho = 24
@@ -147,8 +157,11 @@ function filtrosIniciais(
     fonte,
     tipo,
     termo,
-    versao: info.versao,
-    loader: loaderDoServidor(tipo, info) && loadersDoFiltro(fonte, tipo).length ? 'servidor' : null,
+    versao: info?.versao ?? null,
+    loader:
+      info && loaderDoServidor(tipo, info) && loadersDoFiltro(fonte, tipo).length
+        ? 'servidor'
+        : null,
     categorias: [],
     ambiente: null,
     codigoAberto: false,
@@ -159,14 +172,55 @@ function filtrosIniciais(
   }
 }
 
+// Passo 60: o que a página do Explorar passa além do destino (info).
+export interface ExtrasExplorar {
+  topo?: React.ReactNode // o cartão "Instalando em", acima da busca
+  travado?: boolean // veio do Adicionar conteúdo: só os tipos que o destino aceita
+  // Sem destino escolhido: info é só onde a busca roda. Instalar pede o destino antes.
+  aoSemDestino?: (p: ProjetoExplorar, tipo: TipoConteudo) => void
+  aoTrocarDestino?: () => void
+  // Tipo, busca e fonte atravessam a troca de destino (o Explorar monta de novo).
+  inicio?: { tipo: TipoConteudo; termo: string; fonte: Fonte }
+  aoMudarFiltros?: (f: { tipo: TipoConteudo; termo: string; fonte: Fonte }) => void
+  pendente?: ProjetoExplorar // escolhido antes do destino: o painel abre e a instalação segue
+  aoInstalado?: () => void // aviso "Instalado em" da página
+}
+
 export function Explorar({
   info,
-  aoInstalar
+  aoInstalar,
+  topo: cartao,
+  travado = false,
+  aoSemDestino,
+  aoTrocarDestino,
+  inicio,
+  aoMudarFiltros,
+  pendente,
+  aoInstalado
 }: {
   info: InfoServidor
   aoInstalar: () => Promise<void>
-}): React.JSX.Element {
+} & ExtrasExplorar): React.JSX.Element {
   const api = useApi()
+  const semDestino = !!aoSemDestino
+  const { tipo: tipoDoAlvo, jogador } = info
+  // Memorizados: o compilador do React assume que funções comuns podem mudar o objeto recebido.
+  const perfil = useMemo(
+    () => (semDestino ? null : { tipo: tipoDoAlvo, jogador: !!jogador }),
+    [semDestino, tipoDoAlvo, jogador]
+  )
+  // Pela barra lateral, todos os tipos (o que o destino não aceita vira o estado vazio); travado,
+  // só os que ele aceita. Modpack cria outro servidor ou instalação, então não entra no travado.
+  const tipos = useMemo<TipoConteudo[]>(
+    () => (travado && perfil ? tiposAceitos(perfil, TIPOS_CONTEUDO) : [...TIPOS_CONTEUDO]),
+    [travado, perfil]
+  )
+  // O primeiro tipo que o destino aceita: o de partida e o atalho do estado vazio.
+  const primeiroAceito = perfil ? tiposAceitos(perfil, tipos)[0] : undefined
+  const tipoDoInicio =
+    inicio && tipos.includes(inicio.tipo) ? inicio.tipo : (primeiroAceito ?? tipos[0] ?? 'mod')
+  const fonteDoInicio =
+    inicio && fontesDe(tipoDoInicio, perfil).includes(inicio.fonte) ? inicio.fonte : 'modrinth'
   // O tamanho da página fica salvo por tela (ServSquare e PlaySquare).
   const [tamanhoSalvo, setTamanhoSalvo] = usePreferencia(
     `hubsquare:explorar-por-pagina:${info.jogador ? 'play' : 'serv'}`,
@@ -174,30 +228,50 @@ export function Explorar({
   )
   const tamanho = tamanhoValido(Number(tamanhoSalvo))
   const [filtros, setFiltros] = useState<FiltrosExplorar>(() =>
-    filtrosIniciais('mod', info, '', 'modrinth', tamanho)
+    filtrosIniciais(
+      tipoDoInicio,
+      semDestino ? null : info,
+      inicio?.termo ?? '',
+      fonteDoInicio,
+      tamanho
+    )
   )
-  const [termo, setTermo] = useState('')
+  const [termo, setTermo] = useState(inicio?.termo ?? '')
   const [opcoes, setOpcoes] = useState<OpcoesExplorar | null>(null)
   const [itens, setItens] = useState<ProjetoExplorar[] | null>(null)
   const [total, setTotal] = useState(0)
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState<ErroTela | null>(null)
   const [vista, setVista] = usePreferencia('servsquare:explorar-vista', 'grade')
-  const [painelSalvo, setPainel] = usePreferencia('servsquare:explorar-filtros', 'aberto')
-  const painel = painelSalvo === 'aberto'
-  const [aberto, setAberto] = useState<ProjetoExplorar | null>(null)
+  // Em janela estreita os filtros ficam atrás do botão "Filtros (N)".
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false)
+  const [mudarVersao, setMudarVersao] = useState(false)
+  const [aberto, setAberto] = useState<ProjetoExplorar | null>(pendente ?? null)
+  // "Instalar" no cartão abre o painel com o foco na ação principal.
+  const [focarAcao, setFocarAcao] = useState(!!pendente)
+  const [iniciar, setIniciar] = useState(!!pendente)
   const controle = useRef<AbortController | null>(null)
   const topo = useRef<HTMLDivElement>(null)
-  const rolagemAntes = useRef(0)
-  // CurseForge sem a chave oficial no build (Fase L1): "em breve" no lugar da busca.
+  // CurseForge sem a chave oficial no build (Fase L1): a aba dele fica apagada, com "em breve".
   const [temChave, setTemChave] = useState<boolean | null>(null)
   const fonte = filtros.fonte
-  const semChave = fonte === 'curseforge' && temChave === false
-  const pronta = fonte !== 'curseforge' || temChave === true
+  const fontes = fontesDe(filtros.tipo, perfil)
+  // O destino aceita o tipo? Sem destino ou modpack, sim (modpack cria outro destino).
+  const aceitaTipo = !perfil || filtros.tipo === 'modpack' || aceita(filtros.tipo, perfil)
+  const pronta = aceitaTipo && (fonte !== 'curseforge' || temChave === true)
 
   useEffect(() => {
     api.temChaveCurseForge().then((r) => setTemChave(r.ok && r.valor))
-  }, [api, fonte])
+  }, [api])
+
+  // Tipo, busca e fonte sobem para a página, para atravessar a troca de destino.
+  const avisarFiltros = useRef(aoMudarFiltros)
+  useEffect(() => {
+    avisarFiltros.current = aoMudarFiltros
+  })
+  useEffect(() => {
+    avisarFiltros.current?.({ tipo: filtros.tipo, termo: filtros.termo, fonte })
+  }, [filtros.tipo, filtros.termo, fonte])
 
   // Opções reais da fonte (categorias e versões) para o tipo escolhido.
   useEffect(() => {
@@ -214,9 +288,10 @@ export function Explorar({
   }, [api, filtros.tipo, fonte, pronta])
 
   // A chave da página guardada: os filtros (com página e tamanho) e o servidor ou instalação.
+  const idAlvo = info.id
   const chaveDe = useCallback(
-    (f: FiltrosExplorar): string => `${info.id}|${JSON.stringify(f)}`,
-    [info.id]
+    (f: FiltrosExplorar): string => `${idAlvo}|${JSON.stringify(f)}`,
+    [idAlvo]
   )
 
   // Só a página aberta. Trocar de página cancela o que a anterior ainda esperava: o processo
@@ -246,6 +321,8 @@ export function Explorar({
     },
     [api, chaveDe]
   )
+  // Sem destino, o "Instalado" seria o do lugar onde a busca roda: não vale.
+  const visiveis = semDestino ? itens?.map((p) => ({ ...p, instalado: false })) : itens
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- busca ao mudar os filtros
@@ -280,42 +357,36 @@ export function Explorar({
     topo.current?.scrollIntoView({ block: 'start' })
   }
 
-  // Os detalhes abrem no lugar da lista; voltar devolve a mesma página e a mesma posição.
-  const rolagem = (): HTMLElement | null =>
-    topo.current?.closest<HTMLElement>('.overflow-auto') ?? null
-  function abrir(p: ProjetoExplorar): void {
-    rolagemAntes.current = rolagem()?.scrollTop ?? 0
+  // Passo 56: os detalhes abrem num painel por cima da lista, que fica montada e visível atrás.
+  function abrir(p: ProjetoExplorar, focar = false): void {
+    setFocarAcao(focar)
+    setIniciar(false)
     setAberto(p)
   }
-  function voltar(): void {
-    setAberto(null)
-    requestAnimationFrame(() => {
-      const r = rolagem()
-      if (r) r.scrollTop = rolagemAntes.current
-    })
-  }
 
+  // A fonte fica se servir ao tipo novo; senão, a primeira que serve.
   function trocarTipo(tipo: TipoConteudo): void {
+    const servem = fontesDe(tipo, perfil)
     setOpcoes(null)
     setAberto(null)
-    setFiltros(filtrosIniciais(tipo, info, filtros.termo, fonte, tamanho))
+    setFiltros(
+      filtrosIniciais(
+        tipo,
+        semDestino ? null : info,
+        filtros.termo,
+        servem.includes(fonte) ? fonte : servem[0],
+        tamanho
+      )
+    )
   }
 
   function trocarFonte(nova: Fonte): void {
-    const tipos = TIPOS_POR_FONTE[nova]
     setOpcoes(null)
     setAberto(null)
     setItens(null)
     setErro(null)
-    setTemChave(null)
     setFiltros(
-      filtrosIniciais(
-        tipos.includes(filtros.tipo) ? filtros.tipo : tipos[0],
-        info,
-        filtros.termo,
-        nova,
-        tamanho
-      )
+      filtrosIniciais(filtros.tipo, semDestino ? null : info, filtros.termo, nova, tamanho)
     )
   }
 
@@ -323,15 +394,8 @@ export function Explorar({
   const umaCategoria = fonte !== 'modrinth'
   const rotuloCategoria = (c: string): string =>
     opcoes?.categorias.find((x) => x.nome === c)?.rotulo ?? nomeCategoria(c)
-  // O Hangar só aparece em servidores Paper.
-  // shortcut: no PlaySquare só o Modrinth (shaders e packs do jogador vêm só de lá); liberar o
-  // CurseForge para mods quando alguém pedir.
-  const fontes = info.jogador
-    ? FONTES.filter((f) => f === 'modrinth')
-    : FONTES.filter((f) => f !== 'hangar' || info.tipo === 'paper')
-
   // Etiquetas dos filtros ativos, cada uma com o jeito de tirar.
-  const doServidor = loaderDoServidor(filtros.tipo, info)
+  const doServidor = semDestino ? null : loaderDoServidor(filtros.tipo, info)
   const ativos: { rotulo: string; tirar: Partial<FiltrosExplorar> }[] = [
     ...(filtros.versao
       ? [{ rotulo: t('explorar.minecraft', { versao: filtros.versao }), tirar: { versao: null } }]
@@ -369,46 +433,228 @@ export function Explorar({
       }))
     : []
   const versoes =
-    opcoes && !opcoes.versoes.includes(info.versao)
+    !semDestino && opcoes && !opcoes.versoes.includes(info.versao)
       ? [info.versao, ...opcoes.versoes]
       : opcoes?.versoes
 
-  return (
-    <div className="flex flex-col gap-4">
-      {/* Seletor de fonte (Fase 24), no mesmo desenho do "Grade | Lista". */}
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="text-xs font-bold tracking-[.02em] text-muted uppercase">
-          {t('explorar.fonte')}
-        </span>
-        <div role="group" aria-label={t('explorar.fonte')} className="flex">
-          {fontes.map((f) => (
-            <Botao
-              key={f}
-              tamanho="pequeno"
-              variante={fonte === f ? 'primario' : 'secundario'}
-              aria-pressed={fonte === f}
-              onClick={() => fonte !== f && trocarFonte(f)}
+  // Passo 56: a busca diz para qual versão e loader procura; o rótulo continua dizendo a fonte.
+  const nomeDoLoader =
+    filtros.loader === 'servidor' ? doServidor : filtros.loader ? nomeLoader(filtros.loader) : null
+  // Passo 60: na busca, o loader do destino pelo nome (Paper, e não "Paper, Spigot e Bukkit").
+  const loaderNaBusca = filtros.loader === 'servidor' ? NOMES_TIPOS[info.tipo] : nomeDoLoader
+  const alvo = [loaderNaBusca, filtros.versao].filter(Boolean).join(' ')
+  const rotuloBusca = t('explorar.procurarNo', {
+    toLowerCase: NOMES_CONTEUDO[filtros.tipo].toLowerCase(),
+    v: NOMES_FONTES[fonte]
+  })
+  const textoBusca = alvo
+    ? t('explorar.procurarPara', { tipo: NOMES_CONTEUDO[filtros.tipo].toLowerCase(), alvo })
+    : rotuloBusca
+  const resumoVersao = [filtros.versao ?? t('explorar.qualquerVersao'), nomeDoLoader]
+    .filter(Boolean)
+    .join(' · ')
+
+  const filtrosDoLado = (
+    <aside
+      aria-label={t('partesExplorar.filtros3')}
+      className={`${filtrosAbertos ? 'flex' : 'hidden'} anim-item flex-col gap-5 rounded-(--raio-item) border border-borda bg-superficie p-4 @min-[64rem]/explorar:sticky @min-[64rem]/explorar:top-0 @min-[64rem]/explorar:flex @min-[64rem]/explorar:max-h-[calc(100vh-10rem)] @min-[64rem]/explorar:w-64 @min-[64rem]/explorar:shrink-0 @min-[64rem]/explorar:overflow-y-auto`}
+    >
+      <GrupoFiltro titulo={t('explorar.versaoELoader')}>
+        <p className="text-corpo">{resumoVersao}</p>
+        {!semDestino && (
+          <p className="text-meta text-texto-suave">
+            {fraseDoTipo(filtros.tipo, info)}
+            {fonte === 'curseforge' && t('explorar.noCurseforgeArquivosQueO')}
+          </p>
+        )}
+        <button
+          type="button"
+          aria-expanded={mudarVersao}
+          onClick={() => setMudarVersao(!mudarVersao)}
+          className="self-start text-sm font-semibold text-accent underline-offset-2 passar:underline"
+        >
+          {mudarVersao ? t('explorar.pronto') : t('explorar.mudar')}
+        </button>
+        {mudarVersao && (
+          <div className="flex flex-col gap-3 pt-1">
+            <label className="flex flex-col gap-1 text-meta text-texto-suave">
+              {t('explorar.versaoDoMinecraft')}
+              <Selecao
+                aria-label={t('explorar.versaoDoMinecraft')}
+                value={filtros.versao ?? ''}
+                onChange={(e) => mudar({ versao: e.target.value || null })}
+              >
+                <option value="">{t('explorar.todas')}</option>
+                {(versoes ?? (semDestino ? [] : [info.versao])).map((v) => (
+                  <option key={v} value={v}>
+                    {v}
+                    {!semDestino && v === info.versao
+                      ? info.jogador
+                        ? t('explorar.daInstalacaoSufixo')
+                        : t('explorar.doServidor2')
+                      : ''}
+                  </option>
+                ))}
+              </Selecao>
+            </label>
+            {loadersDoFiltro(fonte, filtros.tipo).length > 0 && (
+              <label className="flex flex-col gap-1 text-meta text-texto-suave">
+                {t('explorar.loader')}
+                <Selecao
+                  aria-label={t('explorar.loader')}
+                  value={filtros.loader ?? ''}
+                  onChange={(e) => mudar({ loader: e.target.value || null })}
+                >
+                  <option value="">{t('explorar.todos')}</option>
+                  {doServidor && (
+                    <option value="servidor">
+                      {info.jogador
+                        ? t('explorar.daInstalacaoLoader', { doServidor })
+                        : t('explorar.doServidor3', { doServidor })}
+                    </option>
+                  )}
+                  {loadersDoFiltro(fonte, filtros.tipo).map((l) => (
+                    <option key={l} value={l}>
+                      {nomeLoader(l)}
+                    </option>
+                  ))}
+                </Selecao>
+              </label>
+            )}
+          </div>
+        )}
+      </GrupoFiltro>
+
+      {fonte === 'modrinth' && temAmbiente(filtros.tipo) && (
+        <GrupoFiltro titulo={t('explorar.ondeRoda')}>
+          <OpcaoRadio
+            nome="ambiente"
+            marcada={!filtros.ambiente}
+            aoEscolher={() => mudar({ ambiente: null })}
+          >
+            {t('explorar.qualquerLugar')}
+          </OpcaoRadio>
+          {(['servidor', 'jogador', 'ambos'] as const).map((a) => (
+            <OpcaoRadio
+              key={a}
+              nome="ambiente"
+              marcada={filtros.ambiente === a}
+              aoEscolher={() => mudar({ ambiente: a })}
             >
-              {NOMES_FONTES[f]}
-            </Botao>
+              {NOMES_AMBIENTE[a]}
+            </OpcaoRadio>
           ))}
-        </div>
-      </div>
-
-      <AbasDeTipo
-        rotulo={t('explorar.tipoDeConteudo')}
-        abas={TIPOS_POR_FONTE[fonte]
-          .filter((t) => !info.jogador || (t !== 'plugin' && t !== 'datapack'))
-          .map((t) => ({ id: t, nome: NOMES_CONTEUDO[t] }))}
-        ativa={filtros.tipo}
-        aoEscolher={trocarTipo}
-      />
-
-      {semChave && (
-        <Aviso tipo="atencao">
-          <span className="flex-1">{t('explorar.paraProcurarNoCurseforgeO')}</span>
-        </Aviso>
+        </GrupoFiltro>
       )}
+
+      <GrupoFiltro titulo={t('explorar.outros')}>
+        {fonte === 'modrinth' && (
+          <CaixaSelecao marcada={filtros.codigoAberto} aoMudar={(v) => mudar({ codigoAberto: v })}>
+            {t('explorar.soCodigoAberto')}
+          </CaixaSelecao>
+        )}
+        {filtros.tipo !== 'modpack' && (
+          <CaixaSelecao
+            marcada={filtros.esconderInstalados}
+            aoMudar={(v) => mudar({ esconderInstalados: v })}
+          >
+            {t('explorar.esconderOQueJaEsta')}
+          </CaixaSelecao>
+        )}
+      </GrupoFiltro>
+
+      {grupos.map((g) => (
+        <GrupoFiltro key={g.grupo} titulo={nomeGrupo(g.grupo)}>
+          {g.nomes.map((c) => (
+            <CaixaSelecao
+              key={c}
+              marcada={filtros.categorias.includes(c)}
+              aoMudar={(v) =>
+                mudar({
+                  categorias: v
+                    ? umaCategoria
+                      ? [c]
+                      : [...filtros.categorias, c]
+                    : filtros.categorias.filter((x) => x !== c)
+                })
+              }
+            >
+              {rotuloCategoria(c)}
+            </CaixaSelecao>
+          ))}
+        </GrupoFiltro>
+      ))}
+    </aside>
+  )
+
+  // As abas de fonte: só as que servem ao destino e ao tipo. Sem a chave, o CurseForge fica apagado.
+  const cfEmBreve = temChave === false
+  const abasDeFonte = fontes.map((f) => {
+    const apagada = f === 'curseforge' && temChave !== true
+    return {
+      valor: f,
+      nome: NOMES_FONTES[f],
+      icone: <MarcaDaFonte fonte={f} />,
+      motivo: !apagada
+        ? undefined
+        : cfEmBreve
+          ? t('explorar.paraProcurarNoCurseforgeO')
+          : t('partesExplorar.carregando'),
+      extra: apagada && cfEmBreve ? <Selo>{t('destino.emBreve')}</Selo> : undefined
+    }
+  })
+  return (
+    <div className="@container/explorar flex flex-col gap-5">
+      {cartao}
+      {/* Busca grande, o tipo de conteúdo e a fonte (ESPEC-UI seção 7, Explorar; Passo 60). */}
+      <div className="flex flex-col gap-3">
+        <form
+          role="search"
+          className="relative flex min-w-0 flex-1"
+          onSubmit={(e) => {
+            e.preventDefault()
+            mudar({ termo })
+          }}
+        >
+          <IconeExplorar
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-texto-suave"
+          />
+          <Campo
+            aria-label={rotuloBusca}
+            placeholder={textoBusca}
+            title={textoBusca}
+            value={termo}
+            maxLength={100}
+            enterKeyHint="search"
+            onChange={(e) => setTermo(e.target.value)}
+            className="h-12 w-full pl-12 text-corpo"
+          />
+        </form>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <Segmentado
+            rotulo={t('explorar.tipoDeConteudo')}
+            opcoes={tipos.map((t) => ({ valor: t, nome: NOMES_CONTEUDO[t] }))}
+            valor={filtros.tipo}
+            aoMudar={trocarTipo}
+            className="flex-wrap"
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <span aria-hidden="true" className="text-meta text-texto-suave">
+              {t('explorar.fonte')}
+            </span>
+            <Segmentado
+              rotulo={t('explorar.fonte')}
+              opcoes={abasDeFonte}
+              valor={fonte}
+              aoMudar={(f) => fonte !== f && trocarFonte(f)}
+            />
+          </div>
+        </div>
+        {cfEmBreve && fontes.includes('curseforge') && (
+          <p className="text-meta text-texto-suave">{t('explorar.paraProcurarNoCurseforgeO')}</p>
+        )}
+      </div>
 
       {aberto && (
         <DetalhesDoProjeto
@@ -417,9 +663,13 @@ export function Explorar({
           projeto={aberto}
           tipo={filtros.tipo}
           info={info}
-          aoVoltar={voltar}
+          focarAcao={focarAcao}
+          iniciar={iniciar}
+          aoPedirDestino={aoSemDestino && (() => aoSemDestino(aberto, filtros.tipo))}
+          aoFechar={() => setAberto(null)}
           aoMudar={async (instalado) => {
             guardadas.clear() // o "Instalado" das páginas guardadas mudou
+            if (instalado && !aberto.instalado) aoInstalado?.()
             setItens(
               (atuais) => atuais?.map((p) => (p.id === aberto.id ? { ...p, instalado } : p)) ?? null
             )
@@ -428,236 +678,206 @@ export function Explorar({
         />
       )}
 
-      {/* A lista fica montada atrás dos detalhes: voltar não perde a rolagem nem os resultados. */}
-      <div className={aberto || semChave ? 'hidden' : 'flex flex-col gap-4'}>
-        <p className="border-l-4 border-accent bg-panel px-4 py-2 text-[13px]">
-          {fraseDoTipo(filtros.tipo, info)}
-          {fonte === 'curseforge' && t('explorar.noCurseforgeArquivosQueO')}
-        </p>
+      <div className="flex flex-col items-start gap-6 @min-[64rem]/explorar:flex-row">
+        {filtrosDoLado}
 
-        <BarraDeBusca
-          painel={painel}
-          aoAlternarPainel={() => setPainel(painel ? 'fechado' : 'aberto')}
-          termo={termo}
-          aoMudarTermo={setTermo}
-          aoProcurar={() => mudar({ termo })}
-          rotuloBusca={t('explorar.procurarNo', {
-            toLowerCase: NOMES_CONTEUDO[filtros.tipo].toLowerCase(),
-            v: NOMES_FONTES[fonte]
-          })}
-          ordens={ordens(fonte)}
-          ordem={filtros.ordem}
-          aoOrdenar={(o) => mudar({ ordem: o })}
-          vista={vista}
-          aoMudarVista={setVista}
-        />
-
-        <EtiquetasDeFiltro
-          itens={ativos.map((e) => ({ rotulo: e.rotulo, aoTirar: () => mudar(e.tirar) }))}
-          aoLimpar={() =>
-            mudar({
-              versao: null,
-              loader: null,
-              categorias: [],
-              ambiente: null,
-              codigoAberto: false,
-              esconderInstalados: false
-            })
-          }
-        />
-
-        <div className="flex items-start gap-6">
-          {painel && (
-            <PainelDeFiltros>
-              <GrupoFiltro titulo={t('explorar.versaoDoMinecraft')}>
-                <Selecao
-                  aria-label={t('explorar.versaoDoMinecraft')}
-                  value={filtros.versao ?? ''}
-                  onChange={(e) => mudar({ versao: e.target.value || null })}
+        <div
+          ref={topo}
+          tabIndex={-1}
+          className="@container flex w-full min-w-0 flex-1 scroll-mt-4 flex-col gap-3 outline-none focus-visible:rounded-(--raio-item) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-destaque"
+        >
+          {!aceitaTipo ? (
+            // Passo 60: o destino não aceita o tipo. Nada de cartões com Instalar que não funciona.
+            <EstadoVazio icone={<IconeMods />} titulo={fraseNaoAceita(info, filtros.tipo)}>
+              <div className="flex flex-wrap justify-center gap-3">
+                {aoTrocarDestino && (
+                  <Botao variante="primario" onClick={aoTrocarDestino}>
+                    {t('destino.trocarDestino')}
+                  </Botao>
+                )}
+                {primeiroAceito && (
+                  <Botao onClick={() => trocarTipo(primeiroAceito)}>
+                    {t('destino.verTipo', { tipo: NOMES_CONTEUDO[primeiroAceito].toLowerCase() })}
+                  </Botao>
+                )}
+              </div>
+            </EstadoVazio>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <TopoDaLista
+                    pagina={filtros.pagina}
+                    tamanho={filtros.tamanho}
+                    total={itens ? alcancavel : 0}
+                    aoMudarTamanho={(t) => {
+                      setTamanhoSalvo(String(t))
+                      mudar({ tamanho: t })
+                    }}
+                  />
+                </div>
+                <Botao
+                  tamanho="pequeno"
+                  className="@min-[64rem]/explorar:hidden"
+                  aria-expanded={filtrosAbertos}
+                  onClick={() => setFiltrosAbertos(!filtrosAbertos)}
                 >
-                  <option value="">{t('explorar.todas')}</option>
-                  {(versoes ?? [info.versao]).map((v) => (
-                    <option key={v} value={v}>
-                      {v}
-                      {v === info.versao ? t('explorar.doServidor2') : ''}
+                  {ativos.length
+                    ? t('explorar.filtrosN', { n: ativos.length })
+                    : t('partesExplorar.filtros')}
+                </Botao>
+                <Selecao
+                  aria-label={t('partesExplorar.ordenarPor')}
+                  value={filtros.ordem}
+                  onChange={(e) => mudar({ ordem: e.target.value as OrdemExplorar })}
+                  className="w-56"
+                >
+                  {ordens(fonte).map((o) => (
+                    <option key={o.valor} value={o.valor}>
+                      {t('partesExplorar.ordenar', { rotulo: o.rotulo })}
                     </option>
                   ))}
                 </Selecao>
-              </GrupoFiltro>
-
-              {loadersDoFiltro(fonte, filtros.tipo).length > 0 && (
-                <GrupoFiltro titulo={t('explorar.loader')}>
-                  <Selecao
-                    aria-label={t('explorar.loader')}
-                    value={filtros.loader ?? ''}
-                    onChange={(e) => mudar({ loader: e.target.value || null })}
-                  >
-                    <option value="">{t('explorar.todos')}</option>
-                    {doServidor && (
-                      <option value="servidor">{t('explorar.doServidor3', { doServidor })}</option>
-                    )}
-                    {loadersDoFiltro(fonte, filtros.tipo).map((l) => (
-                      <option key={l} value={l}>
-                        {nomeLoader(l)}
-                      </option>
-                    ))}
-                  </Selecao>
-                </GrupoFiltro>
-              )}
-
-              {fonte === 'modrinth' && temAmbiente(filtros.tipo) && (
-                <GrupoFiltro titulo={t('explorar.ondeRoda')}>
-                  <OpcaoRadio
-                    nome="ambiente"
-                    marcada={!filtros.ambiente}
-                    aoEscolher={() => mudar({ ambiente: null })}
-                  >
-                    {t('explorar.qualquerLugar')}
-                  </OpcaoRadio>
-                  {(['servidor', 'jogador', 'ambos'] as const).map((a) => (
-                    <OpcaoRadio
-                      key={a}
-                      nome="ambiente"
-                      marcada={filtros.ambiente === a}
-                      aoEscolher={() => mudar({ ambiente: a })}
-                    >
-                      {NOMES_AMBIENTE[a]}
-                    </OpcaoRadio>
-                  ))}
-                </GrupoFiltro>
-              )}
-
-              <GrupoFiltro titulo={t('explorar.outros')}>
-                {fonte === 'modrinth' && (
-                  <CaixaSelecao
-                    marcada={filtros.codigoAberto}
-                    aoMudar={(v) => mudar({ codigoAberto: v })}
-                  >
-                    {t('explorar.soCodigoAberto')}
-                  </CaixaSelecao>
-                )}
-                {filtros.tipo !== 'modpack' && (
-                  <CaixaSelecao
-                    marcada={filtros.esconderInstalados}
-                    aoMudar={(v) => mudar({ esconderInstalados: v })}
-                  >
-                    {t('explorar.esconderOQueJaEsta')}
-                  </CaixaSelecao>
-                )}
-              </GrupoFiltro>
-
-              {grupos.map((g) => (
-                <GrupoFiltro key={g.grupo} titulo={nomeGrupo(g.grupo)}>
-                  {g.nomes.map((c) => (
-                    <CaixaSelecao
-                      key={c}
-                      marcada={filtros.categorias.includes(c)}
-                      aoMudar={(v) =>
-                        mudar({
-                          categorias: v
-                            ? umaCategoria
-                              ? [c]
-                              : [...filtros.categorias, c]
-                            : filtros.categorias.filter((x) => x !== c)
-                        })
-                      }
-                    >
-                      {rotuloCategoria(c)}
-                    </CaixaSelecao>
-                  ))}
-                </GrupoFiltro>
-              ))}
-            </PainelDeFiltros>
-          )}
-
-          <div ref={topo} className="flex min-w-0 flex-1 scroll-mt-4 flex-col gap-3">
-            <TopoDaLista
-              pagina={filtros.pagina}
-              tamanho={filtros.tamanho}
-              total={itens ? alcancavel : 0}
-              aoMudarTamanho={(t) => {
-                setTamanhoSalvo(String(t))
-                mudar({ tamanho: t })
-              }}
-            />
-            {itens && muitosResultados(fonte, total) && (
-              <Aviso tipo="atencao">{t('explorar.muitosResultadosUseOsFiltros')}</Aviso>
-            )}
-            {erro ? (
-              // A página que falhou fica com o erro e o "Tentar de novo"; filtros e página continuam.
-              <div className="flex flex-col items-start gap-3">
-                <MensagemErro erro={erro} />
-                <Botao onClick={() => void buscar(filtros)}>{t('explorar.tentarDeNovo')}</Botao>
+                <Segmentado
+                  rotulo={t('partesExplorar.mostrarResultadosEm')}
+                  opcoes={[
+                    { valor: 'grade', nome: t('partesExplorar.grade') },
+                    { valor: 'lista', nome: t('partesExplorar.lista') }
+                  ]}
+                  valor={vista}
+                  aoMudar={setVista}
+                />
               </div>
-            ) : !itens ? (
-              <EsqueletoDeCards
-                vista={vista}
-                quantos={Math.min(
-                  filtros.tamanho,
-                  Math.max(1, alcancavel - (filtros.pagina - 1) * filtros.tamanho) ||
-                    filtros.tamanho
-                )}
+
+              <EtiquetasDeFiltro
+                itens={ativos.map((e) => ({ rotulo: e.rotulo, aoTirar: () => mudar(e.tirar) }))}
+                aoLimpar={() =>
+                  mudar({
+                    versao: null,
+                    loader: null,
+                    categorias: [],
+                    ambiente: null,
+                    codigoAberto: false,
+                    esconderInstalados: false
+                  })
+                }
               />
-            ) : !itens.length ? (
-              <EstadoVazio
-                icone={<IconeMods />}
-                titulo={t('explorar.nadaEncontrado')}
-                texto={t('explorar.tireAlgunsFiltrosOuProcure', { v: NOMES_FONTES[fonte] })}
-              />
-            ) : (
-              <ListaDeCards vista={vista}>
-                {itens.map((p) => (
-                  <CardProjeto
-                    key={`${p.fonte}:${p.id}`}
-                    icone={p.icone}
-                    titulo={p.titulo}
-                    linha={t('explorar.porDownloads', {
-                      autor: p.autor,
-                      format: numero.format(p.downloads),
-                      format2: numero.format(p.seguidores),
-                      card: SEGUIDORES[p.fonte].card
-                    })}
-                    descricao={p.descricao}
-                    vista={vista}
-                    aoAbrir={() => abrir(p)}
-                    etiquetas={
-                      <>
-                        {p.instalado && (
-                          <Etiqueta tom="accent">
-                            {filtros.tipo === 'shader'
-                              ? t('explorar.noPacote')
-                              : t('explorar.instalado')}
-                          </Etiqueta>
-                        )}
-                        {vista === 'grade' &&
-                          p.ambiente === 'jogador' &&
-                          filtros.tipo !== 'shader' && (
-                            <span className="text-xs text-warning">
-                              <IconeAtencao className="mr-1 inline h-[1em] w-[1em] align-[-0.125em]" />
-                              {t('explorar.soDoJogador')}
-                            </span>
-                          )}
-                        {vista === 'grade' &&
-                          p.categorias
-                            .slice(0, 3)
-                            .map((c) => <Etiqueta key={c}>{rotuloCategoria(c)}</Etiqueta>)}
-                      </>
-                    }
-                  />
-                ))}
-              </ListaDeCards>
-            )}
-            {/* Fica enquanto a página nova carrega (com o total já conhecido): dá para trocar de
-                novo, e a troca cancela a anterior (seção 6.9.2 do DESIGN). */}
-            {total > 0 && !erro && (
-              <BarraDePaginas
-                pagina={filtros.pagina}
-                tamanho={filtros.tamanho}
-                total={alcancavel}
-                aoIr={irPara}
-              />
-            )}
-          </div>
+              {itens && muitosResultados(fonte, total) && (
+                <Aviso tipo="atencao">{t('explorar.muitosResultadosUseOsFiltros')}</Aviso>
+              )}
+              {total > 0 && !erro && (
+                <BarraDePaginas
+                  pagina={filtros.pagina}
+                  tamanho={filtros.tamanho}
+                  total={alcancavel}
+                  aoIr={irPara}
+                  emCima
+                />
+              )}
+              {erro ? (
+                // A página que falhou fica com o erro e o "Tentar de novo"; filtros e página continuam.
+                <div className="flex flex-col items-start gap-3">
+                  <MensagemErro erro={erro} />
+                  <Botao onClick={() => void buscar(filtros)}>{t('explorar.tentarDeNovo')}</Botao>
+                </div>
+              ) : !visiveis ? (
+                <EsqueletoDeCards
+                  vista={vista}
+                  quantos={Math.min(
+                    filtros.tamanho,
+                    Math.max(1, alcancavel - (filtros.pagina - 1) * filtros.tamanho) ||
+                      filtros.tamanho
+                  )}
+                />
+              ) : !visiveis.length ? (
+                <EstadoVazio
+                  icone={<IconeMods />}
+                  titulo={t('explorar.nadaEncontrado')}
+                  texto={t('explorar.tireAlgunsFiltrosOuProcure', { v: NOMES_FONTES[fonte] })}
+                />
+              ) : (
+                <ListaDeCards vista={vista}>
+                  {visiveis.map((p) => (
+                    <CardProjeto
+                      key={`${p.fonte}:${p.id}`}
+                      icone={p.icone}
+                      titulo={p.titulo}
+                      linha={t('explorar.porDownloads', {
+                        autor: p.autor,
+                        format: numero.format(p.downloads),
+                        format2: numero.format(p.seguidores),
+                        card: SEGUIDORES[p.fonte].card
+                      })}
+                      descricao={p.descricao}
+                      vista={vista}
+                      aoAbrir={() => abrir(p)}
+                      etiquetas={
+                        vista === 'grade' &&
+                        p.categorias.length > 0 && (
+                          <>
+                            {p.categorias.slice(0, 3).map((c) => (
+                              <Etiqueta key={c}>{rotuloCategoria(c)}</Etiqueta>
+                            ))}
+                          </>
+                        )
+                      }
+                      pe={
+                        <>
+                          <span className="flex min-w-0 flex-col gap-0.5">
+                            <NomeDaFonte fonte={p.fonte} />
+                            {p.instalado ? (
+                              <span className="text-sm font-semibold text-accent">
+                                {filtros.tipo === 'shader'
+                                  ? t('explorar.noPacote')
+                                  : t('explorar.jaInstalado')}
+                              </span>
+                            ) : p.ambiente === 'jogador' &&
+                              filtros.tipo !== 'shader' &&
+                              !info.jogador ? (
+                              // O aviso fica no cartão afetado: este não vai para o servidor.
+                              <span className="text-sm text-warning">
+                                <IconeAtencao className="mr-1 inline h-[1em] w-[1em] align-[-0.125em]" />
+                                {t('explorar.soDoJogador')}
+                              </span>
+                            ) : (
+                              p.ambiente && (
+                                <span className="truncate text-sm text-texto-suave">
+                                  {NOMES_AMBIENTE[p.ambiente]}
+                                </span>
+                              )
+                            )}
+                          </span>
+                          <Botao
+                            tamanho="pequeno"
+                            variante={p.instalado ? 'secundario' : 'primario'}
+                            aria-label={`${p.instalado ? t('explorar.detalhes') : t('explorar.instalar')}: ${p.titulo}`}
+                            onClick={() =>
+                              aoSemDestino && !p.instalado
+                                ? aoSemDestino(p, filtros.tipo)
+                                : abrir(p, !p.instalado)
+                            }
+                          >
+                            {p.instalado ? t('explorar.detalhes') : t('explorar.instalar')}
+                          </Botao>
+                        </>
+                      }
+                    />
+                  ))}
+                </ListaDeCards>
+              )}
+              {/* Fica enquanto a página nova carrega (com o total já conhecido): dá para trocar de
+                  novo, e a troca cancela a anterior (seção 6.9.2 do DESIGN). */}
+              {total > 0 && !erro && (
+                <BarraDePaginas
+                  pagina={filtros.pagina}
+                  tamanho={filtros.tamanho}
+                  total={alcancavel}
+                  aoIr={irPara}
+                  inicio={topo}
+                />
+              )}
+            </>
+          )}
         </div>
       </div>
     </div>

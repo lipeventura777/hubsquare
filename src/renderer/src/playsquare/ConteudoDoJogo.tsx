@@ -6,31 +6,33 @@ import {
   type ErroTela,
   type InfoServidor,
   type LimitesRam,
-  type Instalacao
+  type Instalacao,
+  type Resultado
 } from '../../../shared/tipos'
 import { ApiDaInstalacao } from '../componentes/api'
 import { MensagemErro } from '../componentes/MensagemErro'
 import { IconeInstalacoes } from '../icones'
 import { BarraProgresso, Esqueleto } from '../componentes/movimento'
 import {
-  Aviso,
   Botao,
   CaixaSelecao,
   Campo,
   EstadoVazio,
+  Interruptor,
   PaginaAjustes,
   Secao,
   Selecao,
   Slider
 } from '../componentes/ui'
-import { Explorar } from '../mods/Explorar'
+import { Explorar, type ExtrasExplorar } from '../mods/Explorar'
 import { useAvisosOcultos } from '../mods/FraseCompat'
 import { Instalados } from '../mods/Instalados'
 import { BotaoDownloadsPendentes } from '../mods/DownloadsNecessarios'
-import { AjusteVersaoApp } from '../configuracoes/AjusteAtualizacoes'
-import { ModoDoApp } from './ModoDoApp'
-import { BotaoRelatorio } from '../componentes/RelatorioErro'
+import { CorpoDeConfiguracoes, GrupoConfig, LinhaConfig } from '../componentes/ListaConfiguracoes'
+import { useAvisarSalvo } from '../componentes/contextosConfiguracoes'
+import { useMudancasPendentes } from '../estrutura/mudancasPendentes'
 import { t } from '../../../shared/i18n'
+import { CHAVE_INSTALACAO, irParaRota } from '../estrutura/navegar'
 
 // PlaySquare (Fase P3, DESIGN.md seção 6.1.5): Explorar e Conteúdo são os MESMOS componentes da
 // tela Mods do ServSquare, só que apontados para a instalação escolhida (ApiDaInstalacao).
@@ -46,7 +48,8 @@ function lerEscolhida(): string | null {
 }
 
 // Instalação escolhida (lembrada entre as telas) e o "info" dela no formato das telas de mods.
-function useInstalacao(): {
+// "fixa": a página em volta já escolheu (o seletor dela manda, mesmo sem armazenamento).
+function useInstalacao(fixa?: string): {
   lista: Instalacao[] | null
   escolhida: Instalacao | null
   info: InfoServidor | null
@@ -55,7 +58,7 @@ function useInstalacao(): {
   recarregar: () => Promise<void>
 } {
   const [lista, setLista] = useState<Instalacao[] | null>(null)
-  const [id, setId] = useState<string | null>(lerEscolhida)
+  const [id, setId] = useState<string | null>(() => fixa ?? lerEscolhida())
   const [info, setInfo] = useState<InfoServidor | null>(null)
   const [erro, setErro] = useState<ErroTela | null>(null)
 
@@ -117,12 +120,12 @@ function Seletor({
 }): React.JSX.Element {
   return (
     <div className="flex flex-wrap items-center gap-3 border border-linha bg-panel p-4">
-      <span className="text-[13px] font-bold">{t('conteudoDoJogo.instalacao')}</span>
+      <span className="text-meta font-bold">{t('conteudoDoJogo.instalacao')}</span>
       <Selecao
         aria-label={t('conteudoDoJogo.instalacao')}
         value={escolhida.id}
         onChange={(e) => aoEscolher(e.target.value)}
-        className="min-w-[240px]"
+        className="min-w-[16rem]"
       >
         {lista.map((i) => (
           <option key={i.id} value={i.id}>
@@ -145,8 +148,18 @@ function SemInstalacao(): React.JSX.Element {
   )
 }
 
-export function TelaDoJogo({ tela }: { tela: 'Explorar' | 'Conteúdo' }): React.JSX.Element {
-  const { lista, escolhida, info, erro, escolher, recarregar } = useInstalacao()
+// instalacaoId: a página em volta já diz qual é a instalação e mostra o seletor dela (Passo 54).
+export function TelaDoJogo({
+  tela,
+  instalacaoId,
+  explorar
+}: {
+  tela: 'Explorar' | 'Conteúdo'
+  instalacaoId?: string
+  explorar?: ExtrasExplorar // Passo 60: o que a página do Explorar passa
+}): React.JSX.Element {
+  const semSeletor = !!instalacaoId
+  const { lista, escolhida, info, erro, escolher, recarregar } = useInstalacao(instalacaoId)
   if (!lista) {
     return (
       <PaginaAjustes>
@@ -162,7 +175,7 @@ export function TelaDoJogo({ tela }: { tela: 'Explorar' | 'Conteúdo' }): React.
     )
   return (
     <PaginaAjustes largo>
-      <Seletor lista={lista} escolhida={escolhida} aoEscolher={escolher} />
+      {!semSeletor && <Seletor lista={lista} escolhida={escolhida} aoEscolher={escolher} />}
       {erro && <MensagemErro erro={erro} />}
       {tela === 'Conteúdo' && <BotaoDownloadsPendentes alvo={`jogo:${escolhida.id}`} />}
       {!info ? (
@@ -170,11 +183,25 @@ export function TelaDoJogo({ tela }: { tela: 'Explorar' | 'Conteúdo' }): React.
       ) : (
         <ApiDaInstalacao id={escolhida.id}>
           {tela === 'Explorar' ? (
-            <Explorar key={escolhida.id} info={info} aoInstalar={recarregar} />
+            <Explorar key={escolhida.id} info={info} aoInstalar={recarregar} {...explorar} />
           ) : (
             <>
               <Recomendados key={`r-${escolhida.id}`} i={escolhida} aoMudar={recarregar} />
-              <Instalados key={escolhida.id} info={info} estado="desligado" aoMudar={recarregar} />
+              <Instalados
+                key={escolhida.id}
+                info={info}
+                estado="desligado"
+                aoMudar={recarregar}
+                // Adicionar conteúdo: o Explorar abre travado nesta instalação (Passo 60).
+                aoAdicionar={() => {
+                  try {
+                    localStorage.setItem(CHAVE_INSTALACAO, escolhida.id)
+                  } catch {
+                    // sem armazenamento: o Explorar abre na primeira instalação
+                  }
+                  irParaRota({ pagina: 'Explorar', aba: 'jogo', secao: 'travado' })
+                }}
+              />
             </>
           )}
         </ApiDaInstalacao>
@@ -211,7 +238,7 @@ function Recomendados({
         v: i.origem.tipo === 'convite' ? i.origem.servidor : ''
       })}
     >
-      <p className="text-[13px] text-muted">{t('conteudoDoJogo.oServidorSugereEstesItens')}</p>
+      <p className="text-meta text-muted">{t('conteudoDoJogo.oServidorSugereEstesItens')}</p>
       {opcionais.map((o) => (
         <CaixaSelecao
           key={o.path}
@@ -256,220 +283,339 @@ function Recomendados({
   )
 }
 
-// Ajustes do jogo (Fases P3 e P5, DESIGN.md seção 6.1.6): memória padrão, resolução da janela,
-// launcher, avisos escondidos e pasta das instalações.
-export function TelaAjustesJogo(): React.JSX.Element {
-  const [ocultos, mudar] = useAvisosOcultos()
+// Os antigos Ajustes do jogo (Fases P3 e P5), em duas seções das Configurações desde o Passo 57.
+function useAjustesJogo(): {
+  ajustes: AjustesJogo | null
+  limites: LimitesRam | null
+  pasta: string
+  erro: ErroTela | null
+  usar: (pedido: Promise<Resultado<AjustesJogo>>) => Promise<boolean>
+} {
   const [ajustes, setAjustes] = useState<AjustesJogo | null>(null)
   const [limites, setLimites] = useState<LimitesRam | null>(null)
   const [pasta, setPasta] = useState('')
-  const [largura, setLargura] = useState('')
-  const [altura, setAltura] = useState('')
   const [erro, setErro] = useState<ErroTela | null>(null)
-  const [salvo, setSalvo] = useState(false)
-
-  function receber(a: AjustesJogo): void {
+  const receber = useCallback((a: AjustesJogo): void => {
     setAjustes(a)
-    setLargura(a.resolucao ? String(a.resolucao.largura) : '')
-    setAltura(a.resolucao ? String(a.resolucao.altura) : '')
     window.api.pastaDasInstalacoes().then((r) => r.ok && setPasta(r.valor))
-  }
+  }, [])
   useEffect(() => {
     window.api.lerAjustesJogo().then((r) => (r.ok ? receber(r.valor) : setErro(r.erro)))
     window.api.limitesRam().then(setLimites)
-  }, [])
-
-  async function salvar(
-    mudancas: Partial<Pick<AjustesJogo, 'memoriaPadrao' | 'resolucao'>>
-  ): Promise<void> {
-    if (!ajustes) return
-    const r = await window.api.salvarAjustesJogo({
-      memoriaPadrao: ajustes.memoriaPadrao,
-      resolucao: ajustes.resolucao,
-      ...mudancas
-    })
-    if (!r.ok) return setErro(r.erro)
+  }, [receber])
+  const usar = async (pedido: Promise<Resultado<AjustesJogo>>): Promise<boolean> => {
+    const r = await pedido
+    if (!r.ok) {
+      setErro(r.erro)
+      return false
+    }
     setErro(null)
-    setSalvo(true)
     receber(r.valor)
+    return true
   }
+  return { ajustes, limites, pasta, erro, usar }
+}
 
+// Configurações › Jogo: memória padrão e janela do jogo (grupos com Salvar), launcher e avisos
+// escondidos (salvam na hora).
+export function SecaoJogo(): React.JSX.Element {
+  const { ajustes, limites, erro, usar } = useAjustesJogo()
+  const [ocultos, mudarAviso] = useAvisosOcultos()
+  const avisar = useAvisarSalvo()
+  // Enquanto um grupo salva, os dois ficam travados: gravam o mesmo arquivo, e a resposta remonta o
+  // grupo sem apagar nada novo.
+  const [salvando, setSalvando] = useState(false)
   if (!ajustes || !limites) {
     return (
-      <PaginaAjustes>
+      <CorpoDeConfiguracoes>
         {erro ? <MensagemErro erro={erro} /> : <Esqueleto linhas={5} />}
-      </PaginaAjustes>
+      </CorpoDeConfiguracoes>
     )
   }
+  const salvar = async (
+    m: Partial<Pick<AjustesJogo, 'memoriaPadrao' | 'resolucao'>>
+  ): Promise<boolean> => {
+    setSalvando(true)
+    const ok = await usar(
+      window.api.salvarAjustesJogo({
+        memoriaPadrao: ajustes.memoriaPadrao,
+        resolucao: ajustes.resolucao,
+        ...m
+      })
+    ).finally(() => setSalvando(false))
+    if (ok) avisar()
+    return ok
+  }
   return (
-    <PaginaAjustes>
+    <CorpoDeConfiguracoes>
       {erro && <MensagemErro erro={erro} />}
-      <Secao titulo={t('conteudoDoJogo.memoriaPadrao')}>
-        <CaixaSelecao
-          marcada={ajustes.memoriaPadrao === null}
-          aoMudar={(v) => void salvar({ memoriaPadrao: v ? null : Math.min(4, limites.max) })}
+      <GrupoMemoria
+        key={`memoria-${ajustes.memoriaPadrao}`}
+        ajustes={ajustes}
+        limites={limites}
+        salvar={salvar}
+        salvando={salvando}
+      />
+      <GrupoJanela
+        key={`janela-${JSON.stringify(ajustes.resolucao)}`}
+        ajustes={ajustes}
+        salvar={salvar}
+        salvando={salvando}
+      />
+      <GrupoConfig titulo={t('conteudoDoJogo.launcher')}>
+        <LinhaConfig
+          testid="opcao-launcher-oficial"
+          rotulo={t('conteudoDoJogo.abrirPeloLauncherOficial')}
+          explicacao={`${t('conteudoDoJogo.abrirPeloLauncherOficialDica')} ${t('conteudoDoJogo.modrinthAppEPrismLauncher')}`}
         >
-          {t('conteudoDoJogo.usarASugestaoDoApp')}
-        </CaixaSelecao>
-        {ajustes.memoriaPadrao !== null && (
-          <Slider
-            rotulo={t('conteudoDoJogo.memoriaDasInstalacoesNovas')}
-            valor={ajustes.memoriaPadrao}
-            min={limites.min}
-            max={limites.max}
-            aoMudar={(v) => setAjustes({ ...ajustes, memoriaPadrao: v })}
-            formatar={(v) => `${v} GB`}
+          <Interruptor
+            rotulo={t('conteudoDoJogo.abrirPeloLauncherOficial')}
+            ligado={ajustes.sempreLauncherOficial}
+            aoMudar={async (v) => {
+              if (await usar(window.api.definirLauncherOficial(v))) avisar()
+            }}
           />
-        )}
-        {ajustes.memoriaPadrao !== null && (
-          <Botao className="self-start" onClick={() => void salvar({})}>
+        </LinhaConfig>
+      </GrupoConfig>
+      <GrupoConfig titulo={t('conteudoDoJogo.avisosDeCompatibilidade')}>
+        <LinhaConfig
+          testid="opcao-avisos-ocultos"
+          rotulo={t('conteudoDoJogo.avisosEscondidos')}
+          explicacao={t('conteudoDoJogo.avisosQueVocePediuPara')}
+          largo
+        >
+          {!ocultos.length ? (
+            <p className="text-secundario text-texto-suave">
+              {t('conteudoDoJogo.todosOsAvisosEstaoAparecendo')}
+            </p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-linha">
+              {AVISOS.filter((a) => ocultos.includes(a)).map((a) => (
+                <li key={a} className="flex items-center gap-3 py-2">
+                  <span className="flex-1 text-corpo">{NOMES_AVISOS[a]}</span>
+                  <Botao
+                    tamanho="pequeno"
+                    onClick={() => {
+                      mudarAviso(a, false)
+                      avisar()
+                    }}
+                  >
+                    {t('conteudoDoJogo.mostrarDeNovo')}
+                  </Botao>
+                </li>
+              ))}
+            </ul>
+          )}
+        </LinhaConfig>
+      </GrupoConfig>
+    </CorpoDeConfiguracoes>
+  )
+}
+
+type Salvar = (m: Partial<Pick<AjustesJogo, 'memoriaPadrao' | 'resolucao'>>) => Promise<boolean>
+
+// Memória padrão: "usar a sugestão" salva na hora; o valor escolhido tem o Salvar do grupo.
+function GrupoMemoria({
+  ajustes,
+  limites,
+  salvar,
+  salvando
+}: {
+  ajustes: AjustesJogo
+  limites: LimitesRam
+  salvar: Salvar
+  salvando: boolean
+}): React.JSX.Element {
+  const [valor, setValor] = useState(ajustes.memoriaPadrao)
+  const sujo = valor !== ajustes.memoriaPadrao
+  useMudancasPendentes(sujo)
+  return (
+    <GrupoConfig
+      ocupado={salvando}
+      titulo={t('conteudoDoJogo.memoriaPadrao')}
+      rodape={
+        ajustes.memoriaPadrao !== null && (
+          <Botao
+            variante="primario"
+            disabled={!sujo}
+            onClick={() => void salvar({ memoriaPadrao: valor })}
+          >
             {t('conteudoDoJogo.salvarMemoria')}
           </Botao>
-        )}
-        <p className="text-xs text-muted">{t('conteudoDoJogo.valeParaInstalacoesNovasCada')}</p>
-      </Secao>
+        )
+      }
+    >
+      <LinhaConfig
+        testid="opcao-memoria-padrao"
+        rotulo={t('conteudoDoJogo.usarASugestaoDoApp')}
+        explicacao={t('conteudoDoJogo.valeParaInstalacoesNovasCada')}
+      >
+        <Interruptor
+          rotulo={t('conteudoDoJogo.usarASugestaoDoApp')}
+          ligado={ajustes.memoriaPadrao === null}
+          aoMudar={(v) => void salvar({ memoriaPadrao: v ? null : Math.min(4, limites.max) })}
+        />
+      </LinhaConfig>
+      {ajustes.memoriaPadrao !== null && valor !== null && (
+        <LinhaConfig rotulo={t('conteudoDoJogo.memoriaDasInstalacoesNovas')} largo>
+          <Slider
+            rotulo={t('conteudoDoJogo.memoriaDasInstalacoesNovas')}
+            rotuloOculto
+            valor={valor}
+            min={limites.min}
+            max={limites.max}
+            aoMudar={setValor}
+            formatar={(v) => `${v} GB`}
+          />
+        </LinhaConfig>
+      )}
+    </GrupoConfig>
+  )
+}
 
-      <Secao titulo={t('conteudoDoJogo.janelaDoJogo')}>
-        <CaixaSelecao
-          marcada={ajustes.resolucao === null}
+// Janela do jogo: "deixar o launcher decidir" salva na hora; largura e altura têm o Salvar.
+function GrupoJanela({
+  ajustes,
+  salvar,
+  salvando
+}: {
+  ajustes: AjustesJogo
+  salvar: Salvar
+  salvando: boolean
+}): React.JSX.Element {
+  const [largura, setLargura] = useState(ajustes.resolucao ? String(ajustes.resolucao.largura) : '')
+  const [altura, setAltura] = useState(ajustes.resolucao ? String(ajustes.resolucao.altura) : '')
+  const sujo =
+    !!ajustes.resolucao &&
+    (largura !== String(ajustes.resolucao.largura) || altura !== String(ajustes.resolucao.altura))
+  useMudancasPendentes(sujo)
+  return (
+    <GrupoConfig
+      ocupado={salvando}
+      titulo={t('conteudoDoJogo.janelaDoJogo')}
+      rodape={
+        ajustes.resolucao !== null && (
+          <Botao
+            variante="primario"
+            disabled={!sujo}
+            onClick={async () => {
+              const resolucao = { largura: Number(largura), altura: Number(altura) }
+              if (!(await salvar({ resolucao }))) return
+              // O mesmo valor de antes ("0800" sobre 800) não remonta o grupo: o campo acerta aqui.
+              setLargura(String(resolucao.largura))
+              setAltura(String(resolucao.altura))
+            }}
+          >
+            {t('conteudoDoJogo.salvarTamanho')}
+          </Botao>
+        )
+      }
+    >
+      <LinhaConfig
+        testid="opcao-janela-do-jogo"
+        rotulo={t('conteudoDoJogo.deixarOMinecraftLauncherDecidir')}
+        explicacao={t('conteudoDoJogo.valeDaProximaVezQue')}
+      >
+        <Interruptor
+          rotulo={t('conteudoDoJogo.deixarOMinecraftLauncherDecidir')}
+          ligado={ajustes.resolucao === null}
           aoMudar={(v) => void salvar({ resolucao: v ? null : { largura: 1280, altura: 720 } })}
+        />
+      </LinhaConfig>
+      {ajustes.resolucao !== null && (
+        <LinhaConfig rotulo={t('conteudoDoJogo.tamanhoDaJanela')}>
+          <label className="flex items-center gap-2 text-secundario">
+            {t('conteudoDoJogo.largura')}
+            <Campo
+              inputMode="numeric"
+              aria-label={t('conteudoDoJogo.largura')}
+              className="w-24"
+              value={largura}
+              onChange={(e) => setLargura(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            />
+          </label>
+          <span aria-hidden="true">{t('conteudoDoJogo.texto')}</span>
+          <label className="flex items-center gap-2 text-secundario">
+            {t('conteudoDoJogo.altura')}
+            <Campo
+              inputMode="numeric"
+              aria-label={t('conteudoDoJogo.altura')}
+              className="w-24"
+              value={altura}
+              onChange={(e) => setAltura(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            />
+          </label>
+        </LinhaConfig>
+      )}
+    </GrupoConfig>
+  )
+}
+
+// Configurações › Pastas e downloads. Trocar a pasta passa pelo seletor do Windows.
+export function SecaoPastas(): React.JSX.Element {
+  const { ajustes, pasta, erro, usar } = useAjustesJogo()
+  const avisar = useAvisarSalvo()
+  if (!ajustes) {
+    return (
+      <CorpoDeConfiguracoes>
+        {erro ? <MensagemErro erro={erro} /> : <Esqueleto linhas={3} />}
+      </CorpoDeConfiguracoes>
+    )
+  }
+  const mudar = async (pedido: Promise<Resultado<AjustesJogo>>): Promise<void> => {
+    if (await usar(pedido)) avisar()
+  }
+  return (
+    <CorpoDeConfiguracoes>
+      {erro && <MensagemErro erro={erro} />}
+      <GrupoConfig>
+        <LinhaConfig
+          testid="opcao-pasta-instalacoes"
+          rotulo={t('conteudoDoJogo.pastaDasInstalacoes')}
+          explicacao={t('conteudoDoJogo.valeParaAsInstalacoesNovas')}
+          largo
         >
-          {t('conteudoDoJogo.deixarOMinecraftLauncherDecidir')}
-        </CaixaSelecao>
-        {ajustes.resolucao !== null && (
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="flex flex-col gap-1 text-[13px]">
-              {t('conteudoDoJogo.largura')}
-              <Campo
-                inputMode="numeric"
-                className="w-28"
-                value={largura}
-                onChange={(e) => setLargura(e.target.value.replace(/\D/g, '').slice(0, 4))}
-              />
-            </label>
-            <span className="pb-2">{t('conteudoDoJogo.texto')}</span>
-            <label className="flex flex-col gap-1 text-[13px]">
-              {t('conteudoDoJogo.altura')}
-              <Campo
-                inputMode="numeric"
-                className="w-28"
-                value={altura}
-                onChange={(e) => setAltura(e.target.value.replace(/\D/g, '').slice(0, 4))}
-              />
-            </label>
-            <Botao
-              onClick={() =>
-                void salvar({ resolucao: { largura: Number(largura), altura: Number(altura) } })
-              }
-            >
-              {t('conteudoDoJogo.salvarTamanho')}
+          <p className="font-mono text-secundario break-all">{pasta}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Botao onClick={() => void window.api.abrirPastaDasInstalacoes()}>
+              {t('conteudoDoJogo.abrirPasta')}
             </Botao>
+            <Botao onClick={() => void mudar(window.api.escolherPastaInstalacoes(false))}>
+              {t('conteudoDoJogo.escolherOutraPasta')}
+            </Botao>
+            {ajustes.pastaInstalacoes && (
+              <Botao onClick={() => void mudar(window.api.escolherPastaInstalacoes(true))}>
+                {t('conteudoDoJogo.voltarAoPadrao')}
+              </Botao>
+            )}
           </div>
-        )}
-        <p className="text-xs text-muted">{t('conteudoDoJogo.valeDaProximaVezQue')}</p>
-      </Secao>
-
-      <Secao titulo={t('conteudoDoJogo.launcher')}>
-        <p className="text-[13px]">
-          {t('conteudoDoJogo.oPlaysquareAbreOJogo')}{' '}
-          <b>{t('conteudoDoJogo.minecraftLauncherOficial')}</b>
-          {t('conteudoDoJogo.comASuaContaO')}
-        </p>
-        <p className="text-xs text-muted">{t('conteudoDoJogo.modrinthAppEPrismLauncher')}</p>
-      </Secao>
-
-      <Secao titulo={t('conteudoDoJogo.avisosDeCompatibilidade')}>
-        <p className="text-[13px] text-muted">{t('conteudoDoJogo.avisosQueVocePediuPara')}</p>
-        {!ocultos.length ? (
-          <Aviso tipo="sucesso">{t('conteudoDoJogo.todosOsAvisosEstaoAparecendo')}</Aviso>
-        ) : (
-          <ul className="flex flex-col divide-y divide-linha">
-            {AVISOS.filter((a) => ocultos.includes(a)).map((a) => (
-              <li key={a} className="flex items-center gap-3 py-2">
-                <span className="flex-1 text-[13px]">{NOMES_AVISOS[a]}</span>
-                <Botao tamanho="pequeno" onClick={() => mudar(a, false)}>
-                  {t('conteudoDoJogo.mostrarDeNovo')}
-                </Botao>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Secao>
-
-      <Secao titulo={t('conteudoDoJogo.pastaDasInstalacoes')}>
-        <p className="font-mono text-[13px] break-all">{pasta}</p>
-        <div className="flex flex-wrap gap-2">
-          <Botao onClick={() => void window.api.abrirPastaDasInstalacoes()}>
-            {t('conteudoDoJogo.abrirPasta')}
-          </Botao>
-          <Botao
-            onClick={async () => {
-              const r = await window.api.escolherPastaInstalacoes(false)
-              if (r.ok) receber(r.valor)
-              else setErro(r.erro)
-            }}
-          >
-            {t('conteudoDoJogo.escolherOutraPasta')}
-          </Botao>
-          {ajustes.pastaInstalacoes && (
-            <Botao
-              onClick={async () => {
-                const r = await window.api.escolherPastaInstalacoes(true)
-                if (r.ok) receber(r.valor)
-                else setErro(r.erro)
-              }}
-            >
-              {t('conteudoDoJogo.voltarAoPadrao')}
-            </Botao>
+        </LinhaConfig>
+        <LinhaConfig
+          testid="opcao-downloads-manuais"
+          rotulo={t('conteudoDoJogo.downloadsManuais')}
+          explicacao={t('conteudoDoJogo.quandoUmModPrecisaSer')}
+          largo
+        >
+          {ajustes.pastasDownloads.length > 0 && (
+            <ul className="mb-3 flex flex-col divide-y divide-linha">
+              {ajustes.pastasDownloads.map((p) => (
+                <li key={p} className="flex items-center gap-2 py-2">
+                  <span className="flex-1 font-mono text-secundario break-all">{p}</span>
+                  <Botao
+                    tamanho="pequeno"
+                    onClick={() => void mudar(window.api.mudarPastaDownloads(p))}
+                  >
+                    {t('conteudoDoJogo.tirar')}
+                  </Botao>
+                </li>
+              ))}
+            </ul>
           )}
-        </div>
-        <p className="text-xs text-muted">{t('conteudoDoJogo.valeParaAsInstalacoesNovas')}</p>
-      </Secao>
-
-      <Secao titulo={t('conteudoDoJogo.downloadsManuais')}>
-        <p className="text-[13px] text-muted">{t('conteudoDoJogo.quandoUmModPrecisaSer')}</p>
-        {ajustes.pastasDownloads.length > 0 && (
-          <ul className="flex flex-col gap-1">
-            {ajustes.pastasDownloads.map((p) => (
-              <li key={p} className="flex items-center gap-2 bg-panel-2 px-3 py-2">
-                <span className="flex-1 font-mono text-[13px] break-all">{p}</span>
-                <Botao
-                  tamanho="pequeno"
-                  onClick={async () => {
-                    const r = await window.api.mudarPastaDownloads(p)
-                    if (r.ok) receber(r.valor)
-                    else setErro(r.erro)
-                  }}
-                >
-                  {t('conteudoDoJogo.tirar')}
-                </Botao>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div>
-          <Botao
-            onClick={async () => {
-              const r = await window.api.mudarPastaDownloads()
-              if (r.ok) receber(r.valor)
-              else setErro(r.erro)
-            }}
-          >
+          <Botao onClick={() => void mudar(window.api.mudarPastaDownloads())}>
             {t('conteudoDoJogo.adicionarPasta')}
           </Botao>
-        </div>
-      </Secao>
-      <ModoDoApp />
-      <Secao titulo={t('conteudoDoJogo.ajuda')}>
-        <p className="text-[13px] text-muted">{t('conteudoDoJogo.algoDeuErradoORelatorio')}</p>
-        <div>
-          <BotaoRelatorio />
-        </div>
-      </Secao>
-      <Secao titulo={t('conteudoDoJogo.versaoDoHubsquare')}>
-        <AjusteVersaoApp />
-      </Secao>
-      {salvo && <Aviso tipo="sucesso">{t('conteudoDoJogo.salvo')}</Aviso>}
-    </PaginaAjustes>
+        </LinhaConfig>
+      </GrupoConfig>
+    </CorpoDeConfiguracoes>
   )
 }

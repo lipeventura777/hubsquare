@@ -6,6 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-05
+
+### Added
+
+- Microsoft account sign in (optional), in Settings › Microsoft account. It shows your name and skin, and checks that the account owns Minecraft: Java Edition.
+- With the account signed in and the game ownership confirmed, PLAY opens the game directly from HubSquare. Without it, or if you turn on "open through the official launcher", PLAY uses the Minecraft Launcher as before.
+- Three themes (Minecraft, Dark and Light), a "follow Windows" option and an interface size setting.
+- Explore: coming from "Add content", the destination is fixed and a "Back to" link returns to where you were. Coming from the sidebar, a card shows where things will be installed, with a picker for servers and installations.
+- Explore: sources (Modrinth, CurseForge, Hangar) are tabs, and each result shows where it came from.
+- Page controls above and below long lists.
+
+### Changed
+
+- New interface: one sidebar, server and installation pages with tabs, a single Content tab, a side panel for details, a new Play screen, Settings as a list, a new server overview and a new first run.
+- Reading the mods of a server is much faster, and switching screens no longer slides.
+- Importing a server turns `online-mode` on.
+
+### Fixed
+
+- Several keyboard focus problems in tabs and in the details panel.
+- Appearance changes are saved even if you close the app right away.
+- The window colour follows Windows when the theme is set to follow it.
+- Content no longer asks Modrinth about items that came from Hangar.
+
 ## [1.6.0] - 2026-11-29
 
 ### Added

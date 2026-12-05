@@ -33,8 +33,14 @@ export async function lerAjustesJogo(): Promise<AjustesJogo> {
     pastasDownloads: Array.isArray(d.pastasDownloads)
       ? d.pastasDownloads.filter((p): p is string => typeof p === 'string').slice(0, 20)
       : [],
-    ...(typeof d.nick === 'string' && /^[A-Za-z0-9_]{3,16}$/.test(d.nick) && { nick: d.nick })
+    ...(typeof d.nick === 'string' && /^[A-Za-z0-9_]{3,16}$/.test(d.nick) && { nick: d.nick }),
+    sempreLauncherOficial: d.sempreLauncherOficial === true
   }
+}
+
+// Passo 51: "Abrir o jogo pelo launcher oficial" (o JOGAR nunca abre direto pelo HubSquare).
+export async function definirLauncherOficial(ligado: unknown): Promise<AjustesJogo> {
+  return gravar({ ...(await lerAjustesJogo()), sempreLauncherOficial: ligado === true })
 }
 
 // O nick do Minecraft usado no último convite (Fase M4).

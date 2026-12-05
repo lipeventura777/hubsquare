@@ -47,7 +47,7 @@ export function FraseCompat({
   const cor = compat.vai ? (compat.aviso ? 'text-warning' : 'text-online') : 'text-danger'
   return (
     <div
-      className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[13px] ${compacta ? 'text-xs' : ''}`}
+      className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 text-meta ${compacta ? 'text-xs' : ''}`}
     >
       <span className={`shrink-0 ${cor}`} aria-hidden="true">
         {compat.vai ? (

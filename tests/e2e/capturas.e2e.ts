@@ -41,3 +41,41 @@ test('capturas de tela: o print aparece na galeria e apagar manda para a Lixeira
   await expect(j.getByRole('img', { name: 'Print de Com Prints' })).toHaveCount(0)
   await expect(j.getByText('Nenhum print ainda')).toBeVisible()
 })
+
+// Passo 59: as abas da página da instalação mostram só o que é dela.
+test('página da instalação: Capturas e Visão geral só da instalação aberta', async ({ abrir }) => {
+  const nomes = ['Primeira', 'Segunda']
+  const a = await abrir('app', (p) => {
+    prepararPlay(
+      p,
+      nomes.map((nome, i) =>
+        instalacaoSalva(p, String(i + 1).repeat(32), nome, {
+          origem: {
+            tipo: 'convite',
+            conviteId: `convite-${i}`,
+            enderecos: [],
+            token: 'A'.repeat(20),
+            servidor: nome
+          }
+        })
+      )
+    )
+    for (const nome of nomes) {
+      const prints = join(p, 'documents', 'HubSquare', 'jogo', nome, 'screenshots')
+      mkdirSync(prints, { recursive: true })
+      writeFileSync(join(prints, '2026-11-28_10.00.00.png'), pngDeTeste())
+    }
+  })
+  const j = a.janela
+  for (const [aberta, outra] of [nomes, [...nomes].reverse()]) {
+    await j.locator('[data-nav="Instalações"]').click()
+    await j.getByTestId('abrir-item').filter({ hasText: aberta }).click()
+    // Visão geral: o servidor desta instalação e só ele.
+    const linhas = j.getByRole('listitem').filter({ hasText: 'Pacote' })
+    await expect(linhas).toHaveCount(1)
+    await expect(linhas).toContainText(aberta)
+    await j.getByTestId('cabecalho-pagina').locator('[data-aba="Capturas"]').click()
+    await expect(j.getByRole('img', { name: `Print de ${aberta}` })).toHaveCount(1)
+    await expect(j.getByRole('img', { name: `Print de ${outra}` })).toHaveCount(0)
+  }
+})

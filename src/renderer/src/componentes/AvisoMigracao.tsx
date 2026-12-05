@@ -15,7 +15,7 @@ export function AvisoMigracao(): React.JSX.Element | null {
     <div
       role="alert"
       data-aviso="migracao"
-      className="anim-aviso fixed bottom-4 left-4 z-(--z-avisos) flex w-[420px] max-w-[calc(100vw-32px)] flex-col gap-2 border-2 border-l-4 border-linha border-l-warning bg-panel p-4 shadow-lg"
+      className="anim-aviso fixed bottom-4 left-4 z-(--z-avisos) flex w-[28rem] max-w-[calc(100vw-32px)] flex-col gap-2 border-2 border-l-4 border-linha border-l-warning bg-panel p-4 shadow-lg"
     >
       <div className="text-sm">{texto}</div>
       <div className="flex justify-end">

@@ -9,27 +9,31 @@ export function CardPainel({
   titulo,
   acoes,
   className = '',
+  classeCorpo = '',
   children
 }: {
   titulo: string
   acoes?: React.ReactNode
   className?: string
+  classeCorpo?: string
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <section className={`border border-linha bg-panel ${className}`}>
-      <header className="flex h-12 items-center justify-between gap-3 border-b border-linha px-4">
-        <h2 className="text-sm font-bold">{titulo}</h2>
+    // Passo 58: cartão da base nova (ESPEC-UI seção 6). Canto de seção, título de cartão, sem a
+    // linha embaixo do título nem a faixa de cabeçalho da caixa antiga.
+    <section className={`rounded-(--raio-item) border border-borda bg-superficie p-5 ${className}`}>
+      <header className="mb-4 flex min-h-(--alvo) items-center justify-between gap-3">
+        <h2 className="text-cartao font-bold">{titulo}</h2>
         {acoes && <div className="flex items-center gap-2">{acoes}</div>}
       </header>
-      <div className="p-4">{children}</div>
+      <div className={classeCorpo}>{children}</div>
     </section>
   )
 }
 
 // Título de página (6.12): display 28px em --accent, com 24px embaixo. Para telas sem banner.
 export function TituloPagina({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return <h1 className="texto-pixel mb-6 text-[28px] text-accent">{children}</h1>
+  return <h1 className="texto-pixel mb-6 text-titulo text-accent">{children}</h1>
 }
 
 // Cor do quadrado de cada jogador: sempre a mesma para o mesmo nome, vinda dos tokens.
@@ -44,7 +48,7 @@ export function corDoNome(nome: string): string {
 const TAMANHOS = {
   28: 'h-7 w-7 text-sm',
   40: 'h-10 w-10 text-xl',
-  72: 'h-[72px] w-[72px] text-4xl'
+  72: 'h-[4.8rem] w-[4.8rem] text-4xl'
 }
 
 // Rostos já pedidos nesta janela (o processo principal guarda o arquivo por 24 h).
@@ -74,14 +78,16 @@ export function CabecaJogador({
   nome,
   tamanho = 28,
   online,
-  uuid
+  uuid,
+  imagem: dada
 }: {
   nome: string
   tamanho?: keyof typeof TAMANHOS
   online?: boolean
   uuid?: string
+  imagem?: string | null // rosto já pronto (conta Microsoft), no lugar de buscar pelo uuid
 }): React.JSX.Element {
-  const imagem = useRosto(uuid)
+  const imagem = useRosto(uuid) ?? dada
   return (
     <span className={`relative inline-flex shrink-0 ${TAMANHOS[tamanho]}`}>
       {imagem ? (
@@ -125,7 +131,7 @@ export function BotoesBloco({
           key={item.rotulo}
           type="button"
           onClick={item.aoClicar}
-          className={`${classesBotao(item.variante)} h-[72px] gap-3 text-[15px] [&>svg]:h-6 [&>svg]:w-6`}
+          className={`${classesBotao(item.variante)} h-[4.8rem] gap-3 text-corpo [&>svg]:h-6 [&>svg]:w-6`}
         >
           {item.icone}
           {item.rotulo}
@@ -157,7 +163,7 @@ export function Acordeao({
               aria-expanded={estaAberto}
               aria-controls={idConteudo}
               onClick={() => setAberto(estaAberto ? null : item.titulo)}
-              className="flex h-[52px] w-full items-center gap-3 px-3 text-left transition-colors duration-(--dur-fast) hover:bg-panel-2"
+              className="flex h-[3.4667rem] w-full items-center gap-3 px-3 text-left transition-colors duration-(--dur-fast) hover:bg-panel-2"
             >
               <span aria-hidden="true" className="text-accent [&>svg]:h-5 [&>svg]:w-5">
                 {item.icone}

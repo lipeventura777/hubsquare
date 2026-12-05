@@ -21,7 +21,8 @@ import {
   pastaServidor,
   test,
   type AppDeTeste,
-  soNoPc
+  soNoPc,
+  importarPor
 } from './apoio'
 import { MC } from './simulado'
 
@@ -65,9 +66,8 @@ async function passar(a: AppDeTeste, para: string, destino: string): Promise<voi
   await expect(j.getByText(new RegExp(`Com ${para} desde`))).toBeVisible()
 }
 
-// A tela Servidores abre pelo nome do servidor ativo, no topo da barra lateral.
-const abrirServidores = (j: Page): Promise<void> =>
-  j.locator('button[title$="Ver todos os servidores"]').click()
+// A tela Servidores abre pelo item Servidores da barra lateral.
+const abrirServidores = (j: Page): Promise<void> => j.locator('[data-nav="Servidores"]').click()
 
 // Convite numa porta própria do teste (como no donoComConvite).
 async function convidar(j: Page): Promise<string> {
@@ -173,7 +173,9 @@ test('passar o servidor: sem segredos, outro PC hospeda, volta e atualiza o orig
   await receber.locator('label', { hasText: 'Li e aceito o' }).click({ position: { x: 6, y: 16 } })
   await expect(receber.getByRole('checkbox', { name: /Li e aceito o/ })).toBeChecked()
   await receber.getByRole('button', { name: 'Criar servidor' }).click()
-  await expect(jb.getByRole('tab', { name: 'ServSquare' })).toBeVisible({ timeout: 3 * 60_000 })
+  await expect(jb.locator('[data-nav="Servidores"]')).toHaveAttribute('aria-current', 'page', {
+    timeout: 3 * 60_000
+  })
   const pastaB = pastaServidor(bia.pasta, NOME)
   expect(lerJson(join(pastaB, 'hubsquare.json')).idFixo).toBe(infoA.idFixo)
   expect(readFileSync(join(pastaB, 'world', 'level.dat'), 'utf8')).toBe('nivel-original')
@@ -202,7 +204,7 @@ test('passar o servidor: sem segredos, outro PC hospeda, volta e atualiza o orig
   const j = dono.janela
   await dono.escolherArquivo(volta)
   await abrirServidores(j)
-  await j.getByRole('button', { name: 'Receber servidor (.hubserver)' }).click()
+  await importarPor(j, 'Receber servidor (.hubserver)')
   const voltou = j.getByRole('dialog')
   await expect(voltou).toContainText(`Esse é o seu servidor ${NOME}, que voltou.`)
   await expect(
@@ -252,7 +254,9 @@ async function receberNoAssistente(
   const receber = jb.getByRole('dialog')
   await receber.locator('label', { hasText: 'Li e aceito o' }).click({ position: { x: 6, y: 16 } })
   await receber.getByRole('button', { name: 'Criar servidor' }).click()
-  await expect(jb.getByRole('tab', { name: 'ServSquare' })).toBeVisible({ timeout: 3 * 60_000 })
+  await expect(jb.locator('[data-nav="Servidores"]')).toHaveAttribute('aria-current', 'page', {
+    timeout: 3 * 60_000
+  })
   return b
 }
 

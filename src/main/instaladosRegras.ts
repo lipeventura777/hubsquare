@@ -3,6 +3,14 @@ import type { FonteInstalado } from '../shared/tipos'
 
 export const DIAS_NOS_REMOVIDOS = 7
 
+// Ícones a buscar no Modrinth: só dos ids dele. Os que vieram do Hangar (ou do CurseForge) são
+// números de outro site e não vão para lá.
+export const faltaIconeDoModrinth = (i: {
+  fonte: FonteInstalado
+  projetoId?: string | null
+  icone?: string | null
+}): boolean => i.fonte === 'modrinth' && !!i.projetoId && !i.icone
+
 export function vencido(quando: string, agora: number): boolean {
   const t = Date.parse(quando)
   return !Number.isFinite(t) || agora - t > DIAS_NOS_REMOVIDOS * 24 * 60 * 60 * 1000

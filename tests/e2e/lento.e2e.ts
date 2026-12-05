@@ -37,8 +37,9 @@ test('@lento baixa o Paper, liga, responde no console e desliga com backup', asy
 
   // Fase M5: "Testar tudo" do Painel com o servidor ligado de verdade. O túnel do playit.gg
   // (método padrão) não está configurado no teste: para aí, e o servidor aparece certo.
+  await j.getByRole('button', { name: 'Convidar amigos' }).click()
   await j.getByRole('button', { name: 'Testar tudo' }).click()
-  const lista = j.getByRole('dialog').getByRole('list', { name: 'Resultado do diagnóstico' })
+  const lista = j.getByRole('list', { name: 'Resultado do diagnóstico' })
   await expect(lista.getByRole('listitem').filter({ hasText: 'Servidor ligado' })).toContainText(
     'Ligado e respondendo',
     { timeout: 30_000 }
@@ -49,7 +50,10 @@ test('@lento baixa o Paper, liga, responde no console e desliga com backup', asy
   await expect(lista.getByRole('listitem').filter({ hasText: 'Acesso de fora' })).toContainText(
     'Não conferido'
   )
-  await j.keyboard.press('Escape')
+  await j.keyboard.press('Escape') // o diagnóstico
+  await expect(lista).toHaveCount(0)
+  await j.keyboard.press('Escape') // o painel Convidar amigos
+  await expect(j.getByRole('dialog')).toHaveCount(0)
 
   await j.getByRole('button', { name: 'Desligar', exact: true }).click()
   await expect(j.getByRole('button', { name: 'Ligar', exact: true })).toBeVisible({

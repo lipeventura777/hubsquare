@@ -29,11 +29,11 @@ const PROPRIEDADES = new Set([
   'fill',
   'stroke'
 ])
-// Tempos fixos que não são duração de interface: a barra de 5 s dos avisos (é um relógio) e a
-// espera de 150 ms antes do esqueleto aparecer. Loops (infinite) têm o próprio ritmo.
+// Tempos fixos que não são duração de interface: a barra de 5 s dos avisos (é um relógio).
+// Loops (infinite) têm o próprio ritmo.
 // 300 ms: a cor da logo e do nome acompanha a troca de fundo (pedido explícito, DESIGN.md 1.1).
 // 250 ms: o fade do modo vitrine (pedido explícito, DESIGN.md 6.22.10).
-const TEMPOS_PERMITIDOS = new Set(['5s', '150ms', '0ms', '300ms', '250ms'])
+const TEMPOS_PERMITIDOS = new Set(['5s', '0ms', '300ms', '250ms'])
 
 // Declarações `animation:` e `transition:` do main.css (podem ocupar várias linhas).
 const declaracoes = (nome: string): string[] =>

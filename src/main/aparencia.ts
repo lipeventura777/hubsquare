@@ -1,4 +1,5 @@
-import { app, nativeImage, nativeTheme } from 'electron'
+import { app, BrowserWindow, nativeImage, nativeTheme, type WebContents } from 'electron'
+import { existsSync } from 'fs'
 import { readdir, readFile, stat } from 'fs/promises'
 import { basename, extname, join } from 'path'
 import { BIOMAS, type Aparencia, type Bioma, type Screenshot } from '../shared/tipos'
@@ -6,6 +7,17 @@ import { migrarAparencia } from './aparenciaRegras'
 import { MODOS_ANIMACAO, type ModoAnimacao } from '../shared/animacaoRegras'
 import { gravarComSeguranca, lerTexto } from './config'
 import { ErroApp } from './erros'
+import { ARQUIVOS_DE_USO } from '../shared/idiomaRegras'
+import {
+  corDaJanela,
+  ehTemaApp,
+  fonteDoTemaNativo,
+  TAMANHOS_INTERFACE,
+  temaEfetivo,
+  type TamanhoInterface,
+  type TemaApp
+} from '../shared/temaRegras'
+import { variavelDeTeste } from './ambienteDeTeste'
 import {
   BIOMAS_DE_VIDRO_CLARO,
   fundoAppAntigo,
@@ -30,18 +42,36 @@ const arquivo = (): string => join(app.getPath('userData'), 'aparencia.json')
 // Onde o Minecraft guarda os prints (F2). Ele não separa por mundo.
 const pastaScreenshots = (): string => join(app.getPath('appData'), '.minecraft', 'screenshots')
 
+// Passo 53: quem já usa o app tem algum arquivo de dados (o mesmo sinal do idioma). Os e2e abrem
+// sempre numa pasta nova; HUBSQUARE_TEMA_INICIAL faz eles abrirem no tema de antes.
+// Conferido uma vez na abertura, antes de qualquer outra parte do app gravar os arquivos dela.
+let usavaAntes: boolean | null = null
+export function lembrarUsoAnterior(): void {
+  usavaAntes = ARQUIVOS_DE_USO.some((n) => existsSync(join(app.getPath('userData'), n)))
+}
+function jaUsaOApp(): boolean {
+  if (usavaAntes === null) lembrarUsoAnterior()
+  return usavaAntes!
+}
+
 export async function lerAparencia(): Promise<Aparencia> {
   const texto = await lerTexto(arquivo())
   const salvo = texto ? (JSON.parse(texto) as Record<string, unknown>) : {}
-  const { aparencia, migrou } = migrarAparencia(salvo, nativeTheme.shouldUseDarkColors)
+  const inicial = variavelDeTeste('HUBSQUARE_TEMA_INICIAL')
+  if (!ehTemaApp(salvo.temaApp) && ehTemaApp(inicial)) salvo.temaApp = inicial
+  const { aparencia, migrou, temaNovo } = migrarAparencia(
+    salvo,
+    nativeTheme.shouldUseDarkColors,
+    jaUsaOApp()
+  )
   // Arquivo de antes da Fase V4: o fundo do app passa para o fundoApp (uma vez).
   if (!aparencia.fundoApp) {
     const nova = await migrarFundoApp(aparencia)
-    if (texto) await gravar(nova)
+    if (texto || temaNovo) await gravar(nova)
     return nova
   }
-  // Arquivo de antes da Fase V1: grava a migração uma vez, para o bioma não mudar depois.
-  if (texto && migrou) await gravar(aparencia)
+  // Arquivo de antes da Fase V1 ou do Passo 53: grava a migração uma vez.
+  if ((texto && migrou) || temaNovo) await gravar(aparencia)
   return aparencia
 }
 
@@ -49,9 +79,30 @@ async function gravar(aparencia: Aparencia): Promise<void> {
   await gravarComSeguranca(arquivo(), JSON.stringify(aparencia, null, 2))
 }
 
-// Menus, barras de rolagem e campos nativos seguem o vidro do bioma (claro ou escuro).
-export function aplicarTema(bioma: Bioma): void {
-  nativeTheme.themeSource = BIOMAS_DE_VIDRO_CLARO.includes(bioma) ? 'light' : 'dark'
+// Menus, barras de rolagem e campos nativos seguem o tema. Seguir o Windows deixa o Windows
+// decidir (a tela lê pelo prefers-color-scheme).
+let temaEscolhido: TemaApp = 'sistema'
+export function aplicarTema(tema: TemaApp): void {
+  temaEscolhido = tema
+  nativeTheme.themeSource = fonteDoTemaNativo(tema)
+  pintarJanelas()
+}
+
+// A cor por trás da tela aparece ao redimensionar: acompanha o tema, inclusive quando o Windows
+// troca o dele (a tela em si segue pelo prefers-color-scheme).
+function pintarJanelas(): void {
+  for (const j of BrowserWindow.getAllWindows())
+    j.setBackgroundColor(corDaJanelaAtual(temaEscolhido))
+}
+nativeTheme.on('updated', pintarJanelas)
+
+// Cor da janela antes de a tela desenhar, no tema de agora.
+export const corDaJanelaAtual = (tema: TemaApp): string =>
+  corDaJanela(temaEfetivo(tema, nativeTheme.shouldUseDarkColors))
+
+// Tamanho da interface: o zoom da janela.
+export function aplicarZoom(conteudo: WebContents, tamanho: TamanhoInterface): void {
+  if (!conteudo.isDestroyed()) conteudo.setZoomFactor(tamanho)
 }
 
 export async function salvarAparencia(valor: unknown): Promise<Aparencia> {
@@ -74,6 +125,10 @@ export async function salvarAparencia(valor: unknown): Promise<Aparencia> {
   }
   if (typeof v.reduzirAnimacoes !== 'boolean') {
     throw new ErroApp(t('p.aparencia.escolhaSeAsAnimacoesFicam'))
+  }
+  if (!ehTemaApp(v.temaApp)) throw new ErroApp(t('p.aparencia.escolhaUmTemaDaLista'))
+  if (!TAMANHOS_INTERFACE.includes(v.tamanhoInterface as TamanhoInterface)) {
+    throw new ErroApp(t('p.aparencia.escolhaUmTamanhoDaLista'))
   }
   if (typeof v.fundoEmTodoApp !== 'boolean') {
     throw new ErroApp(t('p.aparencia.escolhaSeAImagemFica'))
@@ -100,10 +155,14 @@ export async function salvarAparencia(valor: unknown): Promise<Aparencia> {
     reduzirAnimacoes: v.reduzirAnimacoes,
     logoNaBarra: v.logoNaBarra !== false,
     coresLogo: v.coresLogo === 'oficiais' ? 'oficiais' : 'fundo',
+    temaApp: v.temaApp,
+    tamanhoInterface: v.tamanhoInterface as TamanhoInterface,
+    oferecerMinecraft: v.oferecerMinecraft === true,
     fundoApp
   }
   await gravar(nova)
-  aplicarTema(nova.bioma)
+  aplicarTema(nova.temaApp)
+  for (const j of BrowserWindow.getAllWindows()) aplicarZoom(j.webContents, nova.tamanhoInterface)
   return nova
 }
 

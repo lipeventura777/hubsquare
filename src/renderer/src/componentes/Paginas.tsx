@@ -6,10 +6,13 @@ import {
   totalPaginas
 } from '../../../shared/paginaRegras'
 import { classesBotao, campo } from './estilos'
+import { Selecao } from './ui'
 import { t } from '../../../shared/i18n'
 
 // Páginas nas listas de mods (Fase V9): o topo da lista ("Mostrando 25–48 de 1.234" e o
-// tamanho da página) e a barra embaixo (Anterior, números com reticências, Próxima e "Ir para").
+// tamanho da página) e a barra (Anterior, números com reticências, Próxima e "Ir para").
+// Passo 60: a barra aparece em cima e embaixo da lista. A de baixo recebe "inicio": trocar de
+// página por ela rola até o começo da lista e leva o foco para lá.
 
 export function TopoDaLista({
   pagina,
@@ -29,43 +32,53 @@ export function TopoDaLista({
       </p>
       <label className="flex items-center gap-2 text-xs whitespace-nowrap text-muted">
         {t('paginas.porPagina')}
-        <select
+        <Selecao
           aria-label={t('paginas.itensPorPagina')}
           value={tamanho}
           onChange={(e) => aoMudarTamanho(Number(e.target.value))}
-          className={`${campo.replace('w-full', '')} w-20 rounded-(--raio-pequeno)`}
+          className="w-20"
         >
           {TAMANHOS_PAGINA.map((t) => (
             <option key={t} value={t}>
               {t}
             </option>
           ))}
-        </select>
+        </Selecao>
       </label>
     </div>
   )
 }
 
-const BOTAO_PAGINA = 'h-11 min-w-11 px-2.5 rounded-(--raio-pequeno) text-[13px] font-bold'
+const BOTAO_PAGINA = 'h-11 min-w-11 px-2.5 rounded-(--raio-pequeno) text-meta font-bold'
 
 export function BarraDePaginas({
   pagina,
   tamanho,
   total,
-  aoIr
+  aoIr,
+  emCima = false,
+  inicio
 }: {
   pagina: number
   tamanho: number
   total: number
   aoIr: (p: number) => void
+  emCima?: boolean // a barra de cima (outro rótulo, para o leitor de tela distinguir as duas)
+  inicio?: React.RefObject<HTMLElement | null> // começo da lista (tabIndex -1), para a de baixo
 }): React.JSX.Element | null {
   const paginas = totalPaginas(total, tamanho)
   const [destino, setDestino] = useState('')
   if (paginas <= 1) return null
-  const ir = (p: number): void => aoIr(Math.min(Math.max(1, p), paginas))
+  const ir = (p: number): void => {
+    aoIr(Math.min(Math.max(1, p), paginas))
+    const el = inicio?.current
+    if (!el) return
+    el.scrollIntoView({ block: 'start' })
+    el.focus({ preventScroll: true })
+  }
   return (
     <nav
-      aria-label={t('paginas.paginas')}
+      aria-label={emCima ? t('paginas.paginasEmCima') : t('paginas.paginas')}
       className="placa-vidro flex flex-wrap items-center justify-center gap-2 p-2"
       // Setas do teclado: página anterior e próxima, com o foco em qualquer botão da barra.
       onKeyDown={(e) => {
@@ -126,6 +139,7 @@ export function BarraDePaginas({
         <label className="flex items-center gap-2 whitespace-nowrap">
           {t('paginas.irParaAPagina')}
           <input
+            aria-label={emCima ? t('paginas.irParaAPaginaEmCima') : undefined}
             type="number"
             min={1}
             max={paginas}

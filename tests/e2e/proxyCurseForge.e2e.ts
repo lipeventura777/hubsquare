@@ -27,10 +27,13 @@ function buscaDoProxy(s: Simulado): void {
 
 const doProxy = (s: Simulado): string[] => s.pedidos.filter((p) => p.startsWith(`${HOST_PROXY}/`))
 
-async function abrirCurseForge(j: Page): Promise<void> {
-  await pagina(j, 'Mods')
-  await j.getByRole('tab', { name: 'Explorar', exact: true }).click()
-  await j.getByRole('button', { name: 'CurseForge', exact: true }).click()
+// Passo 60: sem a chave a aba fica apagada (não dá para escolher); com ela, troca a fonte.
+async function abrirCurseForge(j: Page, comChave = false): Promise<void> {
+  await pagina(j, 'Mods', 'Explorar')
+  const cf = j.getByRole('radio', { name: /^CurseForge/ })
+  if (!comChave) return
+  await expect(cf).not.toHaveAttribute('aria-disabled', 'true')
+  await cf.click()
 }
 
 test('proxy sem a chave ({"ativo": false}): CurseForge em breve e nenhuma busca', async ({
@@ -63,7 +66,7 @@ test('proxy com a chave ({"ativo": true}): libera o CurseForge e a busca funcion
   buscaDoProxy(simulado!)
   const a = await abrir()
   await criarPeloAssistente(a.janela, 'Servidor Proxy', MC)
-  await abrirCurseForge(a.janela)
+  await abrirCurseForge(a.janela, true)
   await expect(a.janela.getByText('JEI 1', { exact: true })).toBeVisible()
   await expect(a.janela.getByText(/^Mostrando /)).toHaveText('Mostrando 1–24 de 200')
   await expect(a.janela.getByText(/CurseForge em breve/)).toHaveCount(0)

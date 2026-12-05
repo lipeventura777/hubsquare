@@ -1,7 +1,10 @@
 import { existsSync } from 'fs'
-import { rm } from 'fs/promises'
-import type { ItemServidor } from '../shared/tipos'
-import { compactarMundo } from './backup'
+import { readdir, rm, stat } from 'fs/promises'
+import { join } from 'path'
+import { EXTRAS_TIPOS, type ItemServidor, type TipoId } from '../shared/tipos'
+import { compactarMundo, listarBackups } from './backup'
+import { lerArquivoPropriedades } from './config'
+import { lerJogadores } from './jogadores'
 import { ErroApp, detalhar } from './erros'
 import { dentroDe } from './mundo'
 import {
@@ -20,26 +23,71 @@ import { t } from '../shared/i18n'
 // Ações da tela Servidores. Regra: só o servidor ativo pode estar ligado, então trocar o ativo
 // com um servidor ligado sempre passa por desligar (com o backup de sempre) antes.
 
-// Fase M7: "Com Bia desde 13/11/2026", enquanto o servidor está passado para um amigo.
-async function emprestadoDe(s: Parameters<typeof lerInfo>[0]): Promise<string | undefined> {
-  const e = (await lerInfo(s))?.emprestado
-  return e ? textoEmprestado(e) : undefined
+// Passo 55: quantos .jar ativos tem na pasta de mods ou plugins (sem ler os arquivos).
+async function contarExtras(pasta: string, tipo: TipoId): Promise<number> {
+  const dir = EXTRAS_TIPOS[tipo]
+  if (!dir) return 0
+  const nomes = await readdir(join(pasta, dir)).catch(() => [])
+  return nomes.filter((n) => n.toLowerCase().endsWith('.jar')).length
+}
+
+// Os jogadores do servidor ligado. Confere de novo, sem await entre a conferência e a leitura,
+// que este ainda é o ativo e está ligado (a lista de jogadores é a do servidor ativo).
+async function jogadoresDe(
+  id: string,
+  pasta: string
+): Promise<{ online: number; max: number } | null> {
+  const props = await lerArquivoPropriedades(pasta).catch(() => new Map<string, string>())
+  const { ativo } = await lerIndice()
+  if (ativo !== id || lerEstado() !== 'ligado') return null
+  return { online: lerJogadores().length, max: Number(props.get('max-players')) || 20 }
 }
 
 export async function listarServidores(): Promise<ItemServidor[]> {
   const indice = await lerIndice()
   return Promise.all(
-    indice.servidores.map(async (s) => ({
-      emprestado: await emprestadoDe(s),
-      id: s.id,
-      nome: s.nome,
-      tipo: s.tipo,
-      versao: s.versao,
-      ativo: s.id === indice.ativo,
-      estado: s.id === indice.ativo ? lerEstado() : 'desligado',
-      icone: await lerIcone(s.pasta)
-    }))
+    indice.servidores.map(async (s): Promise<ItemServidor> => {
+      const info = await lerInfo(s)
+      const estado = s.id === indice.ativo ? lerEstado() : 'desligado'
+      const backups = info ? await listarBackups(info).catch(() => []) : []
+      return {
+        // Fase M7: "Com Bia desde 13/11/2026", enquanto o servidor está passado para um amigo.
+        emprestado: info?.emprestado ? textoEmprestado(info.emprestado) : undefined,
+        id: s.id,
+        nome: s.nome,
+        tipo: s.tipo,
+        versao: s.versao,
+        ativo: s.id === indice.ativo,
+        estado,
+        icone: await lerIcone(s.pasta),
+        modpack: info?.modpack?.nome ?? null,
+        extras: await contarExtras(s.pasta, s.tipo),
+        ultimoBackup: backups.reduce<string | null>((a, b) => (a && a > b.data ? a : b.data), null),
+        jogadores: estado === 'ligado' ? await jogadoresDe(s.id, s.pasta) : null
+      }
+    })
   )
+}
+
+// Tamanho da pasta de cada servidor, à parte da lista: somar uma pasta grande demora, e a lista
+// aparece antes. Chamado uma vez por abertura da tela.
+export async function tamanhosDosServidores(): Promise<Record<string, number>> {
+  const indice = await lerIndice()
+  const pares = await Promise.all(
+    indice.servidores.map(async (s) => [s.id, await tamanhoDaPasta(s.pasta)] as const)
+  )
+  return Object.fromEntries(pares)
+}
+
+async function tamanhoDaPasta(caminho: string): Promise<number> {
+  const entradas = await readdir(caminho, { withFileTypes: true }).catch(() => [])
+  let total = 0
+  for (const e of entradas) {
+    const filho = join(caminho, e.name)
+    if (e.isDirectory()) total += await tamanhoDaPasta(filho)
+    else if (e.isFile()) total += (await stat(filho).catch(() => null))?.size ?? 0
+  }
+  return total
 }
 
 export async function ativarServidor(id: unknown): Promise<void> {

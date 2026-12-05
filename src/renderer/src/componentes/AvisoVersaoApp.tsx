@@ -36,7 +36,7 @@ export function AvisoVersaoApp(): React.JSX.Element | null {
   return (
     <div
       role="status"
-      className="anim-aviso fixed right-4 bottom-4 z-(--z-avisos) flex w-[380px] max-w-[calc(100vw-32px)] flex-col gap-2 border-2 border-linha bg-panel p-4 shadow-lg"
+      className="anim-aviso fixed right-4 bottom-4 z-(--z-avisos) flex w-[25.3333rem] max-w-[calc(100vw-32px)] flex-col gap-2 border-2 border-linha bg-panel p-4 shadow-lg"
     >
       <div className="text-sm font-bold">
         {aviso.pronta
@@ -44,10 +44,10 @@ export function AvisoVersaoApp(): React.JSX.Element | null {
           : t('avisoVersaoApp.hubsquareDisponivel', { versao: aviso.versao })}
       </div>
       {aviso.pronta && (
-        <p className="text-[13px]">{t('avisoVersaoApp.prontaTexto', { versao: aviso.versao })}</p>
+        <p className="text-meta">{t('avisoVersaoApp.prontaTexto', { versao: aviso.versao })}</p>
       )}
       {aviso.esperando && (
-        <p className="text-[13px] font-bold text-warning">{ESPERA[aviso.esperando]()}</p>
+        <p className="text-meta font-bold text-warning">{ESPERA[aviso.esperando]()}</p>
       )}
       {notas}
       <div className="flex flex-wrap justify-end gap-2 pt-1">

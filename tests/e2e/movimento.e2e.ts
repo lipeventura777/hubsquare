@@ -4,10 +4,10 @@ import { type Page } from '@playwright/test'
 import { area, criarPeloAssistente, expect, pagina, test } from './apoio'
 import { MC, type Simulado } from './simulado'
 
-// Fase P8: movimento limpo. A tela nova monta na hora do clique (a antiga só some por cima, sem
-// receber cliques), navegar rápido não deixa telas sobrando, o esqueleto do Explorar tem o
-// formato dos cards, e com "Reduzir animações" nada se mexe por transform. Prints em
-// .teste/prints-p8/.
+// Fase P8 e Passo 59: movimento limpo. A tela nova monta na hora do clique no lugar da antiga e
+// só clareia (até 150 ms), navegar rápido não deixa telas sobrando, o esqueleto do Explorar
+// aparece na hora no formato dos cards, e com "Reduzir animações" a troca não tem transição e nada
+// se mexe por transform. Prints em .teste/prints-p8/.
 
 const PRINTS = join(__dirname, '..', '..', '.teste', 'prints-p8')
 
@@ -20,10 +20,16 @@ function buscaLenta(s: Simulado): void {
   }))
 }
 
-const camadas = (j: Page): Promise<{ total: number; inertes: number }> =>
+// As telas montadas e a animação de entrada da que está no ar.
+const telas = (j: Page): Promise<{ total: number; animacao: string; ms: number }> =>
   j.evaluate(() => {
     const filhos = [...document.querySelectorAll('main.vidro-painel > div')]
-    return { total: filhos.length, inertes: filhos.filter((d) => d.hasAttribute('inert')).length }
+    const estilo = getComputedStyle(filhos[0])
+    return {
+      total: filhos.length,
+      animacao: estilo.animationName,
+      ms: parseFloat(estilo.animationDuration) * 1000
+    }
   })
 
 test('movimento: tela nova na hora, navegação rápida, esqueleto do Explorar e modal', async ({
@@ -36,30 +42,32 @@ test('movimento: tela nova na hora, navegação rápida, esqueleto do Explorar e
   const j = a.janela
   await criarPeloAssistente(j, 'Servidor Movimento', MC)
 
-  // A tela nova já está montada logo depois do clique; a antiga fica inerte por cima e some.
+  // Logo depois do clique só a tela nova está montada, entrando com um fade de até 150 ms.
   await pagina(j, 'Opções')
-  await expect(j.getByRole('button', { name: 'Gerar relatório de erro' })).toBeVisible()
+  await expect(j.getByTestId('opcoes-do-servidor')).toBeVisible()
   await pagina(j, 'Jogadores')
-  const logo = await camadas(j)
-  expect(logo.total - logo.inertes).toBe(1)
-  await expect.poll(() => camadas(j)).toEqual({ total: 1, inertes: 0 })
+  const logo = await telas(j)
+  expect(logo.total).toBe(1)
+  expect(logo.animacao).toBe('aparecer')
+  expect(logo.ms).toBeLessThanOrEqual(150)
 
-  // Cinco telas bem rápido: no fim sobra só a última, sem nada inerte.
+  // Cinco telas bem rápido: no fim sobra só a última.
   for (const p of ['Console', 'Mundos', 'Cópias de segurança', 'Jogadores', 'Mods']) {
     await pagina(j, p)
   }
-  await expect.poll(() => camadas(j)).toEqual({ total: 1, inertes: 0 })
+  expect((await telas(j)).total).toBe(1)
 
-  // Explorar carregando: esqueleto no formato dos cards (só depois de 150 ms).
-  await j.getByRole('tab', { name: 'Explorar', exact: true }).click()
-  const esqueleto = j.locator('.esqueleto-atraso').first()
+  // Explorar carregando: esqueleto no formato dos cards, na hora.
+  await pagina(j, 'Mods', 'Explorar')
+  const esqueleto = j.locator('[data-esqueleto]').first()
   await expect(esqueleto).toBeVisible()
+  expect(await esqueleto.evaluate((e) => getComputedStyle(e).animationName)).toBe('none')
   await j.waitForTimeout(400)
   await j.screenshot({ path: join(PRINTS, 'explorar-carregando.png') })
   await expect(esqueleto).toHaveCount(0, { timeout: 5000 })
   await j.screenshot({ path: join(PRINTS, 'explorar-carregado.png') })
 
-  // Troca Serv/Play: no meio (60 ms) e no fim.
+  // Troca de grupo na barra (Passo 54: troca de página comum): no meio (60 ms) e no fim.
   await area(j, 'PlaySquare')
   await j.waitForTimeout(60)
   await j.screenshot({ path: join(PRINTS, 'troca-area-meio.png') })
@@ -68,7 +76,7 @@ test('movimento: tela nova na hora, navegação rápida, esqueleto do Explorar e
   await area(j, 'ServSquare')
 
   // Modal: no meio da entrada (80 ms) e aberto.
-  await pagina(j, 'Opções')
+  await pagina(j, 'Registro de eventos', 'Ações do app')
   await j.getByRole('button', { name: 'Gerar relatório de erro' }).click()
   await j.waitForTimeout(80)
   await j.screenshot({ path: join(PRINTS, 'modal-entrando.png') })
@@ -77,7 +85,7 @@ test('movimento: tela nova na hora, navegação rápida, esqueleto do Explorar e
   await j.screenshot({ path: join(PRINTS, 'modal-aberto.png') })
 })
 
-test('Reduzir animações: trocar de tela e de área não anima transform', async ({ abrir }) => {
+test('Reduzir animações: troca de tela sem transição e nada anima transform', async ({ abrir }) => {
   const a = await abrir('reduzido', (p) => {
     const dados = join(p, 'appData', 'HubSquare')
     mkdirSync(dados, { recursive: true })
@@ -108,12 +116,13 @@ test('Reduzir animações: trocar de tela e de área não anima transform', asyn
   for (const p of ['Opções', 'Jogadores', 'Mundos', 'Mods']) {
     await pagina(j, p)
     vistos.push(...(await comTransform()))
+    expect((await telas(j)).animacao).toBe('none')
   }
   await area(j, 'PlaySquare')
   vistos.push(...(await comTransform()))
   await area(j, 'ServSquare')
   vistos.push(...(await comTransform()))
-  await pagina(j, 'Opções')
+  await pagina(j, 'Registro de eventos', 'Ações do app')
   await j.getByRole('button', { name: 'Gerar relatório de erro' }).click()
   vistos.push(...(await comTransform()))
   expect(vistos).toEqual([])

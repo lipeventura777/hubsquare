@@ -92,7 +92,7 @@ export function CartaoFundo({
       }`}
     >
       <span className="relative block aspect-video w-full overflow-hidden">{children}</span>
-      {!pequeno && <span className="truncate px-3 py-2 text-[13px] font-bold">{rotulo}</span>}
+      {!pequeno && <span className="truncate px-3 py-2 text-meta font-bold">{rotulo}</span>}
     </button>
   )
 }
@@ -119,7 +119,7 @@ export function GradeBiomas({
       ).map(([titulo, lista]) =>
         pequeno ? null : (
           <div key={titulo} className="flex flex-col gap-2">
-            <p className="text-xs font-bold tracking-[.02em] text-muted uppercase">{titulo}</p>
+            <p className="text-meta font-semibold text-texto-suave">{titulo}</p>
             <div
               role="radiogroup"
               aria-label={t('escolherFundo.biomas', { toLowerCase: titulo.toLowerCase() })}
@@ -255,7 +255,7 @@ export function AjustesImagem({
         ? t('escolherFundo.escurecer', { v: -v })
         : t('escolherFundo.clarear', { v })
   return (
-    <div className="flex flex-col gap-3 text-[13px]">
+    <div className="flex flex-col gap-3 text-meta">
       <div
         role="radiogroup"
         aria-label={t('escolherFundo.enquadramento')}
@@ -295,7 +295,7 @@ export function AjustesImagem({
           }}
           onPointerMove={(e) => arrastando.current && foco(e)}
           onPointerUp={() => (arrastando.current = false)}
-          className="relative aspect-video w-full max-w-[320px] cursor-crosshair touch-none overflow-hidden rounded-(--raio-pequeno) border border-linha bg-panel-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="relative aspect-video w-full max-w-[21.3333rem] cursor-crosshair touch-none overflow-hidden rounded-(--raio-pequeno) border border-linha bg-panel-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <img
             src={url}
@@ -432,7 +432,7 @@ export function PainelFundo({
   ]
 
   return (
-    <div className="flex w-[380px] max-w-[calc(100vw-48px)] flex-col gap-3">
+    <div className="flex w-[25.3333rem] max-w-[calc(100vw-48px)] flex-col gap-3">
       <p className="font-bold">{titulo}</p>
       <div
         role="radiogroup"
@@ -511,7 +511,7 @@ export function PainelFundo({
           <button
             type="button"
             onClick={() => setConfirmar(true)}
-            className="text-[13px] underline hover:text-accent"
+            className="text-meta underline hover:text-accent"
           >
             {t('escolherFundo.usarEsteFundoEmTodas')}
           </button>
@@ -523,7 +523,7 @@ export function PainelFundo({
               setModo('app')
               definir(null)
             }}
-            className="text-[13px] underline hover:text-accent"
+            className="text-meta underline hover:text-accent"
           >
             {t('escolherFundo.voltarAoFundoDoApp')}
           </button>

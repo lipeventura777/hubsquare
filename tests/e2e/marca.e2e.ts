@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Page } from '@playwright/test'
-import { criarPeloAssistente, expect, test } from './apoio'
+import { criarPeloAssistente, expect, test, pagina } from './apoio'
 import { MC } from './simulado'
 
 // Logo nova (cubo chunk): a marca aparece no topo da barra lateral (pequena, 32 px, com o nome),
@@ -30,9 +30,9 @@ for (const bioma of ['diaClaro', 'noite'] as const) {
     })
     const j = a.janela
 
-    // Boas-vindas: a completa de 72 px.
+    // Boas-vindas: a completa de 56 px (Passo 58; a completa vale de 56 px para cima).
     await expect(j.getByText('Bem-vindo ao HubSquare')).toBeVisible()
-    expect(await versoes(j)).toEqual([{ tamanho: 72, versao: 'completa' }])
+    expect(await versoes(j)).toEqual([{ tamanho: 56, versao: 'completa' }])
     await j.waitForTimeout(300)
     await j.screenshot({ path: join(PRINTS, `boas-vindas-${bioma}.png`) })
 
@@ -40,7 +40,7 @@ for (const bioma of ['diaClaro', 'noite'] as const) {
     // Quem clica em "Vou hospedar servidores" é o criarPeloAssistente (clicar aqui também travava
     // quando a tela antiga ainda estava saindo, num PC mais lento).
     await criarPeloAssistente(j, 'Servidor Marca', MC)
-    const nav = j.getByRole('navigation')
+    const nav = j.getByTestId('barra-lateral')
     await expect(nav.getByText('Hub', { exact: true })).toBeVisible()
     await expect(nav.getByText('Square', { exact: true })).toBeVisible()
     expect(await versoes(j)).toEqual([{ tamanho: 32, versao: 'pequena' }])
@@ -52,8 +52,8 @@ for (const bioma of ['diaClaro', 'noite'] as const) {
     })
 
     // Sobre: a completa de 64 px com o nome (e a pequena da barra lateral continua lá).
-    await j.getByRole('button', { name: 'Aparência' }).click()
-    await j.getByRole('tab', { name: 'Sobre' }).click()
+    await pagina(j, 'Registro de eventos', 'Ações do app')
+    await j.locator('[data-grupo="Sobre"]').scrollIntoViewIfNeeded()
     await expect.poll(() => versoes(j)).toContainEqual({ tamanho: 64, versao: 'completa' })
     await j.waitForTimeout(400)
     await j.screenshot({ path: join(PRINTS, `sobre-${bioma}.png`) })

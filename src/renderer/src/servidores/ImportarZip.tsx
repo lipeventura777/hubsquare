@@ -1,3 +1,4 @@
+import { recarregarNoServidor } from '../estrutura/navegar'
 import { useEffect, useState } from 'react'
 import {
   NOMES_TIPOS,
@@ -8,12 +9,18 @@ import {
 } from '../../../shared/tipos'
 import { MensagemErro } from '../componentes/MensagemErro'
 import { BarraProgresso } from '../componentes/movimento'
-import { Botao, CaixaSelecao, Campo, Dialogo, Selecao } from '../componentes/ui'
+import { CaixaSelecao, Campo, Dialogo, Selecao } from '../componentes/ui'
 import { t } from '../../../shared/i18n'
 
 // "Importar de arquivo .zip": escolhe o arquivo, mostra o que foi achado (servidor inteiro ou
 // só o mundo) e pergunta nome, tipo, versão e o EULA antes de criar o servidor novo.
-export function ImportarZip({ bloqueado }: { bloqueado: boolean }): React.JSX.Element {
+// Passo 55: virou um gancho; quem chama põe o gatilho (item do menu Importar ou botão do estado
+// vazio) e desenha "elementos" (o erro e o diálogo).
+export function useImportarZip(): {
+  escolher: () => Promise<void>
+  abrindo: boolean
+  elementos: React.ReactNode
+} {
   const [analise, setAnalise] = useState<AnaliseZip | null>(null)
   const [nome, setNome] = useState('')
   const [tipo, setTipo] = useState<TipoId>('paper')
@@ -74,17 +81,11 @@ export function ImportarZip({ bloqueado }: { bloqueado: boolean }): React.JSX.El
     setCriando(false)
     setProgresso(null)
     if (!r.ok) return setErroDialogo(r.erro)
-    location.reload() // o servidor novo vira o ativo; todas as telas leem de novo
+    recarregarNoServidor() // o servidor novo vira o ativo; todas as telas leem de novo
   }
 
-  return (
+  const elementos = (
     <>
-      <Botao onClick={escolher} disabled={bloqueado || abrindo} className="w-full">
-        {abrindo ? t('importarZip.abrindo') : t('importarZip.importarDeArquivoZip')}
-      </Botao>
-      {bloqueado && (
-        <p className="mt-2 text-xs text-muted">{t('importarZip.desligueOServidorParaImportar')}</p>
-      )}
       {erro && (
         <div className="mt-3">
           <MensagemErro erro={erro} />
@@ -103,7 +104,7 @@ export function ImportarZip({ bloqueado }: { bloqueado: boolean }): React.JSX.El
         }}
       >
         {analise && (
-          <div className="flex flex-col gap-3 text-[13px]">
+          <div className="flex flex-col gap-3 text-meta">
             <p>
               {t('importarZip.em')} <b>{analise.arquivo}</b> {t('importarZip.achei')}{' '}
               {analise.conteudo === 'servidor'
@@ -182,4 +183,5 @@ export function ImportarZip({ bloqueado }: { bloqueado: boolean }): React.JSX.El
       </Dialogo>
     </>
   )
+  return { escolher, abrindo, elementos }
 }

@@ -50,7 +50,7 @@ export function Markdown({ texto }: { texto: string }): React.JSX.Element {
   return (
     // O HTML já passou pelo DOMPurify (htmlSeguro).
     <div
-      className="markdown text-[13px] leading-relaxed"
+      className="markdown text-meta leading-relaxed"
       dangerouslySetInnerHTML={{ __html: html }}
     />
   )

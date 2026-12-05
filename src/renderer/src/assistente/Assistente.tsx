@@ -158,15 +158,15 @@ export function Assistente({
         <div className="flex items-center gap-3">
           <Logo tamanho={32} />
           <div>
-            <div className="texto-pixel text-[22px]">{tx('assistente.bemVindoAoHubsquare')}</div>
-            <div className="text-[13px] text-muted">{tx('assistente.vamosCriarOSeuServidor')}</div>
+            <div className="texto-pixel text-secao">{tx('assistente.bemVindoAoHubsquare')}</div>
+            <div className="text-meta text-muted">{tx('assistente.vamosCriarOSeuServidor')}</div>
           </div>
         </div>
         <BarraDeEtapas etapa={etapa} />
       </header>
 
       <div className="vidro-painel m-2.5 min-h-0 flex-1 overflow-auto">
-        <div className="mx-auto flex w-full max-w-[720px] flex-col gap-10 p-10">
+        <div className="mx-auto flex w-full max-w-[48rem] flex-col gap-10 p-10">
           {etapa === 0 && (
             <Secao titulo={tx('assistente.queTipoDeServidor')}>
               <div className="grid grid-cols-2 gap-3">
@@ -180,7 +180,7 @@ export function Assistente({
                       tipo === t ? 'border-accent' : 'border-linha hover:border-muted'
                     }`}
                   >
-                    <span className="text-[13px] font-bold">
+                    <span className="text-meta font-bold">
                       {NOMES_TIPOS[t]}
                       {t === 'paper' && (
                         <span className="ml-2 bg-accent px-1.5 py-0.5 text-xs text-accent-text">
@@ -188,7 +188,7 @@ export function Assistente({
                         </span>
                       )}
                     </span>
-                    <span className="text-[13px] text-muted">{DESCRICOES[t]}</span>
+                    <span className="text-meta text-muted">{DESCRICOES[t]}</span>
                   </button>
                 ))}
               </div>
@@ -202,7 +202,7 @@ export function Assistente({
 
           {etapa === 1 && (
             <Secao titulo={tx('assistente.qualVersaoDoJogo')}>
-              <p className="text-[13px] text-muted">{tx('assistente.useAMesmaVersaoQue')}</p>
+              <p className="text-meta text-muted">{tx('assistente.useAMesmaVersaoQue')}</p>
               <Selecao
                 value={versao}
                 disabled={!versoes}
@@ -244,7 +244,7 @@ export function Assistente({
                 nome={nome.trim() || tx('assistente.meuServidor')}
               />
               <Secao titulo={tx('assistente.whitelist')}>
-                <label className="flex flex-col gap-1 text-[13px]">
+                <label className="flex flex-col gap-1 text-meta">
                   {tx('assistente.seuNomeNoJogoOpcional')}
                   <Campo
                     value={meuNome}
@@ -260,7 +260,7 @@ export function Assistente({
 
           {etapa === 4 && (
             <Secao titulo={tx('assistente.termosDeUsoDoJogo')}>
-              <p className="text-[13px] text-muted">{tx('assistente.paraRodarUmServidorVoce')}</p>
+              <p className="text-meta text-muted">{tx('assistente.paraRodarUmServidorVoce')}</p>
               <CaixaSelecao marcada={eula} disabled={criando} aoMudar={setEula}>
                 {tx('assistente.liEAceitoO')}{' '}
                 <a
@@ -273,7 +273,7 @@ export function Assistente({
                 </a>
               </CaixaSelecao>
               {criando && progresso && (
-                <div className="flex flex-col gap-1 text-[13px]">
+                <div className="flex flex-col gap-1 text-meta">
                   <span>{progresso.etapa}</span>
                   <BarraProgresso
                     rotulo={progresso.etapa}
@@ -343,7 +343,7 @@ export function BarraDeEtapas({
             <div className="flex w-20 flex-col items-center gap-1">
               <span
                 aria-current={atual ? 'step' : undefined}
-                className={`flex h-8 w-8 items-center justify-center text-[13px] font-bold ${
+                className={`flex h-8 w-8 items-center justify-center text-meta font-bold ${
                   feita || atual ? 'bg-accent text-accent-text' : 'bg-panel-2 text-muted'
                 }`}
               >

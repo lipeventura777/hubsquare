@@ -1,4 +1,5 @@
 import { IconeFavorito } from '../icones'
+import { ArteHubSquare } from '../componentes/ArteHubSquare'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { EstadoServidor, ErroTela, LinhaConsole } from '../../../shared/tipos'
 import { sugerir, type NoComando } from '../../../shared/comandos'
@@ -164,7 +165,7 @@ export function Console({
   const aceita = estado === 'ligando' || estado === 'ligado'
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col border border-linha bg-console font-mono text-[13px]">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--raio-pequeno) border border-borda bg-console font-mono text-meta">
       <div
         ref={caixa}
         onScroll={aoRolar}
@@ -172,6 +173,7 @@ export function Console({
         aria-label={t('console.consoleDoServidor')}
         className="min-h-0 flex-1 overflow-auto p-3 break-all whitespace-pre-wrap"
       >
+        <ArteHubSquare onde="console" />
         {linhas.map((l) => (
           <div
             key={l.n}
@@ -197,7 +199,7 @@ export function Console({
             id="sugestoes-console"
             role="listbox"
             aria-label={t('console.sugestoes')}
-            className="max-h-64 min-w-56 border border-linha bg-console py-1 font-mono text-[13px] shadow-xl"
+            className="max-h-64 min-w-56 rounded-(--raio-pequeno) border border-borda bg-console py-1 font-mono text-meta shadow-xl"
           >
             {sugestoes.opcoes.map((o, i) => (
               <li key={o} role="option" aria-selected={i === escolhida}>
@@ -213,7 +215,7 @@ export function Console({
                 </button>
               </li>
             ))}
-            <li className="px-3 pt-1 text-[11px] text-console-muted">
+            <li className="px-3 pt-1 text-selo text-console-muted">
               {t('console.tabCompletaEscolheEscFecha')}
             </li>
           </ul>
@@ -227,8 +229,8 @@ export function Console({
           role="dialog"
           rotulo={t('console.comandosFavoritosEHistorico')}
         >
-          <div className="flex w-96 max-w-[calc(100vw-16px)] flex-col border border-linha bg-console p-2 font-mono text-[12px] shadow-xl">
-            <p className="px-1 pb-1 font-sans text-xs font-bold text-console-muted uppercase">
+          <div className="flex w-96 max-w-[calc(100vw-16px)] flex-col rounded-(--raio-pequeno) border border-borda bg-console p-2 font-mono text-selo shadow-xl">
+            <p className="px-1 pb-1 font-sans text-meta font-semibold text-console-muted">
               {t('console.favoritos')}
             </p>
             {!favoritos.length && (
@@ -258,7 +260,7 @@ export function Console({
                 </button>
               </div>
             ))}
-            <p className="px-1 pt-2 pb-1 font-sans text-xs font-bold text-console-muted uppercase">
+            <p className="px-1 pt-2 pb-1 font-sans text-meta font-semibold text-console-muted">
               {t('console.historico')}
             </p>
             {[...historico]

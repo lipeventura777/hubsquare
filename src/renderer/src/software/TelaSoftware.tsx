@@ -105,13 +105,13 @@ export function TelaSoftware(): React.JSX.Element {
   }
 
   return (
-    <PaginaAjustes grade="grade-software">
+    <PaginaAjustes>
       <Secao titulo={t('telaSoftware.atual')}>
         <CardPainel titulo={t('telaSoftware.softwareDoServidor')}>
-          <p className="texto-pixel text-[22px]">
+          <p className="texto-pixel text-secao">
             {NOMES_TIPOS[info.tipo]} {info.versao}
           </p>
-          <p className="text-[13px] text-muted">{t('telaSoftware.java', { java: info.java })}</p>
+          <p className="text-meta text-muted">{t('telaSoftware.java', { java: info.java })}</p>
         </CardPainel>
       </Secao>
 
@@ -128,14 +128,14 @@ export function TelaSoftware(): React.JSX.Element {
                 tipo === t ? 'border-accent' : 'border-linha hover:border-muted'
               }`}
             >
-              <span className="text-[13px] font-bold">{NOMES_TIPOS[t]}</span>
+              <span className="text-meta font-bold">{NOMES_TIPOS[t]}</span>
               <span className="text-xs text-muted">{DESCRICOES[t]}</span>
             </button>
           ))}
         </div>
 
         <div className="flex flex-wrap items-end gap-3">
-          <label className="flex w-60 flex-col gap-1 text-[13px]">
+          <label className="flex w-60 flex-col gap-1 text-meta">
             {t('telaSoftware.versaoDoJogo')}
             <Selecao value={versao} disabled={!versoes} onChange={(e) => setVersao(e.target.value)}>
               {!versoes && <option>{t('telaSoftware.carregando')}</option>}
@@ -208,7 +208,7 @@ export function TelaSoftware(): React.JSX.Element {
             </CaixaSelecao>
           )}
           {trocando && progresso && (
-            <div className="flex flex-col gap-1 text-[13px]">
+            <div className="flex flex-col gap-1 text-meta">
               <span>{progresso.etapa}</span>
               <BarraProgresso
                 rotulo={progresso.etapa}

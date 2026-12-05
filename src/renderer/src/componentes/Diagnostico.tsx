@@ -104,7 +104,7 @@ export function BotaoDiagnostico({
         aoCancelar={() => setAberto(false)}
         acao={{ rotulo: t('diagnostico.conferirDeNovo'), aoClicar: () => void conferir(), ocupado }}
       >
-        <div className="flex min-w-0 flex-col gap-3 text-[13px]">
+        <div className="flex min-w-0 flex-col gap-3 text-meta">
           {erro && <MensagemErro erro={erro} />}
           {!linhas && !erro && <Esqueleto linhas={4} />}
           {linhas && (
