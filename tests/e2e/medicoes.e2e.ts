@@ -17,6 +17,7 @@ import {
   area,
   criarPeloAssistente,
   expect,
+  ligarServidorFalso,
   pagina,
   pastaServidor,
   pngDeTeste,
@@ -331,6 +332,27 @@ test('@medicao desempenho do app', async ({ abrir, simulado }) => {
       await expect(j.locator('[data-nav="Servidores"][aria-current="page"]')).toBeVisible()
       trocas.push(Date.now() - t1)
       anotar('troca', mediana(trocas))
+      // Passo 63: do clique em Desligar até o Ligar ser aceito (servidor falso; o Java de verdade
+      // salvando o mundo fica no teste @lento religar.e2e.ts). Tenta o Ligar a cada 25 ms.
+      if (!SO_TROCA) {
+        await ligarServidorFalso(a)
+        await pagina(j, 'Painel')
+        const botao = j.getByTestId('ligar-desligar')
+        await botao.click()
+        await expect(botao).toHaveText('Desligar', { timeout: 60_000 })
+        const t2 = Date.now()
+        await botao.click()
+        await expect
+          .poll(async () => (await j.evaluate(() => window.api.ligar())).ok, {
+            timeout: 120_000,
+            intervals: [25]
+          })
+          .toBe(true)
+        anotar('religar', Date.now() - t2)
+        await expect(botao).toHaveText('Desligar', { timeout: 60_000 })
+        await botao.click()
+        await expect(botao).toHaveText('Ligar', { timeout: 60_000 })
+      }
       await a.app.close()
     }
     // e. Memória depois de 3 min parado e CPU com o fundo animado.
@@ -393,6 +415,7 @@ test('@medicao desempenho do app', async ({ abrir, simulado }) => {
     ['explorar', 'Abrir o Explorar até a primeira imagem', 'ms'],
     ['busca', 'Uma busca no Explorar até a primeira imagem', 'ms'],
     ['troca', 'Troca entre telas e áreas (mediana)', 'ms'],
+    ['religar', 'Desligar até poder religar (servidor falso, mundo pequeno)', 'ms'],
     ['memPrincipal', `Memória do processo principal depois de ${PARADO_S} s parado`, 'MB'],
     ['memJanela', `Memória da janela depois de ${PARADO_S} s parado`, 'MB'],
     ['cpuNaTela', 'CPU com o fundo animado na tela (10 s)', '%'],

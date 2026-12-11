@@ -144,6 +144,7 @@ import {
   visaoGeral
 } from './desempenho'
 import { lerAutomacao, salvarAutomacao } from './automacao'
+import { dispensarQueda, lerQueda } from './religar'
 import { lerAcoes } from './acoes'
 import {
   ativarCelular,
@@ -179,19 +180,31 @@ import {
   desligar,
   enviarComando,
   exigirServidor,
+  forcarDesligamento,
   lerConsole,
   lerEstado,
   ligar,
   ligarMesmoEmprestado,
   listarVersoes,
   esperarTarefas,
+  avisarTravado,
+  desligarAteDemorar,
   impedirLigar,
   reiniciar,
   servidorAtual
 } from './servidor'
 import { comServidorDesligado } from './servidor'
 import {
+  conferiTampa,
+  devolverAoSair,
+  estadoEnergia,
+  iniciarEnergia,
+  mudarEnergia
+} from './energia'
+import {
   alertaBackups,
+  escolherCopiaExtra,
+  estadoCopiaExtra,
   apagarBackups,
   listarBackups,
   protegerBackup,
@@ -205,6 +218,7 @@ import { esconderAvisoOnline, estadoOnlineMode } from './avisoOnline'
 import { entrar, estadoDaConta, sair } from './conta'
 import { aoMudarIdioma, escolherIdioma, estadoIdioma, iniciarIdioma } from './idioma'
 import { abrirPastaDoServidor, renomearServidor } from './renomear'
+import { duplicarServidor, previaDuplicar } from './duplicar'
 import { analisarZip, criarDeZip } from './importarZip'
 import {
   analisarHubserver,
@@ -339,6 +353,7 @@ import {
   escolherImagemInstalacao,
   jogar,
   listarInstalacoes,
+  escolherEntrarDireto,
   atualizacoesDasInstalacoes,
   versoesDoLoader
 } from './instalacoes'
@@ -565,6 +580,13 @@ app.whenReady().then(async () => {
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
 
   aoAvisar(avisarJanelas)
+  // Passo 63, parte B. Também devolve a ação da tampa se o app fechou de repente com ela trocada.
+  await iniciarEnergia().catch(registrarErro('index.ts', 'iniciar o bloqueio de suspensão'))
+  ipcMain.handle('energia:estado', (_e, comNotebook: unknown) =>
+    tentar(() => estadoEnergia(comNotebook !== false))
+  )
+  ipcMain.handle('energia:mudar', (_e, v: unknown) => tentar(() => mudarEnergia(v)))
+  ipcMain.handle('energia:conferiTampa', () => tentar(async () => conferiTampa()))
   const progresso = (p: unknown): void => avisarJanelas('download:progresso', p)
 
   ipcMain.handle('app:versao', () => app.getVersion())
@@ -577,6 +599,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('servidor:ligar', () => tentar(ligar))
   ipcMain.handle('servidor:ligarEmprestado', () => tentar(ligarMesmoEmprestado))
   ipcMain.handle('servidor:desligar', () => tentar(desligar))
+  ipcMain.handle('servidor:forcar', () => tentar(async () => forcarDesligamento()))
   ipcMain.handle('servidor:comando', (_e, comando: unknown) => tentar(() => enviarComando(comando)))
   ipcMain.handle('servidor:console', () => lerConsole())
   ipcMain.handle('servidor:reiniciar', () => tentar(reiniciar))
@@ -595,6 +618,16 @@ app.whenReady().then(async () => {
   )
   ipcMain.handle('servidores:apagar', (_e, id: unknown, confirmacao: unknown) =>
     tentar(() => apagarServidor(id, confirmacao))
+  )
+  // Passo 65 (D): Duplicar. A prévia mostra nome, porta, tamanho e espaço livre antes.
+  ipcMain.handle('servidores:previaDuplicar', (_e, id: unknown) => tentar(() => previaDuplicar(id)))
+  // abrir: a cópia vira o servidor ativo ("Testar numa cópia antes").
+  ipcMain.handle('servidores:duplicar', (_e, id: unknown, abrir: unknown) =>
+    tentar(async () => {
+      const novo = await duplicarServidor(id)
+      if (abrir === true) await ativarServidor(novo)
+      return novo
+    })
   )
   ipcMain.handle('importar:analisar', (e) =>
     tentar(() => analisarZip(BrowserWindow.fromWebContents(e.sender)))
@@ -902,6 +935,8 @@ app.whenReady().then(async () => {
 
   // Automação e ações do app (Fase 19).
   ipcMain.handle('automacao:ler', () => comServidor(lerAutomacao))
+  ipcMain.handle('religar:ler', () => tentar(async () => lerQueda()))
+  ipcMain.handle('religar:dispensar', () => tentar(async () => dispensarQueda()))
   ipcMain.handle('automacao:salvar', (_e, valor: unknown) =>
     comServidor((i) => salvarAutomacao(i, valor))
   )
@@ -967,6 +1002,9 @@ app.whenReady().then(async () => {
 
   // PlaySquare: instalações e Jogar pelo launcher oficial (Fase P1).
   ipcMain.handle('instalacoes:listar', () => tentar(listarInstalacoes))
+  ipcMain.handle('instalacoes:entrarDireto', (_e, id: unknown, valor: unknown) =>
+    tentar(() => escolherEntrarDireto(id, valor))
+  )
   ipcMain.handle('instalacoes:atualizacoes', () => tentar(atualizacoesDasInstalacoes))
   ipcMain.handle('instalacoes:versoes', (_e, loader: unknown) =>
     tentar(() => versoesDoLoader(loader))
@@ -1201,6 +1239,11 @@ app.whenReady().then(async () => {
   ipcMain.handle('backups:apagar', (_e, arquivos: unknown, nome: unknown) =>
     comServidor((i) => apagarBackups(i, arquivos, nome))
   )
+  // Passo 65 (C3): cópia extra numa pasta escolhida pela pessoa.
+  ipcMain.handle('backups:copiaExtra', () => comServidor(estadoCopiaExtra))
+  ipcMain.handle('backups:escolherCopiaExtra', (e, ligar: unknown) =>
+    comServidor((i) => escolherCopiaExtra(i, BrowserWindow.fromWebContents(e.sender), ligar))
+  )
   ipcMain.handle('backups:proteger', (_e, arquivo: unknown, protegido: unknown) =>
     comServidor((i) => protegerBackup(i, arquivo, protegido))
   )
@@ -1230,13 +1273,28 @@ app.whenReady().then(async () => {
 // Sair (pela bandeja ou pelo Windows): impede o servidor de ligar, desliga do jeito certo,
 // espera o backup terminar e só então fecha. Assim o Java nunca fica rodando sozinho.
 let pronto = false
+let esperandoParaSair = false
+// Passo 64: o Java não fechou 60 s depois do "stop". A janela volta (mesmo da bandeja) com o
+// Forçar e o aviso de perda. Cancelar continua esperando; sair de novo mostra o aviso outra vez.
+function mostrarJavaTravado(): void {
+  abrirJanela()
+  avisarTravado('sair')
+}
 app.on('before-quit', (evento) => {
   saindo = true
   if (pronto) return
   evento.preventDefault()
+  if (esperandoParaSair) {
+    if (lerConsole().demorou) mostrarJavaTravado()
+    return
+  }
+  esperandoParaSair = true
   impedirLigar()
+  void desligarAteDemorar().then((fechou) => fechou || mostrarJavaTravado())
+  // Passo 63: sem limite de tempo para o Java salvar o mundo; depois, a tampa volta ao que era.
   desligar()
     .then(esperarTarefas)
+    .then(devolverAoSair)
     .finally(() => {
       pronto = true
       app.quit()

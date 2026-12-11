@@ -21,6 +21,7 @@ import {
   Selecao
 } from '../componentes/ui'
 import { useEstadoServidor } from '../servidor/comandos'
+import { DialogoDuplicar } from '../servidores/DuplicarServidor'
 import { t } from '../../../shared/i18n'
 
 const DESCRICOES: Record<TipoId, string> = {
@@ -43,6 +44,7 @@ export function TelaSoftware(): React.JSX.Element {
   const [trocando, setTrocando] = useState(false)
   const [progresso, setProgresso] = useState<Progresso | null>(null)
   const [erro, setErro] = useState<ErroTela | null>(null)
+  const [testar, setTestar] = useState(false)
 
   useEffect(() => window.api.aoProgredir(setProgresso), [])
 
@@ -158,6 +160,9 @@ export function TelaSoftware(): React.JSX.Element {
               {t('telaSoftware.trocarPara', { v: NOMES_TIPOS[tipo], versao })}
             </Botao>
           </span>
+          <Botao disabled={!desligado} onClick={() => setTestar(true)}>
+            {t('duplicar.testarNumaCopia')}
+          </Botao>
         </div>
 
         {mudou && (
@@ -219,6 +224,11 @@ export function TelaSoftware(): React.JSX.Element {
           )}
         </div>
       </Dialogo>
+      <DialogoDuplicar
+        servidor={testar ? info : null}
+        abrirEm={{ pagina: 'Servidor', aba: 'Configurações', secao: 'Versão e loader' }}
+        aoFechar={() => setTestar(false)}
+      />
     </PaginaAjustes>
   )
 }

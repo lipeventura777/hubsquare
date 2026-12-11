@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync, mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { join, sep } from 'node:path'
 
 // Prova do isolamento: fotografa as pastas REAIS do app (data e tamanho, 3 níveis) antes da
 // rodada e confere depois. Se algum teste tocar nelas, a rodada inteira falha.
@@ -44,10 +44,31 @@ export function guardarFoto(): void {
   writeFileSync(FOTO, JSON.stringify(fotografar()))
 }
 
+// Passo 64: o HubSquare instalado, se estiver aberto durante a rodada, grava os caches do
+// Chromium na pasta real. Só estes ficam de fora; o resto da pasta continua conferido.
+const CACHES_DO_CHROMIUM = [
+  'GPUCache',
+  'ShaderCache',
+  'GrShaderCache',
+  'DawnGraphiteCache',
+  'DawnWebGPUCache',
+  'Code Cache',
+  'DIPS',
+  'DIPS-wal'
+]
+
+export function ehCacheDoChromium(caminho: string): boolean {
+  const appData = process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming')
+  const base = join(appData, 'HubSquare') + sep
+  if (!caminho.startsWith(base)) return false
+  const primeiro = caminho.slice(base.length).split(sep)[0]
+  return CACHES_DO_CHROMIUM.includes(primeiro)
+}
+
 // Lista o que mudou (vazia = intacto).
 export function diferencas(): string[] {
   const antes = JSON.parse(readFileSync(FOTO, 'utf8')) as Record<string, string>
   const depois = fotografar()
   const caminhos = new Set([...Object.keys(antes), ...Object.keys(depois)])
-  return [...caminhos].filter((c) => antes[c] !== depois[c])
+  return [...caminhos].filter((c) => antes[c] !== depois[c] && !ehCacheDoChromium(c))
 }

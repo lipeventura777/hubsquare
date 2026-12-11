@@ -195,7 +195,20 @@ function rotas(): Record<string, Resposta> {
             '--accessToken',
             '${auth_access_token}',
             '--userType',
-            '${user_type}'
+            '${user_type}',
+            // Passo 65: as regras de quickPlay do 1.21.1 de verdade (só valem com o recurso ligado).
+            {
+              rules: [{ action: 'allow', features: { has_quick_plays_support: true } }],
+              value: ['--quickPlayPath', '${quickPlayPath}']
+            },
+            {
+              rules: [{ action: 'allow', features: { is_quick_play_singleplayer: true } }],
+              value: ['--quickPlaySingleplayer', '${quickPlaySingleplayer}']
+            },
+            {
+              rules: [{ action: 'allow', features: { is_quick_play_multiplayer: true } }],
+              value: ['--quickPlayMultiplayer', '${quickPlayMultiplayer}']
+            }
           ],
           jvm: ['-Djava.library.path=${natives_directory}', '-cp', '${classpath}']
         }

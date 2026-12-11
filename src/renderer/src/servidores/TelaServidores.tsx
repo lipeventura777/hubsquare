@@ -16,6 +16,7 @@ import { botaoIcone, classesBotao } from '../componentes/estilos'
 import { tamanho } from '../componentes/formato'
 import { IconeDoServidor } from '../componentes/IconeDoServidor'
 import { DialogoRenomear } from '../estrutura/RenomearServidor'
+import { DialogoDuplicar } from './DuplicarServidor'
 import { EVENTO_ICONE, recarregarNoServidor } from '../estrutura/navegar'
 import { useImportarZip } from './ImportarZip'
 import { DialogoPassar, useReceberServidor } from './PassarServidor'
@@ -47,6 +48,7 @@ export function TelaServidores({
   const [recado, setRecado] = useState<ItemServidor | null>(null)
   const [apagar, setApagar] = useState<ItemServidor | null>(null)
   const [passar, setPassar] = useState<ItemServidor | null>(null)
+  const [duplicar, setDuplicar] = useState<ItemServidor | null>(null)
   const [confirmacao, setConfirmacao] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<ErroTela | null>(null)
@@ -208,6 +210,14 @@ export function TelaServidores({
                   menu={[
                     { rotulo: t('telaServidores.renomear'), aoClicar: () => setRenomear(s) },
                     {
+                      rotulo:
+                        s.estado === 'desligado'
+                          ? t('duplicar.duplicar')
+                          : t('duplicar.duplicarDesligueAntes'),
+                      desabilitado: s.estado !== 'desligado',
+                      aoClicar: () => setDuplicar(s)
+                    },
+                    {
                       rotulo: t('telaServidores.recadoParaOsAmigos'),
                       aoClicar: () => setRecado(s)
                     },
@@ -286,6 +296,14 @@ export function TelaServidores({
       </Dialogo>
 
       <DialogoRenomear servidor={renomear} aoFechar={() => setRenomear(null)} />
+      <DialogoDuplicar
+        servidor={duplicar}
+        aoFechar={() => setDuplicar(null)}
+        aoDuplicar={() => {
+          carregar()
+          window.api.tamanhosDosServidores().then((r) => r.ok && setTamanhos(r.valor))
+        }}
+      />
       {passar && (
         <DialogoPassar
           key={passar.id}

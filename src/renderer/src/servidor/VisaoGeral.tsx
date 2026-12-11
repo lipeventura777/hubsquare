@@ -12,6 +12,7 @@ import { useEnderecoAtivo } from '../conexao/useEnderecoAtivo'
 import { IconeConsole, IconeCopiar } from '../icones'
 import { BotoesAtalhos } from '../comandos/Atalhos'
 import { AvisoOnlineMode, CardModsDesativados } from './AvisosDoServidor'
+import { AvisoQueda } from './AvisoQueda'
 import { CardAtualizacoes } from './CardAtualizacoes'
 import { Console } from './Console'
 import { ListaJogadores } from './ListaJogadores'
@@ -38,6 +39,7 @@ export function VisaoGeral({
   return (
     <div className="coluna-pagina flex min-h-0 flex-1 flex-col gap-4 py-6">
       {erro && <MensagemErro erro={erro} />}
+      <AvisoQueda />
       <AvisoOnlineMode key={info.id} info={info} />
       <CardModsDesativados info={info} estado={estado} />
       <CardAtualizacoes info={info} estado={estado} />

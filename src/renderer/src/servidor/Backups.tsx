@@ -3,12 +3,13 @@ import {
   NOMES_BACKUP,
   TIPOS_BACKUP,
   type Backup,
+  type CopiaExtra,
   type ErroTela,
   type EstadoServidor,
   type InfoServidor,
   type TipoBackup
 } from '../../../shared/tipos'
-import { validarAutomacao } from '../../../shared/automacao'
+import { LinhaConfig } from '../componentes/ListaConfiguracoes'
 import { useAparencia } from '../aparencia/useAparencia'
 import { MensagemErro } from '../componentes/MensagemErro'
 import { Esqueleto } from '../componentes/movimento'
@@ -21,6 +22,7 @@ import {
   CardImagem,
   Campo,
   Dialogo,
+  Interruptor,
   Secao,
   Selecao
 } from '../componentes/ui'
@@ -107,7 +109,6 @@ export function Backups({ estado }: { estado: EstadoServidor }): React.JSX.Eleme
   }
 
   const desligado = estado === 'desligado'
-  const manter = info ? validarAutomacao(info.automacao).backup.manter : 10
   const usado = backups.reduce((t, b) => t + b.tamanho, 0)
   const tipos = TIPOS_BACKUP.filter((t) => backups.some((b) => b.tipo === t))
   const visiveis = backups
@@ -124,9 +125,11 @@ export function Backups({ estado }: { estado: EstadoServidor }): React.JSX.Eleme
   return (
     <Secao titulo={t('backups.backups', { length: backups.length })}>
       <p className="text-meta text-muted">
-        {t('backups.umBackupEFeitoSozinho', { manter })}
+        {t('backups.umBackupEFeitoSozinho')}
         {!desligado && t('backups.desligueOServidorParaRestaurar')}
       </p>
+
+      <LinhaCopiaExtra />
 
       <div className="flex flex-wrap items-center gap-3">
         <p className="text-meta">
@@ -322,5 +325,75 @@ export function Backups({ estado }: { estado: EstadoServidor }): React.JSX.Eleme
         )}
       </Dialogo>
     </Secao>
+  )
+}
+
+const MOTIVO_COPIA = {
+  sumiu: 'p.backup.copiaFalhouSumiu',
+  permissao: 'p.backup.copiaFalhouPermissao',
+  espaco: 'p.backup.copiaFalhouEspaco',
+  outro: 'p.backup.copiaFalhouOutro'
+} as const
+
+// Passo 65 (C3/C4): cópia extra numa pasta escolhida pela pessoa, desligada por padrão. Ligar abre
+// o seletor de pastas do Windows; se a última cópia falhou, um aviso diz por quê.
+function LinhaCopiaExtra(): React.JSX.Element | null {
+  const [copia, setCopia] = useState<CopiaExtra | null>(null)
+  const [ocupado, setOcupado] = useState(false)
+  const [erro, setErro] = useState<ErroTela | null>(null)
+
+  const ler = useCallback((): void => {
+    window.api.copiaExtra().then((r) => (r.ok ? setCopia(r.valor) : setErro(r.erro)))
+  }, [])
+  useEffect(() => {
+    ler()
+    return window.api.aoMudarBackups(ler)
+  }, [ler])
+
+  async function escolher(ligar: boolean): Promise<void> {
+    setErro(null)
+    setOcupado(true)
+    const r = await window.api.escolherCopiaExtra(ligar)
+    setOcupado(false)
+    if (r.ok) setCopia(r.valor)
+    else setErro(r.erro)
+  }
+
+  if (!copia) return erro ? <MensagemErro erro={erro} /> : null
+  return (
+    <div className="flex flex-col gap-2">
+      <LinhaConfig
+        testid="copia-extra"
+        rotulo={t('backups.copiaExtra')}
+        explicacao={
+          <>
+            {t('backups.copiaExtraDica')}
+            {copia.pasta && (
+              <span className="block break-all text-texto">
+                {t('backups.copiaExtraEm', { pasta: copia.pasta })}
+              </span>
+            )}
+            {erro && <MensagemErro erro={erro} />}
+          </>
+        }
+      >
+        {copia.pasta && (
+          <Botao tamanho="pequeno" disabled={ocupado} onClick={() => escolher(true)}>
+            {t('backups.trocarPasta')}
+          </Botao>
+        )}
+        <Interruptor
+          rotulo={t('backups.copiaExtra')}
+          ligado={!!copia.pasta}
+          disabled={ocupado}
+          aoMudar={escolher}
+        />
+      </LinhaConfig>
+      {copia.falhou && (
+        <Aviso tipo="atencao">
+          {t('backups.copiaExtraAviso', { motivo: t(MOTIVO_COPIA[copia.falhou]) })}
+        </Aviso>
+      )}
+    </div>
   )
 }

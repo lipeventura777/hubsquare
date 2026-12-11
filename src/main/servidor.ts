@@ -11,6 +11,7 @@ import type {
   ErroTela,
   InfoServidor,
   LinhaConsole,
+  MotivoTravou,
   Progresso,
   TipoId,
   UsoServidor
@@ -38,6 +39,9 @@ import {
 } from './servidores'
 import { ehTipo, tiposDeServidor } from './tipos'
 import { exigirForgeSuportado } from './tipos/forge'
+import { protegerOuvintes } from './eventosProtegidos'
+import { ehQueda } from '../shared/religarRegras'
+import { registrarErro } from './registroErros'
 import { t } from '../shared/i18n'
 
 export { pastaServidores, servidorAtual } from './servidores'
@@ -48,7 +52,9 @@ const LIMITE_CONSOLE = 5000
 export async function portaDoServidor(info: InfoServidor): Promise<number> {
   return portaDe((await lerArquivoPropriedades(info.pasta)).get('server-port'))
 }
-const TEMPO_PARA_DESLIGAR = 30_000
+// Passo 63: o app nunca mata o Java sozinho (perder mundo é pior que esperar). Passado este tempo
+// depois do "stop", a tela oferece "Forçar desligamento" e a pessoa decide.
+const TEMPO_PARA_OFERECER_FORCAR = 60_000
 
 type Enviar = (canal: string, dado: unknown) => void
 let enviar: Enviar = () => {}
@@ -67,11 +73,19 @@ export const eventos = new EventEmitter<{
   linha: [texto: string]
   estado: [estado: EstadoServidor]
   processo: [dados: { pid: number; ramGb: number }]
-  desligou: [dados: { normal: boolean; info: InfoServidor }]
+  // queda (Passo 64): ninguém pediu e não foi falha ao ligar (src/shared/religarRegras.ts).
+  desligou: [dados: { normal: boolean; info: InfoServidor; queda: boolean }]
   // Fechou enquanto ligava e o app não conseguiu consertar sozinho (console daquela tentativa).
   naoLigou: [dados: { info: InfoServidor; linhas: string[] }]
   uso: [uso: UsoServidor]
+  // Passo 64: o Java não fechou 60 s depois do "stop" (é quando a tela oferece o Forçar).
+  demorou: []
+  // Passo 65: o conserto automático vai ligar de novo depois de uma falha ao ligar.
+  consertando: []
 }>()
+protegerOuvintes(eventos, (evento, e) =>
+  registrarErro('servidor.ts', `ouvinte do evento ${evento}`)(e)
+)
 
 export async function exigirServidor(): Promise<InfoServidor> {
   const info = await servidorAtual()
@@ -190,6 +204,11 @@ export async function criarServidor(
 let processo: ChildProcess | null = null
 let terminou: Promise<void> = Promise.resolve()
 let estado: EstadoServidor = 'desligado'
+let demorou = false // desligando há mais de TEMPO_PARA_OFERECER_FORCAR
+let relogioDesligar: NodeJS.Timeout | undefined
+let forcado = false // a pessoa pediu "Forçar desligamento"
+// Passo 64: quem está esperando o Java travado (sair do app ou a automação). A tela mostra o Forçar.
+let travou: MotivoTravou | undefined
 const historico: LinhaConsole[] = []
 let proximaLinha = 0
 let lote: LinhaConsole[] = []
@@ -197,7 +216,20 @@ let envioAgendado: NodeJS.Timeout | undefined
 
 function mudarEstado(novo: EstadoServidor, erro?: ErroTela): void {
   estado = novo
-  enviar('servidor:estado', { estado, erro } satisfies AvisoEstado)
+  if (novo === 'desligando') {
+    // Conta do "stop" (botão, bandeja, celular ou digitado no console).
+    relogioDesligar ??= setTimeout(() => {
+      demorou = true
+      enviar('servidor:estado', { estado, demorou, travou } satisfies AvisoEstado)
+      eventos.emit('demorou')
+    }, TEMPO_PARA_OFERECER_FORCAR)
+  } else {
+    clearTimeout(relogioDesligar)
+    relogioDesligar = undefined
+    demorou = false
+    travou = undefined
+  }
+  enviar('servidor:estado', { estado, erro, demorou, travou } satisfies AvisoEstado)
   eventos.emit('estado', novo)
 }
 
@@ -323,8 +355,13 @@ function aplicarPvp(info: InfoServidor): void {
   }
 }
 
-export function lerConsole(): { estado: EstadoServidor; historico: LinhaConsole[] } {
-  return { estado, historico }
+export function lerConsole(): {
+  estado: EstadoServidor
+  historico: LinhaConsole[]
+  demorou: boolean
+  travou?: MotivoTravou
+} {
+  return { estado, historico, demorou, travou }
 }
 
 function portaLivre(porta: number): Promise<boolean> {
@@ -375,6 +412,7 @@ async function consertarELigar(info: InfoServidor, linhas: string[]): Promise<vo
   for (const f of feitos) registrar(`[ServSquare] ${f}`)
   registrar(t('p.servidor.servsquareLigandoDeNovo'))
   await esperarTarefas()
+  eventos.emit('consertando')
   await ligar(true).catch((e) =>
     registrar(t('p.servidor.servsquareNaoLigouDeNovo', { v: e instanceof Error ? e.message : e }))
   )
@@ -406,7 +444,6 @@ export async function ligarMesmoEmprestado(): Promise<void> {
 
 export async function ligar(depoisDeConsertar = false): Promise<void> {
   if (estado !== 'desligado') throw new ErroApp(t('p.servidor.oServidorJaEstaLigado'))
-  if (ocupado) throw new ErroApp(t('p.servidor.espereATarefaAtualTerminar'))
   if (encerrando) throw new ErroApp(t('p.servidor.oHubsquareEstaFechando'))
   // Muda o estado antes de qualquer espera, para dois cliques não abrirem dois servidores.
   mudarEstado('ligando')
@@ -414,6 +451,12 @@ export async function ligar(depoisDeConsertar = false): Promise<void> {
   let java: string
   let argumentosDoLoader: string[]
   try {
+    // Passo 63: a tarefa que segura o servidor (ex.: o backup de quando ele desligou) termina
+    // antes de o Java abrir. O Ligar espera por ela em vez de pedir para tentar de novo. Com o
+    // estado em "ligando", nenhuma tarefa nova começa nesse meio tempo.
+    if (ocupado) registrar(t('p.servidor.esperandoTarefaParaLigar'))
+    while (ocupado) await tarefaAtual
+    if (encerrando) throw new ErroApp(t('p.servidor.oHubsquareEstaFechando'))
     info = await servidorAtual()
     if (!info) throw new ErroApp(t('p.servidor.nenhumServidorEncontradoCrieUm2'))
     // Fase M7: passado a um amigo. Só liga depois do "Ligar mesmo assim" (vale uma vez).
@@ -492,7 +535,9 @@ export async function ligar(depoisDeConsertar = false): Promise<void> {
     if (processo !== filho) return
     processo = null
     let erro: ErroTela | undefined
-    if (falha) {
+    if (forcado) {
+      erro = { mensagem: t('p.servidor.desligamentoForcado'), detalhes: '' }
+    } else if (falha) {
       erro = {
         mensagem: t('p.servidor.oJavaNaoIniciouTente'),
         detalhes: String(falha)
@@ -512,13 +557,21 @@ export async function ligar(depoisDeConsertar = false): Promise<void> {
       }
     }
     const falhouAoLigar = !falha && codigo !== 0 && estado === 'ligando'
+    const queda = ehQueda({
+      normal: !erro,
+      pedido: estado === 'desligando',
+      forcado,
+      saindo: encerrando,
+      aoLigar: !!falha || estado === 'ligando'
+    })
     registrar(
       t('p.servidor.servsquareServidorDesligadoCodigo', {
         v: codigo ?? t('p.servidor.encerradoAForca')
       })
     )
+    forcado = false
     mudarEstado('desligado', erro)
-    eventos.emit('desligou', { normal: !erro, info })
+    eventos.emit('desligou', { normal: !erro, info, queda })
     avisarFim()
     // Cada conserto só vale se mudou algo de verdade; no máximo 5 rodadas (o erro fica na tela depois).
     if (falhouAoLigar && rodadasDeConserto < MAX_RODADAS_DE_CONSERTO && !encerrando) {
@@ -537,12 +590,47 @@ export async function desligar(): Promise<void> {
     mudarEstado('desligando')
     filho.stdin?.write('stop\n')
   }
-  const forcar = setTimeout(() => {
-    registrar(t('p.servidor.servsquareOServidorDemorouMais'))
-    filho.kill()
-  }, TEMPO_PARA_DESLIGAR)
+  // Sem limite de tempo: o Java termina de salvar o mundo. Só a pessoa força (forcarDesligamento).
   await terminou
-  clearTimeout(forcar)
+}
+
+// "Forçar desligamento": só depois de 60 s desligando e só com a confirmação da pessoa na tela.
+// Mata só o Java que o app abriu. O desligar com forçado não conta como normal: sem o backup
+// automático de um mundo que pode estar pela metade.
+export function forcarDesligamento(): void {
+  if (!processo || estado !== 'desligando' || !demorou) {
+    throw new ErroApp(t('p.servidor.naoDaParaForcarAgora'))
+  }
+  forcado = true
+  registrar(t('p.servidor.servsquareForcandoDesligamento'))
+  processo.kill()
+}
+
+// Passo 64: espera o Java fechar, mas só até o Forçar aparecer (60 s depois do "stop"). Devolve
+// false se ele ainda não fechou: o Java continua salvando e a pessoa decide na tela.
+export async function desligarAteDemorar(): Promise<boolean> {
+  if (!processo) return true
+  let soltar = (): void => {}
+  const demorouAntes = new Promise<boolean>((r) => {
+    const ouvir = (): void => r(false)
+    soltar = () => eventos.off('demorou', ouvir)
+    eventos.on('demorou', ouvir)
+  })
+  const fechou = desligar().then(() => true)
+  // Já estava desligando há mais de 60 s (ex.: "stop" digitado no console): não espera de novo.
+  if (demorou) {
+    soltar()
+    return false
+  }
+  return Promise.race([fechou, demorouAntes]).finally(soltar)
+}
+
+// Passo 64: alguém parou de esperar o Java (sair do app ou a automação). A tela mostra o Forçar
+// com o motivo; o aviso some sozinho quando o servidor sai de "desligando".
+export function avisarTravado(motivo: MotivoTravou): void {
+  if (estado !== 'desligando' || !demorou) return
+  travou = motivo
+  enviar('servidor:estado', { estado, demorou, travou } satisfies AvisoEstado)
 }
 
 export async function reiniciar(): Promise<void> {

@@ -246,6 +246,26 @@ test('CurseForge: instalar, gerar download manual e baixar não deixa nada da AP
   expect(
     existsSync(join(a.pasta, 'appData', 'HubSquare', 'downloads-manuais', 'indice.json'))
   ).toBe(false)
+  // O cache dos .jar (passo 50) guarda, pelo caminho, o SHA-1 que o app calcula do próprio arquivo.
+  // É o mesmo valor que a API dá, então o teste espera a gravação (1 s depois da análise) e confere
+  // que cada entrada só tem o que sai do arquivo em disco. Antes, o resultado dependia do relógio.
+  const cache = join(a.pasta, 'appData', 'HubSquare', 'cache-jars.json')
+  const jars = [BAIXAVEL.arquivo, MANUAL.arquivo].map((n) => join(servidor, 'plugins', n))
+  expect((await j.evaluate(() => window.api.listarMods())).ok).toBe(true) // analisa os dois .jar
+  await expect
+    .poll(() => (existsSync(cache) ? Object.keys(JSON.parse(readFileSync(cache, 'utf8'))) : []), {
+      timeout: 15_000
+    })
+    .toEqual(expect.arrayContaining(jars))
+  for (const [caminho, g] of Object.entries(
+    JSON.parse(readFileSync(cache, 'utf8')) as Record<string, Record<string, unknown>>
+  )) {
+    expect(Object.keys(g).every((k) => ['tamanho', 'mtimeMs', 'sha1', 'meta'].includes(k))).toBe(
+      true
+    )
+    if (g.sha1 !== undefined) expect(g.sha1).toBe(sha('sha1', readFileSync(caminho)))
+  }
+  const doArquivo = [BAIXAVEL.sha1, MANUAL.sha1].map((s) => `${cache}: ${s}`)
   // Depois de tudo, o conteúdo de nenhum arquivo tem os dados da API.
   expect(
     procurar(a.pasta, [
@@ -260,11 +280,12 @@ test('CurseForge: instalar, gerar download manual e baixar não deixa nada da AP
       BAIXAVEL.slug,
       BAIXAVEL.sha1,
       'marcador-logo-baixavel'
-    ])
+    ]).filter((x) => !doArquivo.includes(x))
   ).toEqual([])
-  // O nome do .jar só aparece onde o .jar está (e no registro que liga os ids a ele).
+  // O nome do .jar só aparece onde o .jar está, no registro que liga os ids a ele e no caminho
+  // que o cache dos .jar usa como chave.
   const comONome = procurar(a.pasta, [MANUAL.arquivo]).map((x) => x.split(': ')[0])
-  expect(comONome).toEqual([join(servidor, 'hubsquare-mods.json')])
+  expect(comONome.sort()).toEqual([cache, join(servidor, 'hubsquare-mods.json')].sort())
   expect(cf.chegaram().length).toBeGreaterThan(0)
 })
 

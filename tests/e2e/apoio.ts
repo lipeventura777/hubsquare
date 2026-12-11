@@ -147,6 +147,36 @@ async function abrirApp(
         setImmediate(() => falso.emit('spawn'))
         return falso
       }
+      // Passo 63: o powercfg e a leitura da bateria nunca rodam de verdade no teste (mudariam a
+      // ação da tampa deste PC). O powercfg falso guarda os valores e anota as chamadas; a bateria
+      // vem de __bateria (0 = PC de mesa, o padrão).
+      if (
+        /powercfg\.exe$/i.test(cmd) ||
+        (/powershell\.exe$/i.test(cmd) && args.join(' ').includes('Win32_Battery'))
+      ) {
+        const { PassThrough } = req('stream')
+        const filho = new EventEmitter()
+        const stdout = new PassThrough()
+        Object.assign(filho, { stdout, stderr: new PassThrough() })
+        const plano = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
+        g.__tampa ??= { ac: 1, dc: 1 }
+        g.__powercfg ??= []
+        const tampa = g.__tampa as { ac: number; dc: number }
+        let saida = ''
+        if (/powershell/i.test(cmd)) saida = String(g.__bateria ?? 0)
+        else {
+          ;(g.__powercfg as string[][]).push(args)
+          if (args[0] === '/qh')
+            saida = `GUID: ${plano}\n  0x0000000${tampa.ac}\n  0x0000000${tampa.dc}\n`
+          else if (args[0] === '/getactivescheme') saida = `GUID: ${plano}`
+          else if (args[0] === '/setacvalueindex') tampa.ac = Number(args[4])
+          else if (args[0] === '/setdcvalueindex') tampa.dc = Number(args[4])
+        }
+        // O close só depois da saída inteira, como num processo de verdade.
+        stdout.on('end', () => filho.emit('close', 0))
+        setImmediate(() => stdout.end(saida))
+        return filho
+      }
       // Instalador de Forge/NeoForge falso (passo 40): só quando o teste pede (instaladorFalso).
       // O java.exe recebe "--installClient <.minecraft>": a versão pronta e o perfil que o
       // instalador de verdade cria no launcher são escritos aqui, e a saída é 0.
@@ -199,6 +229,7 @@ async function abrirApp(
         const config = g.__servidorFalsoConfig as {
           respostas: [string, string][]
           travamentos?: { arquivo: string; linhas: string[] }[]
+          pararEm?: number | null
         }
         let pendente = ''
         stdin.on('data', (d: Buffer) => {
@@ -211,7 +242,9 @@ async function abrirApp(
             comandos.push(cmd)
             if (cmd === 'stop') {
               linha('Stopping server')
-              sair(0)
+              // Passo 63: salvar o mundo leva um tempo (pararEm ms); null = nunca termina sozinho.
+              if (config.pararEm === null) continue
+              setTimeout(() => sair(0), config.pararEm ?? 0)
             } else if (/^(minecraft:)?list$/.test(cmd)) {
               linha(
                 `There are ${online.size} of a max of 20 players online: ${[...online].join(', ')}`
@@ -356,15 +389,17 @@ export async function ligarServidorFalso(
   a: AppDeTeste,
   respostas: Resposta[] = [],
   // Passo 41: com o .jar `arquivo` na pasta mods, o servidor falso trava com estas linhas.
-  travamentos: { arquivo: string; linhas: string[] }[] = []
+  travamentos: { arquivo: string; linhas: string[] }[] = [],
+  // Passo 63: ms entre o "stop" e o Java fechar (salvando o mundo); null = não fecha sozinho.
+  pararEm: number | null = 0
 ): Promise<ServidorFalso> {
   await a.app.evaluate(
-    (_, [r, trava]) => {
+    (_, [r, trava, parar]) => {
       const g = globalThis as unknown as Record<string, unknown>
       g.__servidorFalsoAtivo = true
-      g.__servidorFalsoConfig = { respostas: r, travamentos: trava }
+      g.__servidorFalsoConfig = { respostas: r, travamentos: trava, pararEm: parar }
     },
-    [respostas, travamentos] as const
+    [respostas, travamentos, pararEm] as const
   )
   const fazer = <T>(f: string, ...args: unknown[]): Promise<T> =>
     a.app.evaluate(

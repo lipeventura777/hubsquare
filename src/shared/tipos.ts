@@ -52,6 +52,23 @@ export interface InfoServidor {
   onlineModeLigadoAoImportar?: boolean
   // A pessoa fechou o aviso que explica isso.
   avisoOnlineOculto?: boolean
+  // Passo 65 (C3): pasta onde vai também uma cópia do backup (no máximo 1 por dia). null: desligado.
+  copiaExtra?: string | null
+}
+
+// Passo 65 (C3/C4): a pasta da cópia extra e o motivo da última cópia que falhou.
+export type MotivoCopia = 'sumiu' | 'permissao' | 'espaco' | 'outro'
+export interface CopiaExtra {
+  pasta: string | null
+  falhou: MotivoCopia | null
+}
+
+// Passo 65 (D): o que "Duplicar" vai criar, antes de criar. tamanho e livre em bytes.
+export interface PreviaDuplicar {
+  nome: string
+  porta: number
+  tamanho: number
+  livre: number
 }
 
 // Conta Microsoft, como a tela mostra. problema: o login não chegou ao fim (texto e link de ajuda
@@ -337,6 +354,31 @@ export type EstadoServidor = 'desligado' | 'ligando' | 'ligado' | 'desligando'
 export interface AvisoEstado {
   estado: EstadoServidor
   erro?: ErroTela
+  // Passo 63: desligando há mais de 60 s depois do "stop" (a tela oferece forçar o desligamento).
+  demorou?: boolean
+  // Passo 64: quem parou de esperar o Java travado. A tela abre o Forçar sozinha.
+  travou?: MotivoTravou
+}
+
+export type MotivoTravou = 'sair' | 'automacao'
+
+// Passo 64, parte B: a última queda do servidor e o que o app fez. Some quando a pessoa liga.
+export interface QuedaServidor {
+  quando: number // hora da queda (ms)
+  resultado: 'esperando' | 'religou' | 'parou' | 'naoReligou'
+  relatorio: boolean // o Java escreveu um relatório de travamento nesta queda
+  motivo?: string // por que não religou (ex.: o erro ao ligar)
+}
+
+// Passo 63, parte B: servidor no ar com a tela apagada ou a tampa fechada.
+export interface EnergiaEstado {
+  naoSuspender: boolean
+  tampaFechada: boolean
+  notebook: boolean
+  naBateria: boolean
+  bloqueando: boolean // o PC está impedido de suspender agora
+  tampaTrocada: boolean // a ação da tampa está em "não fazer nada" por causa do app
+  tampaEstragada: boolean // o valor antigo da tampa se perdeu: a pessoa confere no Windows
 }
 
 export interface LinhaConsole {
@@ -1117,6 +1159,7 @@ export interface Automacao {
   vazio: { ligado: boolean; minutos: number } // 5 a 120
   reinicio: { ligado: boolean; dias: number[]; hora: string } // dias: 0 = domingo; hora "HH:MM"
   backup: { ligado: boolean; horas: number; manter: number } // manter vale para todos os backups
+  religar: { ligado: boolean } // Passo 64: religar sozinho se o servidor cair (padrão: ligado)
 }
 
 export interface EstadoAutomacao {
@@ -1256,6 +1299,8 @@ export interface Instalacao {
   instalada: boolean // a pasta já foi montada pelo INSTALAR (Correção P1)
   atualizar: boolean // instalada, mas o servidor ou a instalação mudou desde então
   mods: number // Passo 55: .jar ativos em mods/ (contado na hora, não é salvo)
+  // Passo 65: o JOGAR abre já conectado no servidor da linha "Servidor" (convite: ligado por padrão)
+  entrarDireto: boolean
 }
 
 // Passo 61: o que o Início sabe das atualizações das instalações. falhou: alguma não deu para

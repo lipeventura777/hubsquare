@@ -30,7 +30,16 @@ import { IconeAtencao, IconeInstalacoes, IconeOk } from '../icones'
 import { MensagemErro } from '../componentes/MensagemErro'
 import { BarraProgresso, BolinhaStatus, Esqueleto } from '../componentes/movimento'
 import { CabecaJogador } from '../componentes/paineis'
-import { Aviso, Botao, CaixaSelecao, EstadoVazio, Menu, Selo, Slider } from '../componentes/ui'
+import {
+  Aviso,
+  Botao,
+  CaixaSelecao,
+  EstadoVazio,
+  Menu,
+  Selo,
+  Slider,
+  Selecao
+} from '../componentes/ui'
 import { abrirDownloads, useDownloads } from '../mods/DownloadsNecessarios'
 import { irPara, pedirNovaInstalacao } from '../estrutura/navegar'
 import { desatualizada, useJogar, type ModoJogar } from './useJogar'
@@ -906,6 +915,41 @@ const TEXTO_PEDIDO: Record<NonNullable<StatusServidorJogo['pedido']>['situacao']
 
 // O servidor ligado à instalação: estado, endereço, o recado do dono e o pedido para entrar.
 // Para o amigo, "Não consigo entrar" (Fase M5).
+// Passo 65 (B2): o JOGAR abre já conectado neste servidor, ou normal ("Nenhum").
+function EscolhaEntrar({ i, nome }: { i: Instalacao; nome: string }): React.JSX.Element {
+  const [valor, setValor] = useState(i.entrarDireto)
+  const [erro, setErro] = useState<string | null>(null)
+  const [gravando, setGravando] = useState(false)
+  async function mudar(novo: boolean): Promise<void> {
+    setValor(novo)
+    setGravando(true) // uma escolha por vez: a volta de uma falha não pisa na outra
+    const r = await window.api.escolherEntrarDireto(i.id, novo)
+    setGravando(false)
+    setErro(r.ok ? null : r.erro.mensagem)
+    if (!r.ok) setValor(!novo)
+  }
+  return (
+    <span className="flex shrink-0 items-center gap-2" data-testid="escolha-entrar">
+      <span className="text-secundario text-texto-suave">{t('jogar.aoJogarEntrarEm')}</span>
+      <Selecao
+        aria-label={t('jogar.aoJogarEntrarEm')}
+        title={erro ?? undefined}
+        value={valor ? 'servidor' : 'nenhum'}
+        disabled={gravando}
+        onChange={(e) => void mudar(e.target.value === 'servidor')}
+      >
+        <option value="nenhum">{t('jogar.entrarNenhum')}</option>
+        <option value="servidor">{nome}</option>
+      </Selecao>
+      {erro && (
+        <span role="alert" className="text-secundario text-danger">
+          {erro}
+        </span>
+      )}
+    </span>
+  )
+}
+
 function LinhaServidor({
   i,
   status,
@@ -946,19 +990,22 @@ function LinhaServidor({
       rotulo={t('jogar.servidor')}
       titulo={[status.nome, estado, status.endereco, recado, pedido].filter(Boolean).join(' · ')}
       acao={
-        !status.dono && (
-          <BotaoDiagnostico
-            rotulo={t('telaJogar.naoConsigoEntrar')}
-            titulo={t('telaJogar.naoConsigoEntrarEm', { nome: i.nome })}
-            tamanho="pequeno"
-            rodar={() => window.api.diagnosticarInstalacao(i.id)}
-            aoConsertar={async () => {
-              // Único conserto do amigo: atualizar a instalação (mesmo fluxo do ATUALIZAR).
-              aoAtualizar()
-              return 'fechar'
-            }}
-          />
-        )
+        <>
+          <EscolhaEntrar key={`${i.id}-${i.entrarDireto}`} i={i} nome={status.nome} />
+          {!status.dono && (
+            <BotaoDiagnostico
+              rotulo={t('telaJogar.naoConsigoEntrar')}
+              titulo={t('telaJogar.naoConsigoEntrarEm', { nome: i.nome })}
+              tamanho="pequeno"
+              rodar={() => window.api.diagnosticarInstalacao(i.id)}
+              aoConsertar={async () => {
+                // Único conserto do amigo: atualizar a instalação (mesmo fluxo do ATUALIZAR).
+                aoAtualizar()
+                return 'fechar'
+              }}
+            />
+          )}
+        </>
       }
     >
       <BolinhaStatus estado={situacao} />

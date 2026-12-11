@@ -178,7 +178,6 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'telaAutomacao.aCada': 'Every',
   'telaAutomacao.hora': 'hour',
   'telaAutomacao.horas': 'hours',
-  'telaAutomacao.manterOsUltimos': 'Keep the latest',
   'telaAutomacao.semDesligarOAppPausa':
     'No shutdown needed: the app pauses world saving, saves everything, copies it and turns saving back on. Players may feel a hiccup of a few seconds. "Keep the latest" counts every backup, including the ones made when the server stops.',
   'telaAutomacao.fazendoOBackupAgora': 'Backing up now...',
@@ -2027,7 +2026,13 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'backups.semTipoAnotado': 'No type noted',
   'backups.backups': 'Backups ({length})',
   'backups.umBackupEFeitoSozinho':
-    'A backup is made automatically every time the server stops; the {manter} most recent are kept (change it in Automation). Locked ones are never deleted automatically.',
+    'A backup is made automatically every time the server stops. The 3 most recent stay, plus the last one of each of the last 7 days. Locked backups and backups from before this rule are never deleted automatically.',
+  'backups.copiaExtra': 'Also keep a copy in...',
+  'backups.copiaExtraDica':
+    'Copies the newest backup to another folder, like an external drive. At most one per day; the 7 newest stay there.',
+  'backups.copiaExtraEm': 'Copies in {pasta}',
+  'backups.trocarPasta': 'Change folder',
+  'backups.copiaExtraAviso': '{motivo}. Regular backups keep working.',
   'backups.desligueOServidorParaRestaurar': ' Stop the server to restore.',
   'backups.espacoUsado': 'Space used:',
   'backups.tipoDeBackup': 'Backup type',
@@ -2275,6 +2280,25 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'telaServidores.recadoParaOsAmigos': 'Message for friends…',
   'telaServidores.passarParaOutroAmigo': 'Hand over to another friend…',
   'telaServidores.passarParaOutroAmigoDesligue': 'Hand over to another friend (stop it first)',
+  'duplicar.duplicar': 'Duplicate',
+  'duplicar.duplicarDesligueAntes': 'Duplicate (stop it first)',
+  'duplicar.titulo': 'Duplicate {nome}?',
+  'duplicar.vaiCriar':
+    'Creates {copia}, stopped, on port {porta}. It goes without backups, logs and caches. The original does not change.',
+  'duplicar.tamanho': 'The copy takes {tamanho}. Free on disk: {livre}.',
+  'duplicar.semEspaco': 'Not enough disk space for the copy.',
+  'duplicar.calculando': 'Calculating the size...',
+  'duplicar.duplicando': 'Duplicating...',
+  'duplicar.testarNumaCopia': 'Test on a copy first',
+  'duplicar.duplicarEAbrir': 'Duplicate and open the copy',
+  'duplicar.testarExplicacao':
+    'Then run the test on the copy. The original stays in Servers, as it is.',
+  'p.duplicar.sufixo': 'test',
+  'p.duplicar.desligueAntes': 'Stop the server before duplicating it.',
+  'p.duplicar.semPortaLivre': 'There is no free port left for the copy.',
+  'p.duplicar.semEspaco': 'Not enough disk space for the copy.',
+  'p.duplicar.jaDuplicando': 'A copy is already being made. Wait for it to finish.',
+  'p.duplicar.naoConseguiCopiar': "Couldn't copy the server folder. The original did not change.",
   'telaServidores.apagarServidor': 'Delete server…',
   'telaServidores.apagarDesligueAntes': 'Delete (stop it first)',
   'telaServidores.desligar2': 'Stop',
@@ -2388,6 +2412,8 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'p.automacao.oServidorVaiReiniciarEm2': 'The server will restart in 1 minute. Come right back!',
   'p.automacao.reiniciadoPeloHorarioAgendado': 'Restarted at the scheduled time ({v}, {hora}).',
   'p.automacao.oReinicioAgendadoFalhou': 'The scheduled restart failed: {v}',
+  'p.automacao.javaNaoFechou':
+    'Java did not close 60 seconds after the stop request. The automation stopped waiting and will not start the server again.',
   'p.backup.algumDessesBackupsNaoExiste':
     'One of these backups no longer exists. Refresh the list and try again.',
   'p.backup.backupsProtegidosNaoPodemSer': "Locked backups can't be deleted. Unlock them first.",
@@ -2398,6 +2424,17 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'p.backup.aindaNaoHaNenhumaCopia': 'There are no backups yet',
   'p.backup.servsquareFazendoBackupDoMundo': '[ServSquare] Backing up the world...',
   'p.backup.servsquareSemMundoParaGuardar': '[ServSquare] No world to save yet.',
+  'p.backup.backupSemLevelDat':
+    'The backup came out without {nivel}/level.dat and was discarded. The world did not change.',
+  'p.backup.copiaExtraFalhou':
+    '[ServSquare] The extra copy in {pasta} failed. The regular backup is saved.',
+  'p.backup.pastaDaCopiaRecusada':
+    'Pick a folder outside the server folder and outside the HubSquare backups.',
+  'p.backup.escolhaAPastaDaCopia': 'Pick the folder for the extra copy',
+  'p.backup.copiaFalhouSumiu': 'The extra copy folder was not found',
+  'p.backup.copiaFalhouPermissao': 'No permission to write to the extra copy folder',
+  'p.backup.copiaFalhouEspaco': 'Not enough space in the extra copy folder',
+  'p.backup.copiaFalhouOutro': 'The extra copy failed',
   'p.backup.esseBackupNaoExisteMais2':
     'That backup no longer exists. Refresh the list and pick another one.',
   'p.backup.naoConseguiAbrirEsseBackup':
@@ -3407,8 +3444,60 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'p.servidor.codigoDeSaida': 'Exit code: {codigo}\n\n',
   'p.servidor.servsquareServidorDesligadoCodigo': '[ServSquare] Server stopped (code {v}).',
   'p.servidor.encerradoAForca': 'forced to close',
-  'p.servidor.servsquareOServidorDemorouMais':
-    '[ServSquare] The server took more than 30 s to stop. Forcing it to close.',
+  'p.servidor.esperandoTarefaParaLigar':
+    '[ServSquare] Waiting for the current task (like the backup) to finish before starting.',
+  'p.servidor.desligamentoForcado':
+    'The server was forced to stop. Anything the world had not saved yet may be lost.',
+  'p.servidor.naoDaParaForcarAgora': 'You can only force it after 1 minute of stopping.',
+  'p.servidor.servsquareForcandoDesligamento':
+    '[ServSquare] Forced stop, as requested. The automatic backup will wait for next time.',
+  'energia.tampaNaoTrocou':
+    '[ServSquare] Could not change what the lid does. With the lid closed, the laptop may go to sleep.',
+  'barraDeAcao.desligandoSalvando': 'Stopping: saving the world',
+  'barraDeAcao.forcar': 'Force stop',
+  'barraDeAcao.forcarTitulo': 'Force the server to stop?',
+  'barraDeAcao.forcarAviso':
+    'The server has been saving the world for more than 1 minute. Forcing it closes Java now, and the world may lose what it has not saved yet. If you can, wait a little longer.',
+  'barraDeAcao.demorando': 'This is taking longer than usual.',
+  'javaTravado.tituloSair': 'The server has not closed yet',
+  'javaTravado.textoSair':
+    'HubSquare will close as soon as Java finishes stopping. It has been 1 minute since the stop request.',
+  'javaTravado.tituloAutomacao': 'The server did not stop in time',
+  'javaTravado.textoAutomacao':
+    'The automation asked the server to stop and Java did not close within 1 minute. It stopped waiting and will not start the server again.',
+  'javaTravado.esperar': 'Keep waiting',
+  'energia.titulo': 'Server running',
+  'energia.naoSuspender': "Don't let the PC sleep while a server is running",
+  'energia.naoSuspenderDica': 'The screen can turn off as usual. The server stays online.',
+  'energia.tampa': 'Keep running with the lid closed',
+  'energia.tampaDica':
+    'With a server running, closing the lid does not put the laptop to sleep. When the server stops or the app closes, the lid goes back to what it did before.',
+  'energia.tampaConfirmarTitulo': 'Keep running with the lid closed?',
+  'energia.tampaConfirmarTexto':
+    'The laptop stays on with the lid closed and may get warm. Keep it plugged in and somewhere with airflow.',
+  'energia.tampaConfirmar': 'Turn it on',
+  'energia.cancelar': 'Cancel',
+  'energia.naBateria': 'The laptop is on battery. The server goes down when the battery runs out.',
+  'energia.tampaManual':
+    'If you change the lid action by hand in Windows while the server is running, it goes back to the old value when the server stops.',
+  'energia.tampaEstragada':
+    'HubSquare could not put the lid back to what it did before. Check in Windows, under Settings › Power, what happens when you close the lid.',
+  'energia.entendi': 'Got it',
+  'religar.console.vaiReligar': '[ServSquare] The server crashed. Starting it again in {s} s.',
+  'religar.console.religou': '[ServSquare] The server crashed and started again on its own.',
+  'religar.console.parou':
+    '[ServSquare] The server crashed 4 times in 10 minutes. I tried to start it again 3 times and stopped.',
+  'religar.console.naoReligou': '[ServSquare] Could not start the server again: {v}',
+  'religar.esperando': 'Crashed at {hora}. Starting it again in a moment.',
+  'religar.religou': 'Crashed at {hora} and started again on its own.',
+  'religar.parou': 'Crashed at {hora}. I tried to start it again 3 times and stopped.',
+  'religar.naoReligou': 'Crashed at {hora} and could not start again.',
+  'religar.verMotivo': 'See why',
+  'religar.entendi': 'Got it',
+  'telaAutomacao.quandoCair': 'When the server crashes',
+  'telaAutomacao.religar': 'Restart on its own if the server crashes',
+  'telaAutomacao.religarDica':
+    'Tries to start it again after 10, 30 and 60 seconds. If it crashes 4 times in 10 minutes, it stops and tells you. Stopping it with the button never restarts it.',
   'p.servidor.oServidorEstaDesligadoLigue':
     'The server is offline. Start the server to send commands.',
   'p.software.servsquareOMundoVeioDo':
@@ -3985,6 +4074,12 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
     'The game closed before its window opened. See the details or open it with the official launcher.',
   'p.jogoDireto.saidaDoJogo': 'Exit code: {codigo}\nLast game lines:\n{linhas}',
   'p.instalacoes.oJogoEstaAbrindo': 'The game for {nome} is opening with your account.',
+  'p.instalacoes.enderecoEstranho':
+    "The server address ({endereco}) doesn't look right, so the game opens normally.",
+  'p.instalacoes.versaoNaoEntraDireto':
+    "This Minecraft version can't open already connected. We copied {endereco}: in Multiplayer, paste it into Direct Connection.",
+  'p.instalacoes.launcherNaoEntraDireto':
+    'Through the official launcher, the game opens normally. We copied {endereco}: in Multiplayer, paste it into Direct Connection.',
   'p.instalacoes.motivoSemConta':
     'Sign in with your account to open the game directly from HubSquare.',
   'p.instalacoes.motivoSemJogo':
@@ -4100,6 +4195,8 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'jogar.ajustar': 'Adjust',
   'jogar.pronto': 'Done',
   'jogar.andamentoDe': '{nome} · {etapa}',
+  'jogar.aoJogarEntrarEm': 'When playing, join',
+  'jogar.entrarNenhum': 'None',
   'jogar.servidor': 'Server',
   'jogar.servidorLigado': {
     one: 'Server on · {count} playing',

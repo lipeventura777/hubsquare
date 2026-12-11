@@ -16,18 +16,28 @@ export function enviar(comando: string): Promise<Resultado<void>> {
 
 // Estado do servidor para qualquer tela. "erro" fica marcado se ele caiu ou não ligou,
 // até a próxima vez que ligar.
-export function useEstadoServidor(): { estado: EstadoServidor; comErro: boolean } {
+// demorou: desligando há mais de 60 s (Passo 63: a tela oferece forçar o desligamento).
+export function useEstadoServidor(): {
+  estado: EstadoServidor
+  comErro: boolean
+  demorou: boolean
+} {
   const [estado, setEstado] = useState<EstadoServidor>('desligado')
   const [comErro, setComErro] = useState(false)
+  const [demorou, setDemorou] = useState(false)
   useEffect(() => {
-    window.api.lerConsole().then((c) => setEstado(c.estado))
+    window.api.lerConsole().then((c) => {
+      setEstado(c.estado)
+      setDemorou(c.demorou)
+    })
     return window.api.aoMudarEstado((aviso) => {
       setEstado(aviso.estado)
+      setDemorou(aviso.demorou === true)
       if (aviso.erro) setComErro(true)
       else if (aviso.estado === 'ligando') setComErro(false)
     })
   }, [])
-  return { estado, comErro }
+  return { estado, comErro, demorou }
 }
 
 export function useJogadores(): string[] {

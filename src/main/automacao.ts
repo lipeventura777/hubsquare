@@ -6,11 +6,13 @@ import { detalhar } from './erros'
 import { lerJogadores } from './jogadores'
 import {
   atualizarInfo,
-  desligar,
+  avisarTravado,
+  desligarAteDemorar,
   enviarDoApp,
+  esperarTarefas,
   eventos,
+  ligar,
   lerEstado,
-  reiniciar,
   servidorAtual,
   esperarLinha
 } from './servidor'
@@ -48,6 +50,15 @@ eventos.on('estado', (estado) => {
     zerarReinicio()
   }
 })
+
+// Passo 64: a automação espera o Java até o Forçar aparecer (60 s). Se ele não fechou, ela para
+// de esperar, registra o motivo e mostra o Forçar na tela. O Java continua salvando o mundo.
+async function desligarOuDesistir(info: InfoServidor): Promise<boolean> {
+  if (await desligarAteDemorar()) return true
+  await registrarAcao(info, t('p.automacao.javaNaoFechou'))
+  avisarTravado('automacao')
+  return false
+}
 
 function config(info: InfoServidor): ReturnType<typeof validarAutomacao> {
   return validarAutomacao(info.automacao ?? AUTOMACAO_PADRAO)
@@ -126,7 +137,7 @@ async function verificar(): Promise<void> {
         info,
         t('p.automacao.desligadoPorFicarMinVazio', { minutos: a.vazio.minutos })
       )
-      await desligar() // jeito normal: o backup de quando desliga acontece
+      await desligarOuDesistir(info) // jeito normal: o backup de quando desliga acontece
     } finally {
       ocupado = false
     }
@@ -161,7 +172,11 @@ async function verificar(): Promise<void> {
               hora: a.reinicio.hora
             })
           )
-          await reiniciar()
+          // Sem o Java fechar, não religa: ligar por cima de um Java salvando o mundo não dá.
+          if (await desligarOuDesistir(info)) {
+            await esperarTarefas() // o backup feito ao desligar precisa terminar antes de ligar
+            await ligar()
+          }
         } catch (e) {
           await registrarAcao(
             info,

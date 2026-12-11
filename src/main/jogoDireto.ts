@@ -9,12 +9,14 @@ import {
   LIMITE_LINHA,
   bibliotecasDoJogo,
   caminhoSeguro,
+  entradaNoServidor,
   herdar,
   javaDoJogo,
   limparAutenticacao,
   montarArgumentos,
   tamanhoDaLinha,
   type Contexto,
+  type EnderecoJogo,
   type VersaoJson
 } from '../shared/jogoDiretoRegras'
 import { ErroApp } from './erros'
@@ -243,6 +245,8 @@ export interface JogoParaAbrir {
   pasta: string // gameDir: a pasta da instalação
   ram: number
   resolucao: { largura: number; altura: number } | null
+  // Passo 65: abrir já conectado neste servidor (endereço já validado por validarEnderecoJogo).
+  entrar?: EnderecoJogo | null
 }
 
 export interface Conta {
@@ -257,13 +261,14 @@ export async function abrirJogoDireto(
   j: JogoParaAbrir,
   conta: Conta,
   aoProgredir: AoProgredir
-): Promise<{ processo: ChildProcess; saida: () => string[] }> {
+): Promise<{ processo: ChildProcess; saida: () => string[]; entrou: boolean }> {
   const segredos = [conta.token]
   try {
     const p = await prepararJogoDireto(j, conta, aoProgredir)
     aoProgredir({ etapa: t('p.jogoDireto.abrindoOJogo'), recebido: 0, total: 0 })
     await mkdir(j.pasta, { recursive: true })
-    return await iniciar(p.executavel, p.argumentos, j.pasta, segredos, p.arquivoArgs)
+    const aberto = await iniciar(p.executavel, p.argumentos, j.pasta, segredos, p.arquivoArgs)
+    return { ...aberto, entrou: p.entrou }
   } catch (e) {
     throw semSegredos(e, segredos)
   }
@@ -294,6 +299,7 @@ export async function prepararJogoDireto(
   arquivoArgs: string | null
   classpath: string[]
   principal: string
+  entrou: boolean // a linha leva o servidor (false: a versão não aceita, o app copia o endereço)
 }> {
   const raiz = RAIZ_JOGO()
   {
@@ -305,6 +311,9 @@ export async function prepararJogoDireto(
       versaoOs: release(),
       recursos: { has_custom_resolution: !!j.resolucao }
     }
+    // Passo 65: só o jeito que esta versão aceita (regras do próprio JSON).
+    const entrada = j.entrar ? entradaNoServidor(v, j.entrar) : null
+    if (entrada) Object.assign(ctx.recursos, entrada.recursos)
 
     // O jar do jogo (o do pai, nos loaders) e as bibliotecas.
     const jar = v.jar ?? v.id
@@ -376,9 +385,14 @@ export async function prepararJogoDireto(
       ...(j.resolucao && {
         resolution_width: String(j.resolucao.largura),
         resolution_height: String(j.resolucao.altura)
-      })
+      }),
+      ...entrada?.vars
     }
-    const linha = montarArgumentos(v, vars, ctx)
+    const montada = montarArgumentos(v, vars, ctx)
+    // Nada de variável sem valor indo para o jogo (ex.: uma regra de quickPlay que não era esta).
+    if (montada.jogo.some((a) => a.includes('${quickPlay')))
+      throw new ErroApp(t('p.jogoDireto.versaoEstranha'), v.id)
+    const linha = { ...montada, jogo: [...montada.jogo, ...(entrada?.extras ?? [])] }
     let jvm = linha.jvm
     let arquivoArgs: string | null = null
     if (
@@ -398,7 +412,8 @@ export async function prepararJogoDireto(
       argumentos: [...extrasJvm, ...jvm, linha.principal, ...linha.jogo],
       arquivoArgs,
       classpath,
-      principal: linha.principal
+      principal: linha.principal,
+      entrou: !!entrada
     }
   }
 }

@@ -254,15 +254,22 @@ export function TelaAutomacao(): React.JSX.Element {
             formatar={(v) => `${v} ${v === 1 ? t('telaAutomacao.hora') : t('telaAutomacao.horas')}`}
           />
         </LinhaConfig>
-        <LinhaConfig rotulo={t('telaAutomacao.manterOsUltimos')} largo>
-          <Slider
-            rotulo={t('telaAutomacao.manterOsUltimos')}
-            rotuloOculto
-            valor={rascunho.backup.manter}
-            min={1}
-            max={50}
-            aoMudar={(v) => mudar('backup', { manter: v })}
-            formatar={(v) => `${v} backups`}
+      </GrupoConfig>
+      <GrupoConfig
+        titulo={t('telaAutomacao.quandoCair')}
+        id="religar"
+        ocupado={salvando}
+        rodape={rodape('religar')}
+      >
+        <LinhaConfig
+          testid="opcao-religar"
+          rotulo={t('telaAutomacao.religar')}
+          explicacao={t('telaAutomacao.religarDica')}
+        >
+          <Interruptor
+            rotulo={t('telaAutomacao.religar')}
+            ligado={rascunho.religar.ligado}
+            aoMudar={(v) => mudar('religar', { ligado: v })}
           />
         </LinhaConfig>
       </GrupoConfig>

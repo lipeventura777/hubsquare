@@ -5,7 +5,8 @@ import type { Automacao } from './tipos'
 export const AUTOMACAO_PADRAO: Automacao = {
   vazio: { ligado: false, minutos: 15 },
   reinicio: { ligado: false, dias: [], hora: '05:00' },
-  backup: { ligado: false, horas: 6, manter: 10 }
+  backup: { ligado: false, horas: 6, manter: 10 },
+  religar: { ligado: true }
 }
 
 const limitar = (v: unknown, min: number, max: number, padrao: number): number =>
@@ -36,7 +37,9 @@ export function validarAutomacao(valor: unknown): Automacao {
       ligado: v.backup?.ligado === true,
       horas: limitar(v.backup?.horas, 1, 48, p.backup.horas),
       manter: limitar(v.backup?.manter, 1, 50, p.backup.manter)
-    }
+    },
+    // Ligado por padrão: arquivos de antes, sem o campo, religam.
+    religar: { ligado: v.religar?.ligado !== false }
   }
 }
 

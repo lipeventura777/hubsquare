@@ -177,7 +177,6 @@ export const ptBR = {
   'telaAutomacao.aCada': 'A cada',
   'telaAutomacao.hora': 'hora',
   'telaAutomacao.horas': 'horas',
-  'telaAutomacao.manterOsUltimos': 'Manter os últimos',
   'telaAutomacao.semDesligarOAppPausa':
     'Sem desligar: o app pausa o salvamento do mundo, manda salvar tudo, copia e volta a salvar. Os jogadores podem sentir um travadinha de poucos segundos. O "manter os últimos" vale para todos os backups, inclusive os de quando o servidor desliga.',
   'telaAutomacao.fazendoOBackupAgora': 'Fazendo o backup agora...',
@@ -2020,7 +2019,13 @@ export const ptBR = {
   'backups.semTipoAnotado': 'Sem tipo anotado',
   'backups.backups': 'Backups ({length})',
   'backups.umBackupEFeitoSozinho':
-    'Um backup é feito sozinho toda vez que o servidor desliga; ficam os {manter} mais recentes (mude em Automação). Os protegidos com o cadeado nunca são apagados sozinhos.',
+    'Um backup é feito sozinho toda vez que o servidor desliga. Ficam os 3 mais recentes e o último de cada um dos últimos 7 dias. Os protegidos com o cadeado e os backups de antes dessa regra nunca são apagados sozinhos.',
+  'backups.copiaExtra': 'Guardar também uma cópia em...',
+  'backups.copiaExtraDica':
+    'Copia o backup mais novo para outra pasta, como um HD externo. No máximo uma por dia; lá ficam as 7 mais novas.',
+  'backups.copiaExtraEm': 'Cópias em {pasta}',
+  'backups.trocarPasta': 'Trocar pasta',
+  'backups.copiaExtraAviso': '{motivo}. Os backups normais continuam sendo feitos.',
   'backups.desligueOServidorParaRestaurar': ' Desligue o servidor para restaurar.',
   'backups.espacoUsado': 'Espaço usado:',
   'backups.tipoDeBackup': 'Tipo de backup',
@@ -2268,6 +2273,25 @@ export const ptBR = {
   'telaServidores.recadoParaOsAmigos': 'Recado para os amigos…',
   'telaServidores.passarParaOutroAmigo': 'Passar para outro amigo…',
   'telaServidores.passarParaOutroAmigoDesligue': 'Passar para outro amigo (desligue antes)',
+  'duplicar.duplicar': 'Duplicar',
+  'duplicar.duplicarDesligueAntes': 'Duplicar (desligue antes)',
+  'duplicar.titulo': 'Duplicar {nome}?',
+  'duplicar.vaiCriar':
+    'Cria {copia}, desligado, na porta {porta}. Vai sem backups, logs e caches. O original não muda.',
+  'duplicar.tamanho': 'A cópia ocupa {tamanho}. Livre no disco: {livre}.',
+  'duplicar.semEspaco': 'Falta espaço no disco para a cópia.',
+  'duplicar.calculando': 'Calculando o tamanho...',
+  'duplicar.duplicando': 'Duplicando...',
+  'duplicar.testarNumaCopia': 'Testar numa cópia antes',
+  'duplicar.duplicarEAbrir': 'Duplicar e abrir a cópia',
+  'duplicar.testarExplicacao':
+    'Depois, faça o teste na cópia. O original continua em Servidores, do jeito que está.',
+  'p.duplicar.sufixo': 'teste',
+  'p.duplicar.desligueAntes': 'Desligue o servidor antes de duplicar.',
+  'p.duplicar.semPortaLivre': 'Não sobrou porta livre para a cópia.',
+  'p.duplicar.semEspaco': 'Falta espaço no disco para a cópia.',
+  'p.duplicar.jaDuplicando': 'Já tem uma cópia sendo feita. Espere terminar.',
+  'p.duplicar.naoConseguiCopiar': 'Não consegui copiar a pasta do servidor. O original não mudou.',
   'telaServidores.apagarServidor': 'Apagar servidor…',
   'telaServidores.apagarDesligueAntes': 'Apagar (desligue antes)',
   'telaServidores.desligar2': 'Desligar',
@@ -2381,6 +2405,8 @@ export const ptBR = {
   'p.automacao.oServidorVaiReiniciarEm2': 'O servidor vai reiniciar em 1 minuto. Volte em seguida!',
   'p.automacao.reiniciadoPeloHorarioAgendado': 'Reiniciado pelo horário agendado ({v}, {hora}).',
   'p.automacao.oReinicioAgendadoFalhou': 'O reinício agendado falhou: {v}',
+  'p.automacao.javaNaoFechou':
+    'O Java não fechou 60 segundos depois do pedido para desligar. A automação parou de esperar e não vai religar o servidor.',
   'p.backup.algumDessesBackupsNaoExiste':
     'Algum desses backups não existe mais. Atualize a lista e tente de novo.',
   'p.backup.backupsProtegidosNaoPodemSer':
@@ -2392,6 +2418,17 @@ export const ptBR = {
   'p.backup.aindaNaoHaNenhumaCopia': 'Ainda não há nenhuma cópia de segurança',
   'p.backup.servsquareFazendoBackupDoMundo': '[ServSquare] Fazendo backup do mundo...',
   'p.backup.servsquareSemMundoParaGuardar': '[ServSquare] Sem mundo para guardar ainda.',
+  'p.backup.backupSemLevelDat':
+    'O backup saiu sem o {nivel}/level.dat e foi descartado. O mundo não mudou.',
+  'p.backup.copiaExtraFalhou':
+    '[ServSquare] A cópia extra em {pasta} não deu certo. O backup normal está salvo.',
+  'p.backup.pastaDaCopiaRecusada':
+    'Escolha uma pasta fora da pasta do servidor e fora dos backups do HubSquare.',
+  'p.backup.escolhaAPastaDaCopia': 'Escolha a pasta da cópia extra',
+  'p.backup.copiaFalhouSumiu': 'A pasta da cópia extra não foi encontrada',
+  'p.backup.copiaFalhouPermissao': 'Sem permissão para gravar na pasta da cópia extra',
+  'p.backup.copiaFalhouEspaco': 'Falta espaço na pasta da cópia extra',
+  'p.backup.copiaFalhouOutro': 'A cópia extra falhou',
   'p.backup.esseBackupNaoExisteMais2':
     'Esse backup não existe mais. Atualize a lista e escolha outro.',
   'p.backup.naoConseguiAbrirEsseBackup':
@@ -3408,8 +3445,60 @@ export const ptBR = {
   'p.servidor.codigoDeSaida': 'Código de saída: {codigo}\n\n',
   'p.servidor.servsquareServidorDesligadoCodigo': '[ServSquare] Servidor desligado (código {v}).',
   'p.servidor.encerradoAForca': 'encerrado à força',
-  'p.servidor.servsquareOServidorDemorouMais':
-    '[ServSquare] O servidor demorou mais de 30 s para desligar. Encerrando à força.',
+  'p.servidor.esperandoTarefaParaLigar':
+    '[ServSquare] Esperando a tarefa em andamento (como o backup) terminar para ligar.',
+  'p.servidor.desligamentoForcado':
+    'O servidor foi desligado à força. O que ainda não estava salvo no mundo pode ter se perdido.',
+  'p.servidor.naoDaParaForcarAgora': 'Só dá para forçar depois de 1 minuto desligando.',
+  'p.servidor.servsquareForcandoDesligamento':
+    '[ServSquare] Desligamento forçado a pedido. O backup automático fica para a próxima vez.',
+  'energia.tampaNaoTrocou':
+    '[ServSquare] Não deu para mudar a ação da tampa. Com a tampa fechada, o notebook pode suspender.',
+  'barraDeAcao.desligandoSalvando': 'Desligando: salvando o mundo',
+  'barraDeAcao.forcar': 'Forçar desligamento',
+  'barraDeAcao.forcarTitulo': 'Forçar o desligamento?',
+  'barraDeAcao.forcarAviso':
+    'O servidor está há mais de 1 minuto salvando o mundo. Forçar fecha o Java agora, e o mundo pode perder o que ainda não foi salvo. Se der, espere mais um pouco.',
+  'barraDeAcao.demorando': 'Está demorando mais que o normal.',
+  'javaTravado.tituloSair': 'O servidor ainda não fechou',
+  'javaTravado.textoSair':
+    'O HubSquare fecha assim que o Java terminar de desligar. Já faz 1 minuto desde o pedido para desligar.',
+  'javaTravado.tituloAutomacao': 'O servidor não desligou a tempo',
+  'javaTravado.textoAutomacao':
+    'A automação pediu para desligar e o Java não fechou em 1 minuto. Ela parou de esperar e não vai religar o servidor.',
+  'javaTravado.esperar': 'Continuar esperando',
+  'energia.titulo': 'Servidor ligado',
+  'energia.naoSuspender': 'Não deixar o PC suspender enquanto um servidor estiver ligado',
+  'energia.naoSuspenderDica': 'A tela pode apagar normalmente. O servidor continua no ar.',
+  'energia.tampa': 'Continuar com a tampa fechada',
+  'energia.tampaDica':
+    'Com um servidor ligado, fechar a tampa não suspende o notebook. Quando o servidor desliga ou o app fecha, a tampa volta a fazer o que fazia antes.',
+  'energia.tampaConfirmarTitulo': 'Continuar com a tampa fechada?',
+  'energia.tampaConfirmarTexto':
+    'O notebook continua ligado com a tampa fechada e pode esquentar. Deixe na tomada e num lugar ventilado.',
+  'energia.tampaConfirmar': 'Ligar a opção',
+  'energia.cancelar': 'Cancelar',
+  'energia.naBateria': 'O notebook está na bateria. O servidor cai quando a bateria acabar.',
+  'energia.tampaManual':
+    'Se você mudar a tampa à mão no Windows com o servidor ligado, ela volta ao valor antigo quando ele desligar.',
+  'energia.tampaEstragada':
+    'Não deu para devolver a tampa ao que ela fazia antes. Confira no Windows, em Configurações › Energia, o que acontece quando você fecha a tampa.',
+  'energia.entendi': 'Entendi',
+  'religar.console.vaiReligar': '[ServSquare] O servidor caiu. Religando em {s} s.',
+  'religar.console.religou': '[ServSquare] O servidor caiu e religou sozinho.',
+  'religar.console.parou':
+    '[ServSquare] O servidor caiu 4 vezes em 10 minutos. Tentei religar 3 vezes e parei.',
+  'religar.console.naoReligou': '[ServSquare] Não deu para religar o servidor: {v}',
+  'religar.esperando': 'Caiu às {hora}. Religando em instantes.',
+  'religar.religou': 'Caiu às {hora} e religou sozinho.',
+  'religar.parou': 'Caiu às {hora}. Tentei religar 3 vezes e parei.',
+  'religar.naoReligou': 'Caiu às {hora} e não deu para religar.',
+  'religar.verMotivo': 'Ver o motivo',
+  'religar.entendi': 'Entendi',
+  'telaAutomacao.quandoCair': 'Quando o servidor cair',
+  'telaAutomacao.religar': 'Religar sozinho se o servidor cair',
+  'telaAutomacao.religarDica':
+    'Tenta ligar de novo depois de 10, 30 e 60 segundos. Se cair 4 vezes em 10 minutos, para e avisa. Desligar pelo botão nunca religa.',
   'p.servidor.oServidorEstaDesligadoLigue':
     'O servidor está desligado. Ligue o servidor para enviar comandos.',
   'p.software.servsquareOMundoVeioDo':
@@ -3987,6 +4076,12 @@ export const ptBR = {
     'O jogo fechou antes de abrir a janela. Veja os detalhes ou abra pelo launcher oficial.',
   'p.jogoDireto.saidaDoJogo': 'Código de saída: {codigo}\nÚltimas linhas do jogo:\n{linhas}',
   'p.instalacoes.oJogoEstaAbrindo': 'O jogo de {nome} está abrindo, com a sua conta.',
+  'p.instalacoes.enderecoEstranho':
+    'O endereço do servidor ({endereco}) não parece certo, então o jogo abre normal.',
+  'p.instalacoes.versaoNaoEntraDireto':
+    'Esta versão do Minecraft não abre já conectada. Copiamos {endereco}: em Multijogador, cole em Conexão direta.',
+  'p.instalacoes.launcherNaoEntraDireto':
+    'Pelo launcher oficial, o jogo abre normal. Copiamos {endereco}: em Multijogador, cole em Conexão direta.',
   'p.instalacoes.motivoSemConta': 'Entre com a sua conta para abrir o jogo direto pelo HubSquare.',
   'p.instalacoes.motivoSemJogo':
     'Esta conta não tem o Minecraft: Java Edition, então o jogo abre pelo launcher oficial.',
@@ -4104,6 +4199,8 @@ export const ptBR = {
   'jogar.ajustar': 'Ajustar',
   'jogar.pronto': 'Pronto',
   'jogar.andamentoDe': '{nome} · {etapa}',
+  'jogar.aoJogarEntrarEm': 'Ao jogar, entrar em',
+  'jogar.entrarNenhum': 'Nenhum',
   'jogar.servidor': 'Servidor',
   'jogar.servidorLigado': {
     one: 'Servidor ligado · {count} jogando',

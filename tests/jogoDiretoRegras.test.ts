@@ -5,6 +5,9 @@ import { join } from 'node:path'
 import {
   bibliotecasDoJogo,
   caminhoMaven,
+  entradaNoServidor,
+  jeitoDeEntrar,
+  validarEnderecoJogo,
   caminhoSeguro,
   herdar,
   javaDoJogo,
@@ -242,4 +245,84 @@ test('Forge 1.20.1 e NeoForge 1.21.1 (JSONs gravados pelos instaladores oficiais
   assert.ok(
     bibliotecasDoJogo(neo, ctx).some((l) => l.url?.startsWith('https://maven.neoforged.net/'))
   )
+})
+
+// ---------- Passo 65, parte B: entrar direto no servidor ----------
+
+// Recortes dos JSONs reais da Mojang (piston-meta) das versões que não estão nas fixtures.
+const v1194: VersaoJson = {
+  id: '1.19.4',
+  mainClass: 'net.minecraft.client.main.Main',
+  arguments: {
+    game: [
+      '--username',
+      '${auth_player_name}',
+      { rules: [{ action: 'allow', features: { is_demo_user: true } }], value: '--demo' }
+    ]
+  }
+}
+const v152: VersaoJson = {
+  id: '1.5.2',
+  mainClass: 'net.minecraft.launchwrapper.Launch',
+  minecraftArguments:
+    '${auth_player_name} ${auth_session} --gameDir ${game_directory} --assetsDir ${game_assets}'
+}
+
+test('entrar direto: cada versão pelo jeito que o JSON dela aceita', () => {
+  assert.equal(jeitoDeEntrar(v1211), 'quickPlay')
+  assert.equal(jeitoDeEntrar(herdar(fabric, v1211)), 'quickPlay') // o Fabric herda as regras
+  assert.equal(jeitoDeEntrar(v1194), 'serverPorta')
+  assert.equal(jeitoDeEntrar(v1710), 'serverPorta')
+  assert.equal(jeitoDeEntrar(v152), 'nenhum')
+})
+
+test('entrar direto: 1.20+ vira --quickPlayMultiplayer host:porta e nada mais de quickPlay', () => {
+  const e = { host: 'meu.servidor.net', porta: 25570 }
+  const entrada = entradaNoServidor(v1211, e)!
+  const linha = montarArgumentos(
+    v1211,
+    { ...vars, ...entrada.vars },
+    { ...ctx, recursos: entrada.recursos }
+  )
+  const i = linha.jogo.indexOf('--quickPlayMultiplayer')
+  assert.ok(i >= 0)
+  assert.equal(linha.jogo[i + 1], 'meu.servidor.net:25570')
+  assert.ok(!linha.jogo.includes('--quickPlayPath'))
+  assert.ok(!linha.jogo.includes('--quickPlaySingleplayer'))
+  assert.ok(!linha.jogo.some((a) => a.includes('${')))
+  assert.deepEqual(entrada.extras, [])
+})
+
+test('entrar direto: 1.6 a 1.19 usa --server e --port; antes da 1.6 não entra', () => {
+  const e = { host: '26.1.2.3', porta: 25565 }
+  assert.deepEqual(entradaNoServidor(v1194, e)!.extras, ['--server', '26.1.2.3', '--port', '25565'])
+  assert.deepEqual(entradaNoServidor(v1710, e)!.extras, ['--server', '26.1.2.3', '--port', '25565'])
+  assert.equal(entradaNoServidor(v152, e), null)
+})
+
+test('endereço do servidor: só host e porta, sem espaço, opção escondida nem shell', () => {
+  assert.deepEqual(validarEnderecoJogo('localhost:25565'), { host: 'localhost', porta: 25565 })
+  assert.deepEqual(validarEnderecoJogo('x.joinmc.link'), { host: 'x.joinmc.link', porta: 25565 })
+  assert.deepEqual(validarEnderecoJogo(' 26.12.34.56:8788 '), { host: '26.12.34.56', porta: 8788 })
+  assert.deepEqual(validarEnderecoJogo('[::1]:25565'), { host: '[::1]', porta: 25565 })
+  for (const ruim of [
+    '-Dlog4j=x',
+    '--server',
+    '.host',
+    'host..net',
+    'a b',
+    'host;calc',
+    'host&calc',
+    'host|x',
+    '"host"',
+    'host:0',
+    'host:65536',
+    'host:',
+    'host:12:34',
+    '',
+    'a'.repeat(300),
+    null,
+    25565
+  ])
+    assert.equal(validarEnderecoJogo(ruim), null, String(ruim))
 })

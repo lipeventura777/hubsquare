@@ -12,6 +12,7 @@ import { BarraProgresso } from '../componentes/movimento'
 import { CardPainel } from '../componentes/paineis'
 import { Botao, Dialogo } from '../componentes/ui'
 import { abrirTela } from '../estrutura/navegar'
+import { DialogoDuplicar } from '../servidores/DuplicarServidor'
 import { t } from '../../../shared/i18n'
 
 // "Atualizações disponíveis" no Painel (Fase 21). Só avisa; cada atualização precisa de um clique.
@@ -28,6 +29,7 @@ export function CardAtualizacoes({
   const [verificando, setVerificando] = useState(false)
   const [progresso, setProgresso] = useState<Progresso | null>(null)
   const [erro, setErro] = useState<ErroTela | null>(null)
+  const [testar, setTestar] = useState(false)
 
   useEffect(() => {
     window.api.lerAtualizacoes().then((r) => r.ok && setA(r.valor))
@@ -95,6 +97,9 @@ export function CardAtualizacoes({
               onClick={() => setConfirmando(true)}
             >
               {t('cardAtualizacoes.atualizar')}
+            </Botao>
+            <Botao tamanho="pequeno" disabled={!desligado} onClick={() => setTestar(true)}>
+              {t('duplicar.testarNumaCopia')}
             </Botao>
           </li>
         )}
@@ -172,6 +177,11 @@ export function CardAtualizacoes({
           )}
         </div>
       </Dialogo>
+      <DialogoDuplicar
+        servidor={testar ? info : null}
+        abrirEm={{ pagina: 'Servidor', aba: 'Visão geral' }}
+        aoFechar={() => setTestar(false)}
+      />
     </CardPainel>
   )
 }

@@ -282,3 +282,62 @@ export function limparAutenticacao(texto: string, segredos: string[] = []): stri
     .replace(/(--session[\s=]+)("[^"]*"|\S+)/gi, '$1[removido]')
     .replace(/token:[^:\s"]+:[0-9a-f-]{32,36}/gi, 'token:[removido]')
 }
+
+// ---------- Entrar direto num servidor (Passo 65, parte B) ----------
+
+export interface EnderecoJogo {
+  host: string
+  porta: number
+}
+
+// B4: só vira argumento do jogo um endereço "host" ou "host:porta" (porta padrão 25565). O host é
+// nome, IPv4 ou IPv6 entre colchetes; nunca começa com "-" (viraria outra opção do jogo) nem com
+// ".", e não tem espaço, aspas nem caractere de shell.
+export function validarEnderecoJogo(texto: unknown): EnderecoJogo | null {
+  if (typeof texto !== 'string') return null
+  const s = texto.trim()
+  if (!s || s.length > 261) return null
+  const m = /^(\[[0-9a-f:.]+\]|[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?)(?::(\d{1,5}))?$/i.exec(s)
+  if (!m || m[1].includes('..')) return null
+  const porta = m[2] === undefined ? 25565 : Number(m[2])
+  if (!Number.isInteger(porta) || porta < 1 || porta > 65535) return null
+  return { host: m[1], porta }
+}
+
+// B1: como esta versão aceita abrir já conectada, lido do próprio JSON da versão.
+// - quickPlay: 1.20 em diante (a regra is_quick_play_multiplayer com ${quickPlayMultiplayer});
+// - serverPorta: 1.6 a 1.19 (--server e --port, que a 1.20 tirou);
+// - nenhum: antes da 1.6 (argumentos sem nome): o jogo abre normal.
+export type JeitoDeEntrar = 'quickPlay' | 'serverPorta' | 'nenhum'
+
+export function jeitoDeEntrar(v: VersaoJson): JeitoDeEntrar {
+  const jogo = v.arguments?.game ?? []
+  const quickPlay = jogo.some(
+    (a) =>
+      typeof a === 'object' &&
+      a.rules?.some((r) => r.features?.is_quick_play_multiplayer === true) &&
+      [a.value].flat().includes('${quickPlayMultiplayer}')
+  )
+  if (quickPlay) return 'quickPlay'
+  if (v.arguments?.game) return 'serverPorta' // formato novo (1.13 a 1.19)
+  if (/(^|\s)--username\s/.test(v.minecraftArguments ?? '')) return 'serverPorta' // 1.6 a 1.12
+  return 'nenhum'
+}
+
+// O que muda na linha do jogo para entrar no servidor: recursos das regras, variáveis e os
+// argumentos que vão no fim. null: esta versão não aceita (o app copia o endereço e avisa).
+export function entradaNoServidor(
+  v: VersaoJson,
+  e: EnderecoJogo
+): { recursos: Record<string, boolean>; vars: Record<string, string>; extras: string[] } | null {
+  const jeito = jeitoDeEntrar(v)
+  if (jeito === 'quickPlay')
+    return {
+      recursos: { is_quick_play_multiplayer: true },
+      vars: { quickPlayMultiplayer: `${e.host}:${e.porta}` },
+      extras: []
+    }
+  if (jeito === 'serverPorta')
+    return { recursos: {}, vars: {}, extras: ['--server', e.host, '--port', String(e.porta)] }
+  return null
+}

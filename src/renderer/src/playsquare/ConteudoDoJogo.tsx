@@ -33,6 +33,7 @@ import { useAvisarSalvo } from '../componentes/contextosConfiguracoes'
 import { useMudancasPendentes } from '../estrutura/mudancasPendentes'
 import { t } from '../../../shared/i18n'
 import { CHAVE_INSTALACAO, irParaRota } from '../estrutura/navegar'
+import { GrupoEnergia } from '../configuracoes/Energia'
 
 // PlaySquare (Fase P3, DESIGN.md seção 6.1.5): Explorar e Conteúdo são os MESMOS componentes da
 // tela Mods do ServSquare, só que apontados para a instalação escolhida (ApiDaInstalacao).
@@ -408,6 +409,7 @@ export function SecaoJogo(): React.JSX.Element {
           )}
         </LinhaConfig>
       </GrupoConfig>
+      <GrupoEnergia />
     </CorpoDeConfiguracoes>
   )
 }

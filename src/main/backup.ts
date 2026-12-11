@@ -1,17 +1,41 @@
 import { spawn } from 'child_process'
+import { dialog, type BrowserWindow } from 'electron'
 import { existsSync } from 'fs'
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'fs/promises'
-import { basename, join } from 'path'
-import { TIPOS_BACKUP, type Backup, type InfoServidor, type TipoBackup } from '../shared/tipos'
-import { validarAutomacao } from '../shared/automacao'
-import { antigosParaApagar } from './backupRegras'
+import {
+  copyFile,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  statfs,
+  writeFile
+} from 'fs/promises'
+import { basename, isAbsolute, join } from 'path'
+import {
+  TIPOS_BACKUP,
+  type Backup,
+  type CopiaExtra,
+  type InfoServidor,
+  type MotivoCopia,
+  type TipoBackup
+} from '../shared/tipos'
+import { copiarHoje, rotacaoNova, sobrandoNaCopia } from './backupRegras'
 import { gravarComSeguranca } from './config'
 import { ErroApp, detalhar } from './erros'
 import { migrarPasta, raizDocumentos } from './migracao'
 import { dentroDe, guardarMundoAtual, nivelDoMundo, pastasDoMundo } from './mundo'
-import { avisarTela, comServidorDesligado, eventos, registrarNoConsole } from './servidor'
+import {
+  atualizarInfo,
+  avisarTela,
+  comServidorDesligado,
+  eventos,
+  registrarNoConsole
+} from './servidor'
 import { t } from '../shared/i18n'
 import { registrarErro } from './registroErros'
+import { acharItem, lerInfo } from './servidores'
 
 // Backups do mundo em .zip, feitos com o tar que vem no Windows (sem biblioteca extra).
 // Só apaga arquivos dentro de Documentos/HubSquare/backups.
@@ -31,14 +55,17 @@ export function pastaBackups(info: InfoServidor): string {
     : join(raizBackups(), basename(info.pasta))
 }
 
-export function tar(argumentos: string[], cwd?: string): Promise<void> {
+// Devolve o que o tar escreveu na saída (a lista, no -t).
+export function tar(argumentos: string[], cwd?: string): Promise<string> {
   return new Promise((resolver, falhar) => {
     const filho = spawn(TAR, argumentos, { cwd, windowsHide: true })
     let saida = ''
+    let lista = ''
+    filho.stdout.on('data', (d) => (lista += d))
     filho.stderr.on('data', (d) => (saida += d))
     filho.on('error', falhar)
     filho.on('close', (codigo) =>
-      codigo === 0 ? resolver() : falhar(new Error(`tar saiu com código ${codigo}\n${saida}`))
+      codigo === 0 ? resolver(lista) : falhar(new Error(`tar saiu com código ${codigo}\n${saida}`))
     )
   })
 }
@@ -54,7 +81,9 @@ const EH_BACKUP = /^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}(-\d+)?\.zip$/
 
 // Tipo e proteção de cada backup (Fase 23.2), na pasta de backups do servidor.
 const META = 'hubsquare-backups.json'
-type Meta = Record<string, { tipo?: TipoBackup; protegido?: boolean }>
+// regra: 2 marca os backups feitos com a rotação do Passo 65; só esses saem por ela.
+type Meta = Record<string, { tipo?: TipoBackup; protegido?: boolean; regra?: number }>
+const REGRA = 2
 
 async function lerMeta(info: InfoServidor): Promise<Meta> {
   try {
@@ -114,11 +143,16 @@ async function apagarArquivo(info: InfoServidor, arquivo: string): Promise<void>
   }
 }
 
-// Mantém os N mais recentes (tela Automação, padrão 10), contando todos; os protegidos
-// nunca saem, mesmo passando de N.
+// Rotação (Passo 65): os 3 mais novos e o mais novo de cada um dos últimos 7 dias. Só entram
+// os backups marcados com a regra; os de antes e os protegidos nunca saem por ela. Sem o
+// arquivo de anotações, nada é marcado e nada sai.
 async function apagarAntigos(info: InfoServidor): Promise<void> {
-  const manter = validarAutomacao(info.automacao).backup.manter
-  const velhos = antigosParaApagar(await listarBackups(info), manter)
+  const meta = await lerMeta(info)
+  const velhos = rotacaoNova(
+    await listarBackups(info),
+    (b) => meta[b.arquivo]?.regra === REGRA,
+    new Date()
+  )
   for (const velho of velhos) await apagarArquivo(info, velho.arquivo)
   if (velhos.length) await mudarMeta(info, (m) => velhos.forEach((v) => delete m[v.arquivo]))
 }
@@ -192,9 +226,11 @@ export async function compactarMundo(
   backupsEmAndamento++
   try {
     // O session.lock fica travado com o servidor ligado (backup agendado) e o jogo recria ele.
+    // C1: o backup ao desligar usa compressão nível 1 (uns 11% mais rápido, tamanho quase igual).
     await tar([
       '-a',
       '-c',
+      ...(tipo === 'desligar' ? ['--options', 'zip:compression-level=1'] : []),
       '-f',
       temporario,
       '--exclude',
@@ -203,6 +239,18 @@ export async function compactarMundo(
       info.pasta,
       ...pastas
     ])
+    // Só conta como pronto depois de abrir o zip e listar; com o mundo no disco, o level.dat
+    // tem que estar na lista. O tar do Windows estraga acentos na lista (Mundo São vira
+    // Mundo S?o), então a comparação usa só os caracteres ASCII dos dois lados, sem o ?
+    // (que nunca está num nome de pasta do Windows).
+    const ascii = (x: string): string => x.replace(/[^\x20-\x7e]|\?/g, '')
+    const lista = (await tar(['-t', '-f', temporario])).split(/\r?\n/).map(ascii)
+    if (
+      existsSync(join(info.pasta, nivel, 'level.dat')) &&
+      !lista.includes(ascii(`${nivel}/level.dat`))
+    ) {
+      throw new ErroApp(t('p.backup.backupSemLevelDat', { nivel }))
+    }
     await rename(temporario, join(pasta, nome))
   } catch (e) {
     await rm(temporario, { force: true })
@@ -212,12 +260,142 @@ export async function compactarMundo(
   }
   // Sem o tipo anotado, o backup ainda vale.
   await mudarMeta(info, (m) => {
-    m[nome] = { tipo }
+    m[nome] = { tipo, regra: REGRA }
   }).catch(registrarErro('backup.ts', 'anotar o tipo do backup'))
   await apagarAntigos(info)
   await rm(join(pasta, FALHOU), { force: true })
   avisarTela('backups:mudou', null)
+  // C3: a cópia extra corre por fora; o Ligar não espera e uma falha não derruba este backup.
+  if (!info.jogador) copiarParaPastaExtra(info.id, nome)
   return nome
+}
+
+// ---------- C3 e C4: cópia extra numa pasta que a pessoa escolheu ----------
+
+// Fica na pasta de backups do servidor: o motivo da última cópia extra que falhou.
+const COPIA_FALHOU = 'copia-extra-falhou.json'
+const TEXTO_COPIA = {
+  sumiu: 'p.backup.copiaFalhouSumiu',
+  permissao: 'p.backup.copiaFalhouPermissao',
+  espaco: 'p.backup.copiaFalhouEspaco',
+  outro: 'p.backup.copiaFalhouOutro'
+} as const
+
+function motivoDaFalha(e: unknown): MotivoCopia {
+  const codigo = (e as NodeJS.ErrnoException)?.code
+  if (codigo === 'ENOENT' || codigo === 'ENOTDIR') return 'sumiu'
+  if (codigo === 'EACCES' || codigo === 'EPERM' || codigo === 'EROFS') return 'permissao'
+  if (codigo === 'ENOSPC') return 'espaco'
+  return 'outro'
+}
+
+// A subpasta do servidor dentro da pasta escolhida.
+export const pastaDaCopia = (info: InfoServidor, raiz: string): string =>
+  join(raiz, `HubSquare - ${basename(info.pasta)}`)
+
+let filaCopia: Promise<unknown> = Promise.resolve()
+
+// Uma cópia por vez. Lê o servidor de novo: a pasta pode ter mudado desde o backup.
+function copiarParaPastaExtra(id: string, nome: string): void {
+  filaCopia = filaCopia
+    .then(() => copiarAgora(id, nome))
+    .catch(registrarErro('backup.ts', 'cópia extra'))
+}
+
+async function copiarAgora(id: string, nome: string): Promise<void> {
+  const item = await acharItem(id)
+  const info = item ? await lerInfo(item) : null
+  const raiz = info?.copiaExtra
+  if (!info || !raiz) return
+  const destino = pastaDaCopia(info, raiz)
+  const temporario = join(destino, `criando-${nome}`)
+  try {
+    // A pasta escolhida tem que existir (pen drive tirado, rede fora): sem ela, não recria.
+    if (!(await stat(raiz)).isDirectory()) throw Object.assign(new Error(raiz), { code: 'ENOTDIR' })
+    await mkdir(destino, { recursive: true })
+    const nomes = await readdir(destino)
+    // Sobra de uma cópia que o app fechou no meio.
+    for (const n of nomes) {
+      if (n.startsWith('criando-') && EH_BACKUP.test(n.slice(8))) {
+        await rm(join(destino, n), { force: true })
+      }
+    }
+    const la = nomes.filter((n) => EH_BACKUP.test(n))
+    if (copiarHoje(nome, la)) {
+      const origem = join(pastaBackups(info), nome)
+      const { size } = await stat(origem)
+      const livre = await statfs(destino)
+      if (livre.bavail * livre.bsize < size) {
+        throw Object.assign(new Error(destino), { code: 'ENOSPC' })
+      }
+      await copyFile(origem, temporario)
+      await rename(temporario, join(destino, nome))
+      for (const velho of sobrandoNaCopia([...la, nome])) {
+        if (dentroDe(destino, join(destino, velho))) await rm(join(destino, velho), { force: true })
+      }
+    }
+    await rm(join(pastaBackups(info), COPIA_FALHOU), { force: true })
+  } catch (e) {
+    await rm(temporario, { force: true }).catch(() => {})
+    const motivo = motivoDaFalha(e)
+    registrarNoConsole(t('p.backup.copiaExtraFalhou', { pasta: raiz }))
+    await writeFile(
+      join(pastaBackups(info), COPIA_FALHOU),
+      JSON.stringify({ quando: new Date().toISOString(), motivo, pasta: raiz })
+    ).catch(registrarErro('backup.ts', 'anotar que a cópia extra falhou'))
+  }
+  avisarTela('backups:mudou', null)
+}
+
+// Para a tela: a pasta escolhida e o motivo da última falha (ou null).
+export async function estadoCopiaExtra(info: InfoServidor): Promise<CopiaExtra> {
+  let falhou: MotivoCopia | null = null
+  try {
+    const d = JSON.parse(await readFile(join(pastaBackups(info), COPIA_FALHOU), 'utf8'))
+    // Só vale a falha da pasta escolhida agora (uma cópia antiga pode terminar depois da troca).
+    const valido = ['sumiu', 'permissao', 'espaco', 'outro'].includes(d?.motivo)
+    if (valido && info.copiaExtra && d.pasta === info.copiaExtra) falhou = d.motivo
+  } catch {
+    // sem o arquivo: a última cópia deu certo (ou nunca houve)
+  }
+  return { pasta: info.copiaExtra ?? null, falhou }
+}
+
+// Tela Mundos e backups: ligar abre o seletor de pastas do Windows (cancelar deixa como está);
+// desligar esquece a pasta. As cópias que já estão lá ficam.
+export async function escolherCopiaExtra(
+  info: InfoServidor,
+  janela: BrowserWindow | null,
+  ligar: unknown
+): Promise<CopiaExtra> {
+  if (ligar !== true) {
+    await definirCopiaExtra(info, null)
+    return { pasta: null, falhou: null }
+  }
+  const opcoes = {
+    title: t('p.backup.escolhaAPastaDaCopia'),
+    properties: ['openDirectory' as const, 'createDirectory' as const]
+  }
+  const escolha = janela
+    ? await dialog.showOpenDialog(janela, opcoes)
+    : await dialog.showOpenDialog(opcoes)
+  const pasta = escolha.filePaths[0]
+  if (escolha.canceled || !pasta) return estadoCopiaExtra(info)
+  await definirCopiaExtra(info, pasta)
+  return { pasta, falhou: null }
+}
+
+// Escolher (pelo seletor do Windows) ou desligar a pasta da cópia extra.
+// Recusa a pasta do próprio servidor e a dos backups: a cópia tem que ficar fora delas.
+export async function definirCopiaExtra(info: InfoServidor, pasta: string | null): Promise<void> {
+  if (pasta !== null) {
+    if (!isAbsolute(pasta) || dentroDe(info.pasta, pasta) || dentroDe(raizBackups(), pasta)) {
+      throw new ErroApp(t('p.backup.pastaDaCopiaRecusada'))
+    }
+  }
+  await atualizarInfo(info, { copiaExtra: pasta })
+  await rm(join(pastaBackups(info), COPIA_FALHOU), { force: true })
+  avisarTela('backups:mudou', null)
 }
 
 // Marca na pasta de backups que o último backup automático falhou (some no próximo que der certo).
@@ -226,6 +404,8 @@ const FALHOU = 'ultimo-backup-falhou.txt'
 // Motivo do selo ⚠ em Cópias de segurança (DESIGN.md, 6.1), ou null se está tudo bem.
 export async function alertaBackups(info: InfoServidor): Promise<string | null> {
   if (existsSync(join(pastaBackups(info), FALHOU))) return t('p.backup.oUltimoBackupFalhou')
+  const copia = (await estadoCopiaExtra(info)).falhou
+  if (copia) return t(TEXTO_COPIA[copia])
   if (!(await listarBackups(info)).length) return t('p.backup.aindaNaoHaNenhumaCopia')
   return null
 }

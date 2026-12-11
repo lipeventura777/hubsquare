@@ -1,4 +1,4 @@
-import { app, dialog, shell, type BrowserWindow } from 'electron'
+import { app, clipboard, dialog, shell, type BrowserWindow } from 'electron'
 import { createHash, randomUUID } from 'crypto'
 import { existsSync } from 'fs'
 import { copyFile, cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'fs/promises'
@@ -116,6 +116,7 @@ import { tiposDeServidor } from './tipos'
 import { migrarPasta, raizDocumentos } from './migracao'
 import { exigirForgeSuportado } from './tipos/forge'
 import { portaDe } from '../shared/redeRegras'
+import { validarEnderecoJogo } from '../shared/jogoDiretoRegras'
 import { t } from '../shared/i18n'
 import { registrarErro } from './registroErros'
 
@@ -126,8 +127,9 @@ import { registrarErro } from './registroErros'
 
 type Salva = Omit<
   Instalacao,
-  'imagem' | 'convite' | 'fundo' | 'instalada' | 'atualizar' | 'mods'
+  'imagem' | 'convite' | 'fundo' | 'instalada' | 'atualizar' | 'mods' | 'entrarDireto'
 > & {
+  entrarDireto?: boolean // Passo 65: sem o campo, vale o padrão (entrarDiretoDe)
   fundo?: EscolhaFundo | null // Fase V4: null = igual ao app; sem o campo = ainda não migrada
   bannerBioma?: Bioma | null // antes da V4 (fica no arquivo para versões antigas)
   arquivoImagem: string | null
@@ -326,6 +328,32 @@ async function contarMods(pasta: string): Promise<number> {
   return nomes.filter((n) => n.toLowerCase().endsWith('.jar')).length
 }
 
+// Passo 65 (B2): só as instalações com servidor (o meu ou o de um convite) entram direto. A de
+// convite já vem com o servidor escolhido; "Nenhum" (false) volta a abrir o jogo normal.
+function entrarDiretoDe(i: Pick<Salva, 'origem' | 'entrarDireto'>): boolean {
+  if (i.origem.tipo !== 'servidor' && i.origem.tipo !== 'convite') return false
+  return i.entrarDireto ?? i.origem.tipo === 'convite'
+}
+
+export async function escolherEntrarDireto(id: unknown, valor: unknown): Promise<void> {
+  const i = await exigir(id)
+  await mudar(i.id, { entrarDireto: valor === true })
+}
+
+// O endereço do servidor da instalação: o meu (neste PC) ou o primeiro do convite.
+async function enderecoDoServidor(i: Salva): Promise<string | null> {
+  if (i.origem.tipo === 'servidor') {
+    const info = await servidorDa(i)
+    if (!info) return null
+    return `localhost:${portaDe((await lerArquivoPropriedades(info.pasta)).get('server-port'))}`
+  }
+  if (i.origem.tipo === 'convite') {
+    const m = (await lerManifesto(i.pasta, DISPONIVEL)) ?? (await lerManifesto(i.pasta, APLICADO))
+    return m?.enderecos[0] ?? null
+  }
+  return null
+}
+
 export async function listarInstalacoes(): Promise<Instalacao[]> {
   await sincronizarComServidores()
   const { instalacoes } = await lerIndice()
@@ -336,6 +364,7 @@ export async function listarInstalacoes(): Promise<Instalacao[]> {
       convite: await estadoDoConvite({ ...i, arquivoImagem: _a }),
       fundo: i.fundo ?? null,
       mods: await contarMods(i.pasta),
+      entrarDireto: entrarDiretoDe(i),
       ...(await situacaoDaInstalacao({ ...i, arquivoImagem: _a }))
     }))
   )
@@ -1396,6 +1425,15 @@ export async function jogar(
         ? await descobrirServidor(i).catch(() => null)
         : i.versaoLoader
     const agora = new Date().toISOString()
+    // Passo 65 (B2 a B4): o servidor escolhido. Só vira argumento depois de validado.
+    const endereco = entrarDiretoDe(i) ? await enderecoDoServidor(i) : null
+    const entrar = validarEnderecoJogo(endereco)
+    if (endereco && !entrar) avisos.push(t('p.instalacoes.enderecoEstranho', { endereco }))
+    // Quando o jogo não entra sozinho, o endereço fica na área de transferência para colar.
+    const copiarEndereco = (texto: string): void => {
+      clipboard.writeText(`${entrar!.host}:${entrar!.porta}`)
+      avisos.push(texto)
+    }
 
     if (direto) {
       try {
@@ -1406,11 +1444,13 @@ export async function jogar(
           aoProgredir,
           RAIZ_JOGO()
         )
-        const { processo } = await abrirJogoDireto(
-          { versaoId, pasta: i.pasta, ram: i.ram, resolucao: ajustes.resolucao },
+        const { processo, entrou } = await abrirJogoDireto(
+          { versaoId, pasta: i.pasta, ram: i.ram, resolucao: ajustes.resolucao, entrar },
           direto,
           aoProgredir
         )
+        if (entrar && !entrou)
+          copiarEndereco(t('p.instalacoes.versaoNaoEntraDireto', { endereco: endereco! }))
         await mudar(i.id, { ultimoUso: agora })
         acompanharJogo(i.id, i.pasta, processo)
         return {
@@ -1444,6 +1484,8 @@ export async function jogar(
     aoProgredir({ etapa: t('p.instalacoes.abrindoOMinecraftLauncher'), recebido: 0, total: 0 })
     await abrirLauncher(launcher!)
     vigiarJogo(i.id, i.pasta)
+    // B3: pelo launcher oficial o jogo abre normal; o endereço vai para a área de transferência.
+    if (entrar) copiarEndereco(t('p.instalacoes.launcherNaoEntraDireto', { endereco: endereco! }))
     const frase =
       i.origem.tipo === 'servidor' || i.origem.tipo === 'convite'
         ? t('p.instalacoes.cliqueEmJogarNoLauncher', { nome: i.nome, nome2: i.nome })
@@ -1829,7 +1871,7 @@ export async function statusDoServidor(id: unknown): Promise<StatusServidorJogo 
   }
   if (i.origem.tipo === 'convite') {
     const m = (await lerManifesto(i.pasta, DISPONIVEL)) ?? (await lerManifesto(i.pasta, APLICADO))
-    const endereco = m?.enderecos[0] ?? null
+    const endereco = await enderecoDoServidor(i)
     const r = endereco ? await pingar(endereco) : null
     return {
       dono: false,

@@ -1,0 +1,78 @@
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { basename, join, relative } from 'node:path'
+import { criarPeloAssistente, expect, pastaServidor, test } from './apoio'
+import { MC } from './simulado'
+
+// Passo 65 (D): Duplicar no menu ⋯ da tela Servidores cria "<nome> (teste)", desligado, na
+// próxima porta livre, sem backups, logs e caches. O original não muda.
+
+const NOME = 'Servidor Dup'
+
+// Cada arquivo da pasta com tamanho e data: o "retrato" do original antes e depois.
+function retrato(pasta: string): string[] {
+  return readdirSync(pasta, { recursive: true, withFileTypes: true })
+    .filter((d) => d.isFile())
+    .map((d) => {
+      const c = join(d.parentPath, d.name)
+      const s = statSync(c)
+      return `${relative(pasta, c)} ${s.size} ${s.mtimeMs}`
+    })
+    .sort()
+}
+
+test('duplicar: cria a cópia desligada, sem backups, logs e caches; o original não muda', async ({
+  abrir
+}) => {
+  const a = await abrir()
+  const j = a.janela
+  await criarPeloAssistente(j, NOME, MC)
+  const original = pastaServidor(a.pasta, NOME)
+  const backups = join(a.pasta, 'documents', 'HubSquare', 'backups')
+  // Um mundo, registros, um relatório de travamento, cache e um backup do original.
+  mkdirSync(join(original, 'world'), { recursive: true })
+  writeFileSync(join(original, 'world', 'level.dat'), 'mundo')
+  writeFileSync(join(original, 'world', 'session.lock'), '')
+  mkdirSync(join(original, 'logs'), { recursive: true })
+  writeFileSync(join(original, 'logs', 'latest.log'), 'registro')
+  mkdirSync(join(original, 'crash-reports'), { recursive: true })
+  writeFileSync(join(original, 'crash-reports', 'crash.txt'), 'travou')
+  mkdirSync(join(original, 'cache'), { recursive: true })
+  writeFileSync(join(original, 'cache', 'mojang.jar'), 'cache')
+  mkdirSync(join(backups, basename(original)), { recursive: true })
+  writeFileSync(join(backups, basename(original), '2026-12-01_10-00-00.zip'), 'backup')
+  const porta = (pasta: string): string =>
+    /^server-port=(\d+)$/m.exec(readFileSync(join(pasta, 'server.properties'), 'utf8'))?.[1] ?? ''
+  const portaOriginal = porta(original)
+  const antes = retrato(original)
+
+  await j.locator('[data-nav="Servidores"]').click()
+  await j.getByRole('button', { name: `Mais ações para ${NOME}` }).click()
+  await j.getByRole('menuitem', { name: 'Duplicar', exact: true }).click()
+  const dialogo = j.getByRole('dialog')
+  const novaPorta = String(Number(portaOriginal) + 1)
+  await expect(
+    dialogo.getByText(`Cria ${NOME} (teste), desligado, na porta ${novaPorta}.`, { exact: false })
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(dialogo.getByText(/A cópia ocupa .+\. Livre no disco: .+\./)).toBeVisible()
+  await dialogo.getByRole('button', { name: 'Duplicar', exact: true }).click()
+  await expect(dialogo).toBeHidden({ timeout: 60_000 })
+  await expect(j.getByRole('button', { name: `Mais ações para ${NOME} (teste)` })).toBeVisible()
+
+  // No disco: a cópia tem o mundo e a porta nova; sem logs, travamentos, cache nem session.lock.
+  const copia = join(original, '..', `${NOME} (teste)`)
+  expect(existsSync(join(copia, 'world', 'level.dat'))).toBe(true)
+  expect(existsSync(join(copia, 'world', 'session.lock'))).toBe(false)
+  expect(existsSync(join(copia, 'logs'))).toBe(false)
+  expect(existsSync(join(copia, 'crash-reports'))).toBe(false)
+  expect(existsSync(join(copia, 'cache'))).toBe(false)
+  expect(porta(copia)).toBe(novaPorta)
+  const info = JSON.parse(readFileSync(join(copia, 'hubsquare.json'), 'utf8'))
+  expect(info.nome).toBe(`${NOME} (teste)`)
+  expect(info.idFixo).toBeUndefined()
+  // Sem backups: a pasta de backups da cópia não existe.
+  expect(existsSync(join(backups, `${NOME} (teste)`))).toBe(false)
+  // O original ficou igual, e o backup dele também.
+  expect(retrato(original)).toEqual(antes)
+  expect(porta(original)).toBe(portaOriginal)
+  expect(readdirSync(join(backups, basename(original)))).toContain('2026-12-01_10-00-00.zip')
+})

@@ -6,6 +6,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-11
+
+### Added
+
+- For players: with a server chosen in the Server row of Play ("When playing, join"), PLAY opens the game already connected to it. Invite installations come with the server chosen. Through the official launcher, the address is copied so you can paste it in Multiplayer › Direct Connection.
+- For players: the Home screen shows what to do next: continue playing, your server with its address and players, and what needs attention, such as an app update, an old backup or mod updates.
+- For players: a short tour of the sidebar on first run.
+- For hosts: duplicate a server from the ⋯ menu. The copy is called "<name> (test)", starts turned off, uses the next free port and leaves out backups, logs and caches. Updates and loader changes have a "Test on a copy first" button.
+- For hosts: "Also keep a copy in..." in Backups saves the newest backup to another folder, such as an external drive, once a day, keeping the 7 newest. If the folder is missing, full or not writable, the server shows a warning and normal backups go on.
+- For hosts: "Restart on its own if the server crashes", on by default. It tries again after 10, 30 and 60 seconds and stops after the fourth crash in 10 minutes. The overview says when the server crashed and links to the reason.
+- For hosts: the PC does not go to sleep while a server is running (on by default). On laptops, an opt-in setting keeps the server running with the lid closed, and the server page warns when the laptop is on battery.
+- For hosts: whitelist switch in Players › Whitelist, with an option to add everyone who already joined.
+
+### Changed
+
+- Backups: a backup only counts once the app has opened and listed it. The shutdown backup is faster. The app keeps the 3 newest backups plus the newest of each of the last 7 days. Backups made before this version and protected backups are never deleted automatically. Automation no longer has its own setting for how many backups to keep.
+- Stopping a server never kills Java on its own anymore. After 60 seconds a "Force stop" button appears, with a warning about unsaved world data. This also applies when you quit the app or when an automation stops the server.
+- Start no longer refuses while the shutdown backup is running: it waits and starts right after.
+- Without servers, the app opens on Home. The server wizard opens from "Create server".
+- Settings no longer has an Advanced section: the app mode is at the end of Appearance. Installations no longer show Mod profiles.
+
+### Fixed
+
+- The Minecraft theme no longer joins "fi" into a single character in titles.
+- Report a problem: the footer is no longer cut off, and the report file can be dragged into the email or issue.
+- With the server running, players added to the whitelist show up in the list right away.
+
 ## [1.7.0] - 2026-12-05
 
 ### Added

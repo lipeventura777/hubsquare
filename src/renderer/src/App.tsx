@@ -59,7 +59,9 @@ import { TelaMods } from './mods/TelaMods'
 import { DownloadsNecessarios } from './mods/DownloadsNecessarios'
 import { TelaMundos } from './mundos/TelaMundos'
 import { TelaRegistro } from './registro/TelaRegistro'
+import { AvisosDeEnergia } from './configuracoes/Energia'
 import { useEstadoServidor } from './servidor/comandos'
+import { JavaTravado } from './servidor/JavaTravado'
 import { TelaServidor } from './servidor/TelaServidor'
 import { ConvidarAmigos } from './servidor/VisaoGeral'
 import { CriarModpack } from './servidores/CriarModpack'
@@ -198,7 +200,7 @@ function Janela(): React.JSX.Element {
   const [packInicial, setPackInicial] = useState<{ id: string; fonte: Fonte } | undefined>(
     undefined
   )
-  const { estado, comErro } = useEstadoServidor()
+  const { estado, comErro, demorou } = useEstadoServidor()
   const [atualizacoes, setAtualizacoes] = useState<AtualizacoesDisponiveis | null>(null)
   // "navegacao" remonta a tela, para ela ler a instalação escolhida de novo.
   const [navegacao, setNavegacao] = useState(0)
@@ -546,6 +548,7 @@ function Janela(): React.JSX.Element {
               info={info ?? null}
               estado={estado}
               comErro={comErro}
+              demorou={demorou}
               amigo={amigo}
               emVitrine={emVitrine}
               marcas={marcasDoServidor}
@@ -555,6 +558,7 @@ function Janela(): React.JSX.Element {
         />
       </div>
       <Avisos />
+      <JavaTravado />
       <DownloadsNecessarios />
       {tour === null && <OfertaMinecraft />}
       {tour && (
@@ -626,6 +630,7 @@ interface PropsPagina {
   info: InfoServidor | null
   estado: EstadoServidor
   comErro: boolean
+  demorou: boolean
   amigo: boolean
   emVitrine: boolean
   marcas: {
@@ -764,7 +769,7 @@ function PaginaServidor(p: PropsPagina): React.JSX.Element {
           {info && <Selo>{`${NOMES_TIPOS[info.tipo]} ${info.versao}`}</Selo>}
         </>
       }
-      acoes={info && <LigarOuDesligar estado={estado} />}
+      acoes={info && <LigarOuDesligar estado={estado} demorou={p.demorou} />}
       abas={abasDaPagina('Servidor').map((id) => ({
         id,
         nome: tNome(id),
@@ -775,6 +780,13 @@ function PaginaServidor(p: PropsPagina): React.JSX.Element {
     />
   )
   const corpo = <CorpoAntigo rota={rota} acoes={acoes} />
+  // Passo 63 (B3): na bateria com o servidor no ar, o aviso fica embaixo do cabeçalho.
+  const cabecalhoComAviso = (
+    <>
+      {cabecalho}
+      <AvisosDeEnergia />
+    </>
+  )
   if (configuracoes) {
     // Geral e Automação são listas de opções; o resto (Versão e loader, Conexão, Integrações,
     // Proibidos) são fluxos e mostram a tela de antes, com as divisões em abas.
@@ -788,7 +800,7 @@ function PaginaServidor(p: PropsPagina): React.JSX.Element {
       )
     return (
       <Moldura
-        cabecalho={cabecalho}
+        cabecalho={cabecalhoComAviso}
         corpo={
           <PaginaDeConfiguracoes
             rotulo={tNome('Configurações')}
@@ -815,7 +827,7 @@ function PaginaServidor(p: PropsPagina): React.JSX.Element {
   }
   return (
     <Moldura
-      cabecalho={cabecalho}
+      cabecalho={cabecalhoComAviso}
       divisoes={
         divisoes.length > 1 || subsDa(rota).length > 1 ? (
           <div className="flex flex-col gap-3">
@@ -840,20 +852,31 @@ function PaginaServidor(p: PropsPagina): React.JSX.Element {
   )
 }
 
+// Passo 63: desligando, o botão diz o motivo (o Java está salvando o mundo) e não aceita clique.
+// O Ligar volta sozinho quando o Java termina.
 const ROTULO_LIGAR: Record<EstadoServidor, string> = {
   desligado: t('barraDeAcao.ligar'),
   ligando: t('barraDeAcao.ligando'),
   ligado: t('barraDeAcao.desligar'),
-  desligando: t('barraDeAcao.desligando')
+  desligando: t('barraDeAcao.desligandoSalvando')
 }
 
 // LIGAR quando desligado (primário), Desligar quando ligado.
-function LigarOuDesligar({ estado }: { estado: EstadoServidor }): React.JSX.Element {
+function LigarOuDesligar({
+  estado,
+  demorou
+}: {
+  estado: EstadoServidor
+  demorou: boolean
+}): React.JSX.Element {
   const [erro, setErro] = useState<ErroTela | null>(null)
   const ligado = estado === 'ligado' || estado === 'desligando'
   const ocupado = estado === 'ligando' || estado === 'desligando'
+  const podeForcar = estado === 'desligando' && demorou
   return (
     <>
+      {/* Passo 63: depois de 60 s desligando, a pessoa decide se força. O app nunca força sozinho. */}
+      {podeForcar && <ForcarDesligamento aoErrar={setErro} />}
       <Botao
         data-testid="ligar-desligar"
         variante={ligado ? 'secundario' : 'primario'}
@@ -874,6 +897,36 @@ function LigarOuDesligar({ estado }: { estado: EstadoServidor }): React.JSX.Elem
         acao={{ rotulo: t('barraLateral.ok'), aoClicar: () => setErro(null) }}
       >
         {erro && <MensagemErro erro={erro} />}
+      </Dialogo>
+    </>
+  )
+}
+
+// Só existe enquanto dá para forçar: se o Java fechar antes da confirmação, o diálogo some junto
+// e não reaparece sozinho num próximo desligamento.
+function ForcarDesligamento({ aoErrar }: { aoErrar: (erro: ErroTela) => void }): React.JSX.Element {
+  const [confirmar, setConfirmar] = useState(false)
+  return (
+    <>
+      <span className="text-secundario text-texto-suave">{t('barraDeAcao.demorando')}</span>
+      <Botao data-testid="forcar-desligamento" onClick={() => setConfirmar(true)}>
+        {t('barraDeAcao.forcar')}
+      </Botao>
+      <Dialogo
+        aberto={confirmar}
+        titulo={t('barraDeAcao.forcarTitulo')}
+        aoCancelar={() => setConfirmar(false)}
+        acao={{
+          rotulo: t('barraDeAcao.forcar'),
+          variante: 'perigo',
+          aoClicar: async () => {
+            setConfirmar(false)
+            const r = await window.api.forcarDesligamento()
+            if (!r.ok) aoErrar(r.erro)
+          }
+        }}
+      >
+        <p className="text-corpo">{t('barraDeAcao.forcarAviso')}</p>
       </Dialogo>
     </>
   )

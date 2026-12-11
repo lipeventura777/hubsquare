@@ -12,6 +12,10 @@ test('configuração inválida volta para o padrão', () => {
   assert.deepEqual(v.vazio, { ligado: true, minutos: 5 })
   assert.deepEqual(v.reinicio, { ligado: true, dias: [1, 6], hora: '05:00' })
   assert.deepEqual(v.backup, { ligado: true, horas: 48, manter: 1 })
+  // Passo 64: religar sozinho vem ligado, também em arquivos de antes sem o campo.
+  assert.deepEqual(v.religar, { ligado: true })
+  assert.deepEqual(validarAutomacao({ religar: { ligado: false } }).religar, { ligado: false })
+  assert.deepEqual(validarAutomacao({ religar: { ligado: 'não' } }).religar, { ligado: true })
 })
 
 test('próximo reinício', () => {

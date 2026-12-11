@@ -4,6 +4,7 @@ import type { Idioma } from '../shared/i18n'
 import type { AcaoCentral } from '../shared/comandos'
 import type {
   AjustesJogo,
+  EnergiaEstado,
   DownloadManual,
   Captura,
   EstadoJogo,
@@ -94,8 +95,12 @@ import type {
   PedidoSoftware,
   Aparencia,
   Backup,
+  PreviaDuplicar,
+  CopiaExtra,
   LimitesRam,
   AvisoEstado,
+  MotivoTravou,
+  QuedaServidor,
   AvisoJogador,
   Configuracoes,
   DadosConfiguracoes,
@@ -237,10 +242,16 @@ const api = {
   ligarMesmoEmprestado: (): Promise<Resultado<void>> =>
     ipcRenderer.invoke('servidor:ligarEmprestado'),
   desligar: (): Promise<Resultado<void>> => ipcRenderer.invoke('servidor:desligar'),
+  // Passo 63: só depois de 60 s desligando, com a confirmação na tela.
+  forcarDesligamento: (): Promise<Resultado<void>> => ipcRenderer.invoke('servidor:forcar'),
   enviarComando: (comando: string): Promise<Resultado<void>> =>
     ipcRenderer.invoke('servidor:comando', comando),
-  lerConsole: (): Promise<{ estado: EstadoServidor; historico: LinhaConsole[] }> =>
-    ipcRenderer.invoke('servidor:console'),
+  lerConsole: (): Promise<{
+    estado: EstadoServidor
+    historico: LinhaConsole[]
+    demorou: boolean
+    travou?: MotivoTravou
+  }> => ipcRenderer.invoke('servidor:console'),
   reiniciar: (): Promise<Resultado<void>> => ipcRenderer.invoke('servidor:reiniciar'),
   abrirPastaServidor: (): Promise<Resultado<void>> => ipcRenderer.invoke('servidor:abrirPasta'),
   // Sem id, renomeia o servidor ativo.,
@@ -258,6 +269,10 @@ const api = {
     ipcRenderer.invoke('servidores:trocar', id, ligarDepois),
   apagarServidor: (id: string, confirmacao: string): Promise<Resultado<void>> =>
     ipcRenderer.invoke('servidores:apagar', id, confirmacao),
+  previaDuplicar: (id: string): Promise<Resultado<PreviaDuplicar>> =>
+    ipcRenderer.invoke('servidores:previaDuplicar', id),
+  duplicarServidor: (id: string, abrir: boolean): Promise<Resultado<string>> =>
+    ipcRenderer.invoke('servidores:duplicar', id, abrir),
   // Abre o seletor de arquivo e analisa o .zip; null se o usuário cancelar.,
   analisarZip: (): Promise<Resultado<AnaliseZip | null>> => ipcRenderer.invoke('importar:analisar'),
   // Relatório de erro (Fase M8).
@@ -464,6 +479,9 @@ const api = {
   salvarAutomacao: (config: Automacao): Promise<Resultado<EstadoAutomacao>> =>
     ipcRenderer.invoke('automacao:salvar', config),
   listarAcoes: (): Promise<Resultado<AcaoApp[]>> => ipcRenderer.invoke('acoes:listar'),
+  lerQueda: (): Promise<Resultado<QuedaServidor | null>> => ipcRenderer.invoke('religar:ler'),
+  dispensarQueda: (): Promise<Resultado<void>> => ipcRenderer.invoke('religar:dispensar'),
+  aoMudarQueda: (f: (q: QuedaServidor | null) => void) => ouvir('religar:mudou', f),
 
   // Painel pelo celular (Fase 20).,
   estadoCelular: (): Promise<Resultado<EstadoCelular>> => ipcRenderer.invoke('celular:estado'),
@@ -548,6 +566,9 @@ const api = {
   // Fase 23.2. Apagar todos exige o nome do servidor; protegidos nunca saem.,
   apagarBackups: (arquivos: string[], nomeDigitado?: string): Promise<Resultado<void>> =>
     ipcRenderer.invoke('backups:apagar', arquivos, nomeDigitado),
+  copiaExtra: (): Promise<Resultado<CopiaExtra>> => ipcRenderer.invoke('backups:copiaExtra'),
+  escolherCopiaExtra: (ligar: boolean): Promise<Resultado<CopiaExtra>> =>
+    ipcRenderer.invoke('backups:escolherCopiaExtra', ligar),
   protegerBackup: (arquivo: string, protegido: boolean): Promise<Resultado<void>> =>
     ipcRenderer.invoke('backups:proteger', arquivo, protegido),
   lerAparencia: (): Promise<Resultado<Aparencia>> => ipcRenderer.invoke('aparencia:ler'),
@@ -589,6 +610,8 @@ const api = {
     ipcRenderer.invoke('instalacoes:criar', pedido),
   criarInstalacaoDeModpack: (projetoId: string): Promise<Resultado<void>> =>
     ipcRenderer.invoke('instalacoes:criarModpack', projetoId),
+  escolherEntrarDireto: (id: string, valor: boolean): Promise<Resultado<void>> =>
+    ipcRenderer.invoke('instalacoes:entrarDireto', id, valor),
   editarInstalacao: (id: string, edicao: EdicaoInstalacao): Promise<Resultado<void>> =>
     ipcRenderer.invoke('instalacoes:editar', id, edicao),
   duplicarInstalacao: (id: string): Promise<Resultado<void>> =>
@@ -706,6 +729,15 @@ const api = {
     ipcRenderer.invoke('capturas:apagar', id, nome),
   usarCapturaComoFundo: (id: string, nome: string): Promise<Resultado<void>> =>
     ipcRenderer.invoke('capturas:usarComoFundo', id, nome),
+  // Passo 63, parte B: servidor no ar com a tela apagada ou a tampa fechada.
+  estadoEnergia: (comNotebook = true): Promise<Resultado<EnergiaEstado>> =>
+    ipcRenderer.invoke('energia:estado', comNotebook),
+  mudarEnergia: (opcoes: {
+    naoSuspender?: boolean
+    tampaFechada?: boolean
+  }): Promise<Resultado<EnergiaEstado>> => ipcRenderer.invoke('energia:mudar', opcoes),
+  aoMudarEnergia: (f: () => void) => ouvir('energia:mudou', f),
+  conferiTampa: (): Promise<Resultado<void>> => ipcRenderer.invoke('energia:conferiTampa'),
   definirLauncherOficial: (ligado: boolean): Promise<Resultado<AjustesJogo>> =>
     ipcRenderer.invoke('ajustesJogo:launcherOficial', ligado),
   salvarAjustesJogo: (
