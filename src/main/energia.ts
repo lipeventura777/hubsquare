@@ -175,6 +175,14 @@ export async function iniciarEnergia(): Promise<void> {
   // qualquer troca.
   void tampa().devolver().catch(registrarErro('energia.ts', 'devolver a tampa ao abrir'))
   eventos.on('estado', (estado) => void ajustar(estado))
+  // Passo 67 (C1): o Windows pode trocar de plano com o servidor no ar (ex.: ao tirar da tomada).
+  // A cada 20 s o app confere o plano ativo; um plano novo também ganha o "não fazer nada".
+  setInterval(() => {
+    if (lerEstado() === 'desligado' || !opcoes.tampaFechada || !tampa().trocada()) return
+    naFila(() => tampa().acompanhar()).catch(
+      registrarErro('energia.ts', 'trocar a tampa no plano de energia novo')
+    )
+  }, 20_000)
   powerMonitor.on('on-battery', () => avisarTela('energia:mudou', null))
   powerMonitor.on('on-ac', () => avisarTela('energia:mudou', null))
 }

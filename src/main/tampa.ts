@@ -1,6 +1,6 @@
 import { existsSync } from 'fs'
 import { readFile, rename, rm, writeFile } from 'fs/promises'
-import { lerEsquemaAtivo, lerSaidaTampa, validarTampa, type TampaOriginal } from './energiaRegras'
+import { lerEsquemaAtivo, lerSaidaTampa, validarTampas, type TampaOriginal } from './energiaRegras'
 
 // Passo 63, parte B2: troca a ação da tampa para "não fazer nada" enquanto um servidor está no
 // ar e devolve o valor antigo depois. O valor antigo fica num arquivo ANTES da troca, para o app
@@ -16,7 +16,12 @@ export function criarTampa(
   arquivo: string,
   // Passo 64: o arquivo estava estragado e o valor antigo se perdeu. Chamado antes de apagá-lo.
   aoEstragado: (e: unknown) => void = () => {}
-): { trocar: () => Promise<void>; devolver: () => Promise<void>; trocada: () => boolean } {
+): {
+  trocar: () => Promise<void>
+  devolver: () => Promise<void>
+  trocada: () => boolean
+  acompanhar: () => Promise<void>
+} {
   let fila: Promise<unknown> = Promise.resolve()
   // Passo 65: o "não fazer nada" está mesmo aplicado. O arquivo sozinho não diz isso: ele também
   // sobra de uma devolução que falhou no meio (com parte do valor antigo já devolvido).
@@ -36,28 +41,37 @@ export function criarTampa(
     if (ativo?.toLowerCase() === esquema.toLowerCase()) await powercfg(['/setactive', esquema])
   }
 
-  // O valor de antes guardado no arquivo, ou null se ele está estragado.
-  const lerGuardado = async (): Promise<TampaOriginal | null> => {
+  // Os valores de antes guardados no arquivo (um por plano), ou null se ele está estragado.
+  const lerGuardado = async (): Promise<TampaOriginal[] | null> => {
     try {
-      return validarTampa(JSON.parse(await readFile(arquivo, 'utf8')))
+      return validarTampas(JSON.parse(await readFile(arquivo, 'utf8')))
     } catch {
       return null
     }
   }
 
+  // Grava antes de mexer no powercfg: se o app fechar no meio, abrir de novo devolve tudo.
+  async function guardar(lista: TampaOriginal[]): Promise<void> {
+    const [primeiro, ...outros] = lista
+    const temporario = `${arquivo}.tmp`
+    await writeFile(temporario, JSON.stringify(outros.length ? { ...primeiro, outros } : primeiro))
+    await rename(temporario, arquivo)
+  }
+
   const devolverAgora = async (): Promise<void> => {
     if (!existsSync(arquivo)) return
     aplicada = false
-    let original: TampaOriginal | null = null
+    let originais: TampaOriginal[] | null = null
     let problema: unknown = new Error('tampa-original.json fora do formato')
     // Falha ao ler (arquivo preso por outro programa) sobe sem apagar: a próxima vez tenta de novo.
     const texto = await readFile(arquivo, 'utf8')
     try {
-      original = validarTampa(JSON.parse(texto))
+      originais = validarTampas(JSON.parse(texto))
     } catch (e) {
       problema = e // arquivo estragado: não dá para saber o valor antigo
     }
-    if (original) await gravarValores(original.esquema, original.ac, original.dc)
+    // Devolve em cada plano que o app mudou. Uma falha sobe com o arquivo ainda em disco.
+    if (originais) for (const o of originais) await gravarValores(o.esquema, o.ac, o.dc)
     else {
       // Avisa antes de apagar: a pessoa confere a tampa no Windows. Um aviso que falha não segura
       // o arquivo, senão a tampa nunca mais seria trocada.
@@ -79,7 +93,7 @@ export function criarTampa(
           // que continua com o valor de antes da primeira troca.
           const guardado = await lerGuardado()
           if (guardado) {
-            await gravarValores(guardado.esquema, 0, 0)
+            for (const g of guardado) await gravarValores(g.esquema, 0, 0)
             aplicada = true
             return
           }
@@ -87,9 +101,7 @@ export function criarTampa(
         }
         const original = lerSaidaTampa(await powercfg(['/qh', 'SCHEME_CURRENT', ...TAMPA]))
         if (!original) throw new Error('não deu para ler a ação da tampa no powercfg')
-        const temporario = `${arquivo}.tmp`
-        await writeFile(temporario, JSON.stringify(original))
-        await rename(temporario, arquivo)
+        await guardar([original])
         try {
           await gravarValores(original.esquema, 0, 0)
           aplicada = true
@@ -99,6 +111,20 @@ export function criarTampa(
         }
       }),
     devolver: () => emFila(devolverAgora),
+    // Passo 67 (C1): o Windows trocou de plano (ex.: o da bateria) com o servidor no ar. O plano
+    // novo também ganha o "não fazer nada", e o valor dele de antes entra no arquivo.
+    acompanhar: () =>
+      emFila(async () => {
+        if (!aplicada) return
+        const ativo = lerEsquemaAtivo(await powercfg(['/getactivescheme']))
+        const lista = await lerGuardado()
+        if (!ativo || !lista || lista.some((o) => o.esquema.toLowerCase() === ativo.toLowerCase()))
+          return
+        const original = lerSaidaTampa(await powercfg(['/qh', 'SCHEME_CURRENT', ...TAMPA]))
+        if (original?.esquema.toLowerCase() !== ativo.toLowerCase()) return // trocou de novo agora
+        await guardar([...lista, original])
+        await gravarValores(original.esquema, 0, 0)
+      }),
     trocada: () => existsSync(arquivo)
   }
 }

@@ -627,7 +627,7 @@ async function executarItens(
         `Baixando ${item.titulo} ${item.versao}`,
         aoProgredir,
         undefined,
-        t('p.rede.itemMod', { nome: item.titulo })
+        { tipo: 'mod', nome: item.titulo }
       )
       if (!item.registro.sha1) item.registro.sha1 = await sha1(destino)
     }
@@ -750,18 +750,20 @@ export async function cancelarRemocaoMod(info: InfoServidor, arquivo: string): P
 
 // ---------- Atualizações ----------
 
-interface AtualizacaoInterna extends AtualizacaoMod {
+export interface AtualizacaoInterna extends AtualizacaoMod {
   ativo: boolean
   projetoId: string
+  travado: boolean // Passo 67: só aparece no "Atualizar tudo", que diz por que fica de fora
   nova?: modrinth.Versao // Modrinth
   item?: ItemInterno // CurseForge e Hangar: já pronto para baixar
 }
 
-async function procurarAtualizacoes(
+export async function procurarAtualizacoes(
   info: InfoServidor,
-  ctx: Contexto,
-  semCurseForge = false
+  semCurseForge = false,
+  comTravados = false
 ): Promise<AtualizacaoInterna[]> {
+  const ctx = contexto(info)
   const lista = await lerLista(info)
   const comPendencia = new Set(lista.pendentes.map((p) => p.arquivo))
   // O que veio do CurseForge ou do Hangar é conferido lá, não no Modrinth.
@@ -776,7 +778,8 @@ async function procurarAtualizacoes(
   const outras: AtualizacaoInterna[] = []
   for (const a of naPasta) {
     const r = deOutraFonte.get(a.nome)
-    if (!r?.fonte || travados.has(`${r.fonte}:${r.projetoId}`)) continue
+    const travado = !!r?.fonte && travados.has(`${r.fonte}:${r.projetoId}`)
+    if (!r?.fonte || (travado && !comTravados)) continue
     if (semCurseForge && r.fonte === 'curseforge') continue
     // Sem chave do CurseForge (ou sem internet), aquele item só fica sem verificar.
     const nova = await (r.fonte === 'curseforge' ? novaCF : novaHangar)(
@@ -790,6 +793,7 @@ async function procurarAtualizacoes(
       arquivo: a.nome,
       ativo: a.ativo,
       projetoId: r.projetoId,
+      travado,
       titulo: doJar?.titulo ?? r.titulo,
       icone: r.icone,
       versaoAtual: doJar?.versao ?? r.versao,
@@ -800,7 +804,7 @@ async function procurarAtualizacoes(
     })
   }
   const conhecidos = itens.filter(
-    (i) => i.versao && !travados.has(`modrinth:${i.versao.project_id}`)
+    (i) => i.versao && (comTravados || !travados.has(`modrinth:${i.versao.project_id}`))
   )
   const hashes = conhecidos.map((i) => i.sha1)
   // Prefere as versões "release"; quem só tem beta/alpha usa a mais nova delas.
@@ -815,6 +819,7 @@ async function procurarAtualizacoes(
         arquivo: i.nome,
         ativo: i.ativo,
         projetoId: i.versao.project_id,
+        travado: travados.has(`modrinth:${i.versao.project_id}`),
         titulo: i.projeto?.title ?? i.nome,
         icone: i.projeto?.icon_url ?? null,
         versaoAtual: i.versao.version_number,
@@ -833,7 +838,7 @@ export async function listarAtualizacoes(
   info: InfoServidor,
   semCurseForge = false
 ): Promise<AtualizacaoMod[]> {
-  return (await procurarAtualizacoes(info, contexto(info), semCurseForge)).map(
+  return (await procurarAtualizacoes(info, semCurseForge)).map(
     ({ arquivo, titulo, icone, versaoAtual, versaoNova, fonte, manual }) => ({
       arquivo,
       titulo,
@@ -852,13 +857,23 @@ export async function atualizarMods(
   arquivos: unknown,
   aoProgredir: (p: Progresso) => void
 ): Promise<void> {
-  const ctx = contexto(info)
   const pedidos = Array.isArray(arquivos) ? new Set(arquivos.filter((n) => nomeSeguro(n))) : null
   // "Baixe pelo site" fica de fora: o app não baixa esses arquivos.
-  const escolhidas = (await procurarAtualizacoes(info, ctx)).filter(
+  const escolhidas = (await procurarAtualizacoes(info)).filter(
     (a) => (!pedidos || pedidos.has(a.arquivo)) && !a.manual
   )
   if (!escolhidas.length) throw new ErroApp(t('p.mods.naoHaAtualizacaoParaAplicar'))
+  await aplicarAtualizacoes(info, escolhidas, aoProgredir, true)
+}
+
+// O arquivo novo de cada atualização aplicada, por arquivo antigo.
+export async function aplicarAtualizacoes(
+  info: InfoServidor,
+  escolhidas: AtualizacaoInterna[],
+  aoProgredir: (p: Progresso) => void,
+  backup: boolean
+): Promise<Map<string, string>> {
+  const ctx = contexto(info)
 
   const doModrinth = escolhidas.flatMap((a) =>
     a.nova ? [{ projetoId: a.projetoId, versao: a.nova }] : []
@@ -890,9 +905,15 @@ export async function atualizarMods(
           ? [{ acao: 'desativar' as const, pasta: ctx.extras, arquivo }]
           : []
       }),
-      backup: true
+      backup
     },
     aoProgredir
+  )
+  return new Map(
+    escolhidas.flatMap((a) => {
+      const novo = novos.get(a.projetoId)
+      return novo ? [[a.arquivo, novo] as [string, string]] : []
+    })
   )
 }
 
@@ -1131,7 +1152,12 @@ export async function trocarParaCompativel(
 }
 
 // Volta para a versão guardada na última atualização (e trava, para não atualizar de novo).
-export async function voltarVersao(info: InfoServidor, arquivo: unknown): Promise<void> {
+// travar = false: o Desfazer do "Atualizar tudo" (Passo 67) volta sem travar a versão.
+export async function voltarVersao(
+  info: InfoServidor,
+  arquivo: unknown,
+  travar = true
+): Promise<void> {
   const ctx = contexto(info)
   const m = await modDoArquivo(info, arquivo)
   const id = idDe(m)
@@ -1157,9 +1183,10 @@ export async function voltarVersao(info: InfoServidor, arquivo: unknown): Promis
       ...(!m.ativo ? [{ acao: 'desativar' as const, pasta: ctx.extras, arquivo: ant.arquivo }] : [])
     )
   })
-  await editarOrganizacao(info, (o) => {
-    if (!o.travados.includes(id)) o.travados.push(id)
-  })
+  if (travar)
+    await editarOrganizacao(info, (o) => {
+      if (!o.travados.includes(id)) o.travados.push(id)
+    })
 }
 
 // ---------- Perfis ----------

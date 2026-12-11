@@ -179,7 +179,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'telaAutomacao.hora': 'hour',
   'telaAutomacao.horas': 'hours',
   'telaAutomacao.semDesligarOAppPausa':
-    'No shutdown needed: the app pauses world saving, saves everything, copies it and turns saving back on. Players may feel a hiccup of a few seconds. "Keep the latest" counts every backup, including the ones made when the server stops.',
+    'No shutdown needed: the app pauses world saving, saves everything, copies it and turns saving back on. Players may feel a hiccup of a few seconds. These backups follow the same rule as the others: the 3 newest stay, plus the last one from each of the past 7 days.',
   'telaAutomacao.fazendoOBackupAgora': 'Backing up now...',
   'telaAutomacao.proximoBackupEm': 'Next backup in {daquiA}.',
   'telaAutomacao.oPrimeiroBackupAconteceDepois':
@@ -1646,7 +1646,6 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'telaMods.atualizacao': 'update',
   'telaMods.atualizacoes': 'updates',
   'telaMods.atualizando': 'Updating...',
-  'telaMods.atualizarTodos': 'Update all',
   'telaMods.antesDeAtualizarOApp':
     'Before updating, the app backs up the {extras} folder. Each item is checked at the source it came from (Modrinth, CurseForge or Hangar).',
   'telaMods.baixePeloSite': 'Download from the website',
@@ -3340,9 +3339,6 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'p.rede.falhaSemConexao':
     "Couldn't download {item}: no connection to the internet or to the site. Check your internet and try again.",
   'p.rede.http': '{url}\nHTTP {status} {statusText}',
-  'p.rede.oDownloadFoiInterrompidoConfira':
-    'The download of {item} was interrupted. Check your internet and try again.',
-  'p.rede.oArquivoBaixadoVeioCorrompido': 'The file for {item} came corrupted. Try again.',
   'p.rede.itemArquivoDe': 'a file from {host}',
   'p.rede.itemCliente': 'the {loader} {versao} client',
   'p.rede.itemJava': 'Java {versao}',
@@ -4167,7 +4163,6 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   },
   'instalados.procurarEntre': { one: 'Search content', other: 'Search {count} items' },
   'instalados.maisAcoes': 'More actions',
-  'instalados.atualizarTodos': 'Update all',
   'instalados.adicionarConteudo': 'Add content',
   'telaMods.trocarVersao': 'Change version',
   'jogar.origemServidor': 'Same mods as your server {nome}.',
@@ -4322,5 +4317,120 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'destino.instalandoEmNome': 'Installing to {nome}',
   'destino.instaladoEm': 'Installed to {nome}',
   'destino.abrir': 'Open',
-  'destino.fecharAviso': 'Close notice'
+  'destino.fecharAviso': 'Close notice',
+  'atualizarTudo.botao': 'Update all',
+  'atualizarTudo.procurando': 'Looking for updates...',
+  'atualizarTudo.explicacao':
+    'Each item keeps its current version. At the end, you can undo the whole batch.',
+  'atualizarTudo.atualizarN': 'Update {n}',
+  'atualizarTudo.ficamDeFora': 'Left out',
+  'atualizarTudo.motivoTravado': 'the version is locked',
+  'atualizarTudo.motivoModpack': 'it comes from the modpack, which uses its own version',
+  'atualizarTudo.motivoManual': 'it can only be downloaded from the website',
+  'atualizarTudo.nada': 'Nothing to update right now.',
+  'atualizarTudo.atualizando': 'Updating...',
+  'atualizarTudo.resumo': '{n} of {total} updated.',
+  'atualizarTudo.falharam': 'Not updated:',
+  'atualizarTudo.desfazer': 'Undo',
+  'atualizarTudo.desfazendo': 'Undoing...',
+  'atualizarTudo.desfeito': 'Done: back to the previous versions.',
+  'atualizarTudo.naoVoltaram': 'Did not go back:',
+  'atualizarTudo.fechar': 'Close',
+  'atualizarTudo.desligueAntes': 'Turn off the server to update everything.',
+  'p.atualizarTudo.andamento': 'Updating {n} of {total}: {titulo}',
+  'p.atualizarTudo.servidorLigou': 'The server started in the middle. Turn it off and try again.',
+  'p.atualizarTudo.nadaParaDesfazer': 'There is nothing to undo.',
+  'telaAutomacao.horarioTitulo': 'Opening hours',
+  'telaAutomacao.horarioLigarDesligar': 'Start and stop on a schedule',
+  'telaAutomacao.horarioDica':
+    "Starts at the start time and stops at the stop time, using this PC's clock. Players get a chat warning 5 min and 1 min before it stops.",
+  'telaAutomacao.horarioProximoLiga': 'Next start: {quando}.',
+  'telaAutomacao.horarioProximoDesliga': 'Inside the schedule. Stops {quando}.',
+  'telaAutomacao.horarioSoComOApp':
+    'Only works with HubSquare open (the tray counts) and the PC awake.',
+  'telaAutomacao.horarioLiga': 'Start time',
+  'telaAutomacao.horarioDesliga': 'Stop time',
+  'telaAutomacao.horarioDiaSeguinte': 'Stops the next day.',
+  'telaAutomacao.horarioIguais': 'The start and stop times are the same. Pick different times.',
+  'p.automacao.horarioDesligaEm5': 'The server will stop in 5 minutes (opening hours).',
+  'p.automacao.horarioDesligaEm1': 'The server will stop in 1 minute. See you next time!',
+  'p.automacao.ligadoPeloHorario': 'Started by the opening hours ({hora}).',
+  'p.automacao.desligadoPeloHorario': 'Stopped by the opening hours ({hora}).',
+  'p.automacao.horarioFalhou': 'The opening hours could not start or stop the server: {v}',
+  'discord.titulo': 'Discord alerts',
+  'discord.ligar': 'Send alerts to a Discord channel',
+  'discord.ligarDica':
+    'A short message with the server name and what happened. Only what you tick here is sent.',
+  'discord.link': 'Webhook link',
+  'discord.linkDica':
+    'In Discord: Edit channel › Integrations › Webhooks › Copy webhook URL. The link is stored encrypted, only on this PC.',
+  'discord.linkExemplo': 'https://discord.com/api/webhooks/…',
+  'discord.linkGuardado': 'Link saved. Paste another to replace it.',
+  'discord.linkInvalido':
+    "That's not a Discord webhook link. It starts with https://discord.com/api/webhooks/.",
+  'discord.semLink': 'Paste the webhook link first.',
+  'discord.linkVaiSair': 'The saved link is removed when you save.',
+  'discord.apagarLink': 'Remove link',
+  'discord.testar': 'Test',
+  'discord.testando': 'Testing…',
+  'discord.testeOk': 'Test message sent. Check the channel.',
+  'discord.avisarQuando': 'Alert when',
+  'discord.evento.ligou': 'Started',
+  'discord.evento.desligou': 'Stopped',
+  'discord.evento.caiu': 'Crashed',
+  'discord.evento.religou': 'Restarted on its own',
+  'discord.endereco': 'Include the join address',
+  'discord.enderecoDica': 'Everyone who can see the channel will see the server address.',
+  'discord.falhou': "The last alert didn't reach Discord: {motivo}",
+  'discord.semCifra':
+    "Windows couldn't encrypt the link on this PC. It only lasts until HubSquare closes.",
+  'discord.falha.naoExiste':
+    'the webhook no longer exists. Create a new one in Discord and paste the new link.',
+  'discord.falha.muitos': 'Discord asked to wait (too many messages in a row).',
+  'discord.falha.status': 'Discord answered with error {status}.',
+  'discord.falha.tempo': 'Discord took too long to answer.',
+  'discord.falha.semConexao': 'no connection to Discord.',
+  'discord.msg.ligou': '**{nome}** is up.',
+  'discord.msg.desligou': '**{nome}** stopped.',
+  'discord.msg.caiu': '**{nome}** crashed.',
+  'discord.msg.religou': '**{nome}** crashed and restarted on its own.',
+  'discord.msg.endereco': 'Address: {endereco}',
+  'discord.msg.teste': 'HubSquare test: alerts for **{nome}** will show up here.',
+  'backups.limparAntigos': 'Clean up old backups',
+  'backups.limparApagar': 'Delete {length} backups',
+  'backups.limparSaem': '{length} backups made before the new rule will go. That frees',
+  'backups.limparFicam':
+    'The 3 newest, the newest from each of the last 7 days and the protected ones stay.',
+  'backups.limparDeVez': "The rest are deleted for good. They don't go to the Recycle Bin.",
+  'p.rede.corrompidoMod': 'The file for the mod {nome} came corrupted. Try again.',
+  'p.rede.interrompidoMod':
+    'The download of the mod {nome} was interrupted. Check your internet and try again.',
+  'p.rede.corrompidoCliente':
+    'The file for the {loader} {versao} client came corrupted. Try again.',
+  'p.rede.interrompidoCliente':
+    'The download of the {loader} {versao} client was interrupted. Check your internet and try again.',
+  'p.rede.corrompidoJava': 'The file for Java {versao} came corrupted. Try again.',
+  'p.rede.interrompidoJava':
+    'The download of Java {versao} was interrupted. Check your internet and try again.',
+  'p.rede.corrompidoServidor': 'The file for the {nome} {versao} server came corrupted. Try again.',
+  'p.rede.interrompidoServidor':
+    'The download of the {nome} {versao} server was interrupted. Check your internet and try again.',
+  'p.rede.corrompidoModpack': 'The file for the modpack {nome} came corrupted. Try again.',
+  'p.rede.interrompidoModpack':
+    'The download of the modpack {nome} was interrupted. Check your internet and try again.',
+  'p.rede.corrompidoInstalador': 'The file for the {nome} installer came corrupted. Try again.',
+  'p.rede.interrompidoInstalador':
+    'The download of the {nome} installer was interrupted. Check your internet and try again.',
+  'p.rede.corrompidoPlayit': 'The file for the playit.gg program came corrupted. Try again.',
+  'p.rede.interrompidoPlayit':
+    'The download of the playit.gg program was interrupted. Check your internet and try again.',
+  'p.rede.corrompidoListaDoForge': 'The Forge version list came corrupted. Try again.',
+  'p.rede.interrompidoListaDoForge':
+    'The download of the Forge version list was interrupted. Check your internet and try again.',
+  'p.rede.corrompidoArquivoDe': 'A file from {host} came corrupted. Try again.',
+  'p.rede.interrompidoArquivoDe':
+    'The download of a file from {host} was interrupted. Check your internet and try again.',
+  'p.rede.corrompidoLivre': 'The file downloaded for {item} came corrupted. Try again.',
+  'p.rede.interrompidoLivre':
+    'The download for {item} was interrupted. Check your internet and try again.'
 }

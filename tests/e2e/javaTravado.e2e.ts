@@ -70,7 +70,7 @@ test('reinício agendado com o Java travado: para de esperar, avisa e não relig
     return window.api.salvarAutomacao({
       vazio: { ligado: false, minutos: 15 },
       reinicio: { ligado: true, dias: [0, 1, 2, 3, 4, 5, 6], hora },
-      backup: { ligado: false, horas: 6, manter: 10 }
+      backup: { ligado: false, horas: 6 }
     })
   })
   expect(salvo.ok).toBe(true)

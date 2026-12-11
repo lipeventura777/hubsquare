@@ -37,7 +37,7 @@ export async function garantirJava(versao: number, aoProgredir: AoProgredir): Pr
     `Baixando o Java ${versao}`,
     aoProgredir,
     undefined,
-    t('p.rede.itemJava', { versao })
+    { tipo: 'java', versao }
   )
 
   aoProgredir({ etapa: t('p.java.instalandoOJava', { versao }), recebido: 0, total: 0 })

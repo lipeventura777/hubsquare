@@ -27,7 +27,7 @@ export async function rodarInstalador(
   await rm(temporaria, { recursive: true, force: true })
   await mkdir(saida, { recursive: true })
   try {
-    const item = t('p.rede.itemInstalador', { nome })
+    const item = { tipo: 'instalador', nome } as const
     const sha1 = (await buscarBytes(`${url}.sha1`, item)).toString('utf8').trim()
     const jar = join(temporaria, 'instalador.jar')
     await baixar(

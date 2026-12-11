@@ -39,6 +39,13 @@ test('cópia extra: copia o backup para a pasta escolhida; se a pasta some, avis
   await chave.click()
   await expect(chave).toBeChecked()
   await expect(linha).toContainText(`Cópias em ${pendrive}`)
+  // Passo 67 (D2): caminho comprido em uma linha, cortado com reticências. O caminho inteiro fica
+  // na dica do mouse e no texto (o leitor de tela lê tudo).
+  const caminho = linha.getByTestId('copia-extra-pasta')
+  await expect(caminho).toHaveAttribute('title', `Cópias em ${pendrive}`)
+  await expect(caminho).toHaveText(`Cópias em ${pendrive}`)
+  await expect(caminho).toHaveCSS('text-overflow', 'ellipsis')
+  await expect(caminho).toHaveCSS('white-space', 'nowrap')
 
   const ligarEDesligar = async (): Promise<void> => {
     await pagina(j, 'Painel')

@@ -663,10 +663,17 @@ export function CardImagem({
 
 export function Campo(props: React.ComponentProps<'input'>): React.JSX.Element {
   const linha = useContext(LinhaContexto)
+  // Com aria-invalid, a mensagem de erro (aria-errormessage) também descreve o campo, e o leitor de
+  // tela lê a explicação e o erro juntos.
+  const invalido = props['aria-invalid'] === true || props['aria-invalid'] === 'true'
+  const descrito =
+    [linha?.explicacao, invalido ? props['aria-errormessage'] : undefined]
+      .filter(Boolean)
+      .join(' ') || undefined
   return (
     <input
       aria-labelledby={props['aria-label'] || props.id ? undefined : linha?.rotulo}
-      aria-describedby={linha?.explicacao}
+      aria-describedby={descrito}
       {...props}
       className={`${campo} ${props.className ?? ''}`}
     />
@@ -724,9 +731,12 @@ export function Selecao({
   title,
   id,
   'aria-label': rotulo,
-  estado
+  estado,
+  abrirParaBaixo = false
 }: React.SelectHTMLAttributes<HTMLSelectElement> & {
   estado?: string // só a vitrine: mostra um estado parado (data-estado)
+  // Passo 67 (D1): sem espaço embaixo, a área rola o que falta (se der) e a lista abre para baixo.
+  abrirParaBaixo?: boolean
 }): React.JSX.Element {
   const opcoes = lerOpcoes(children)
   const [interno, setInterno] = useState(String(defaultValue ?? opcoes[0]?.valor ?? ''))
@@ -743,8 +753,45 @@ export function Selecao({
   const busca = useRef({ texto: '', ate: 0 })
   const linha = useContext(LinhaContexto)
 
+  const folga = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (aberto) return
+    folga.current?.remove()
+    folga.current = null
+  }, [aberto])
+  useEffect(() => () => folga.current?.remove(), [])
+
+  function darEspacoEmbaixo(): void {
+    const b = botao.current
+    if (!b) return
+    const r = b.getBoundingClientRect()
+    const precisa = opcoes.length * r.height + 24 // a lista e a folga até a borda
+    for (let el = b.parentElement; el && el !== document.body; el = el.parentElement) {
+      const { overflowY } = getComputedStyle(el)
+      if (overflowY !== 'auto' && overflowY !== 'scroll') continue
+      const falta = r.bottom + precisa - Math.min(innerHeight, el.getBoundingClientRect().bottom)
+      if (falta <= 0) return
+      // Sem o que rolar: uma folga só enquanto a lista está aberta (a página continua sem
+      // rolagem quando ela fecha).
+      const sobra = el.scrollHeight - el.clientHeight - el.scrollTop
+      if (sobra < falta) {
+        const espaco = document.createElement('div')
+        espaco.setAttribute('aria-hidden', 'true')
+        espaco.style.height = `${falta}px`
+        el.appendChild(espaco)
+        // O conteúdo pode ser mais baixo que a área: completa o que ainda falta para rolar.
+        const agora = el.scrollHeight - el.clientHeight - el.scrollTop
+        if (agora < falta) espaco.style.height = `${2 * falta - agora}px`
+        folga.current = espaco
+      }
+      el.scrollTop += falta
+      return
+    }
+  }
+
   function abrir(): void {
     if (disabled) return
+    if (abrirParaBaixo) darEspacoEmbaixo()
     setAtivo(indiceAtual)
     setAberto(true)
   }
@@ -1083,7 +1130,7 @@ export function Dialogo({
   titulo: string
   children: React.ReactNode
   aoCancelar: () => void
-  rotuloCancelar?: string // padrão: Cancelar
+  rotuloCancelar?: string | null // padrão: Cancelar; null tira o botão (o Esc ainda chama aoCancelar)
   extra?: React.ReactNode // outro botão de ação, antes do principal (ex.: e-mail e GitHub)
   acao: {
     rotulo: string
@@ -1119,9 +1166,11 @@ export function Dialogo({
       {/* Rolagem interna: o diálogo cabe em 1024 × 640 mesmo com texto longo. */}
       <div className="mt-3 min-h-0 overflow-auto text-corpo">{children}</div>
       <div className="mt-6 flex shrink-0 flex-wrap justify-end gap-2">
-        <Botao onClick={aoCancelar} disabled={acao.ocupado}>
-          {rotuloCancelar ?? t('ui.cancelar')}
-        </Botao>
+        {rotuloCancelar !== null && (
+          <Botao onClick={aoCancelar} disabled={acao.ocupado}>
+            {rotuloCancelar ?? t('ui.cancelar')}
+          </Botao>
+        )}
         {extra}
         <Botao
           variante={acao.variante ?? 'primario'}

@@ -11,11 +11,19 @@ test('configuração inválida volta para o padrão', () => {
   })
   assert.deepEqual(v.vazio, { ligado: true, minutos: 5 })
   assert.deepEqual(v.reinicio, { ligado: true, dias: [1, 6], hora: '05:00' })
-  assert.deepEqual(v.backup, { ligado: true, horas: 48, manter: 1 })
+  // Passo 67: o "manter" saiu. Um arquivo antigo com ele abre igual, sem o campo.
+  assert.deepEqual(v.backup, { ligado: true, horas: 48 })
   // Passo 64: religar sozinho vem ligado, também em arquivos de antes sem o campo.
   assert.deepEqual(v.religar, { ligado: true })
   assert.deepEqual(validarAutomacao({ religar: { ligado: false } }).religar, { ligado: false })
   assert.deepEqual(validarAutomacao({ religar: { ligado: 'não' } }).religar, { ligado: true })
+  // Passo 67: o horário vem desligado; hora inválida volta ao padrão.
+  assert.deepEqual(v.horario, AUTOMACAO_PADRAO.horario)
+  assert.deepEqual(
+    validarAutomacao({ horario: { ligado: true, dias: [5, 1], liga: '22:00', desliga: '9:00' } })
+      .horario,
+    { ligado: true, dias: [1, 5], liga: '22:00', desliga: '23:00' }
+  )
 })
 
 test('próximo reinício', () => {

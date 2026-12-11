@@ -205,3 +205,63 @@ test('devolução que falhou no meio: a próxima troca reaplica o "não fazer na
   await tampa.devolver()
   assert.deepEqual(pc.valores.get(PLANO), { ac: 1, dc: 2 })
 })
+
+test('Passo 67: o Windows trocou de plano com o servidor no ar; devolve todos ao desligar', async () => {
+  const pc = powercfgSimulado({ ac: 1, dc: 2 })
+  const arquivo = arquivoTemp()
+  const tampa = criarTampa(pc.executar, arquivo)
+  await tampa.trocar()
+  // Mesmo plano: acompanhar não mexe em nada.
+  pc.chamadas.length = 0
+  await tampa.acompanhar()
+  assert.ok(!pc.chamadas.some((c) => c[0].startsWith('/set')))
+  // O Windows passou para outro plano (ex.: o da bateria), que fecha a tampa suspendendo.
+  pc.valores.set(OUTRO, { ac: 1, dc: 1 })
+  pc.mudarAtivo(OUTRO)
+  await tampa.acompanhar()
+  assert.deepEqual(pc.valores.get(OUTRO), { ac: 0, dc: 0 })
+  assert.deepEqual(JSON.parse(readFileSync(arquivo, 'utf8')), {
+    esquema: PLANO,
+    ac: 1,
+    dc: 2,
+    outros: [{ esquema: OUTRO, ac: 1, dc: 1 }]
+  })
+  // Acompanhar de novo não regrava o valor de antes por cima.
+  await tampa.acompanhar()
+  assert.deepEqual(JSON.parse(readFileSync(arquivo, 'utf8')).outros, [
+    { esquema: OUTRO, ac: 1, dc: 1 }
+  ])
+  await tampa.devolver()
+  assert.deepEqual(pc.valores.get(PLANO), { ac: 1, dc: 2 })
+  assert.deepEqual(pc.valores.get(OUTRO), { ac: 1, dc: 1 })
+  assert.equal(existsSync(arquivo), false)
+})
+
+test('Passo 67: app que fechou de repente com dois planos trocados devolve os dois ao abrir', async () => {
+  const pc = powercfgSimulado({ ac: 0, dc: 0 })
+  pc.valores.set(OUTRO, { ac: 0, dc: 0 })
+  const arquivo = arquivoTemp()
+  writeFileSync(
+    arquivo,
+    JSON.stringify({ esquema: PLANO, ac: 1, dc: 1, outros: [{ esquema: OUTRO, ac: 3, dc: 2 }] })
+  )
+  await criarTampa(pc.executar, arquivo).devolver()
+  assert.deepEqual(pc.valores.get(PLANO), { ac: 1, dc: 1 })
+  assert.deepEqual(pc.valores.get(OUTRO), { ac: 3, dc: 2 })
+  // Um "outros" com comando escondido estraga o arquivo todo: nada vira argumento.
+  writeFileSync(
+    arquivo,
+    JSON.stringify({ esquema: PLANO, ac: 1, dc: 1, outros: [{ esquema: '/hibernate off' }] })
+  )
+  pc.chamadas.length = 0
+  const avisos: unknown[] = []
+  await criarTampa(pc.executar, arquivo, (e) => avisos.push(e)).devolver()
+  assert.deepEqual(pc.chamadas, [])
+  assert.equal(avisos.length, 1)
+})
+
+test('Passo 67: sem troca aplicada, acompanhar não chama o powercfg', async () => {
+  const pc = powercfgSimulado()
+  await criarTampa(pc.executar, arquivoTemp()).acompanhar()
+  assert.deepEqual(pc.chamadas, [])
+})

@@ -41,7 +41,7 @@ export const paper: TipoServidor = {
 
   async instalar(versao, pasta, _java, aoProgredir) {
     const destino = join(pasta, 'server.jar')
-    const item = t('p.rede.itemServidor', { nome: 'Paper', versao })
+    const item = { tipo: 'servidor', nome: 'Paper', versao } as const
     const build = await buscarJson<Build>(
       `${API}/versions/${encodeURIComponent(versao)}/builds/latest`,
       undefined,

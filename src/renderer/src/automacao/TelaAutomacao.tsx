@@ -9,6 +9,7 @@ import { useMudancasPendentes } from '../estrutura/mudancasPendentes'
 import { rascunhoMudou } from '../../../shared/configuracoesRegras'
 import { useEstadoServidor } from '../servidor/comandos'
 import { hora, t } from '../../../shared/i18n'
+import { AvisosDiscord } from './AvisosDiscord'
 
 const DIAS = [
   t('telaAutomacao.dom'),
@@ -217,6 +218,93 @@ export function TelaAutomacao(): React.JSX.Element {
       </GrupoConfig>
 
       <GrupoConfig
+        titulo={t('telaAutomacao.horarioTitulo')}
+        id="horario"
+        ocupado={salvando}
+        rodape={rodape('horario')}
+      >
+        <LinhaConfig
+          testid="opcao-horario"
+          rotulo={t('telaAutomacao.horarioLigarDesligar')}
+          explicacao={
+            <>
+              <span className="block">
+                {dados.proximoHorario
+                  ? t(
+                      dados.proximoHorario.acao === 'liga'
+                        ? 'telaAutomacao.horarioProximoLiga'
+                        : 'telaAutomacao.horarioProximoDesliga',
+                      { quando: quando(dados.proximoHorario.quando) }
+                    )
+                  : t('telaAutomacao.horarioDica')}
+              </span>
+              <span className="block">{t('telaAutomacao.horarioSoComOApp')}</span>
+            </>
+          }
+        >
+          <Interruptor
+            rotulo={t('telaAutomacao.horarioLigarDesligar')}
+            ligado={rascunho.horario.ligado}
+            aoMudar={(v) => mudar('horario', { ligado: v })}
+          />
+        </LinhaConfig>
+        <LinhaConfig rotulo={t('telaAutomacao.dias')} largo>
+          <div className="flex flex-wrap gap-3">
+            {DIAS.map((d, i) => (
+              <CaixaSelecao
+                key={d}
+                marcada={rascunho.horario.dias.includes(i)}
+                aoMudar={(m) =>
+                  mudar('horario', {
+                    dias: m
+                      ? [...rascunho.horario.dias, i].sort()
+                      : rascunho.horario.dias.filter((x) => x !== i)
+                  })
+                }
+              >
+                {d}
+              </CaixaSelecao>
+            ))}
+          </div>
+          {rascunho.horario.ligado && !rascunho.horario.dias.length && (
+            <div className="pt-3">
+              <Aviso tipo="atencao">{t('telaAutomacao.escolhaPeloMenosUmDia')}</Aviso>
+            </div>
+          )}
+        </LinhaConfig>
+        <LinhaConfig rotulo={t('telaAutomacao.horarioLiga')}>
+          <Campo
+            type="time"
+            aria-label={t('telaAutomacao.horarioLiga')}
+            value={rascunho.horario.liga}
+            onChange={(e) => e.target.value && mudar('horario', { liga: e.target.value })}
+            className="w-32"
+          />
+        </LinhaConfig>
+        <LinhaConfig
+          rotulo={t('telaAutomacao.horarioDesliga')}
+          explicacao={
+            rascunho.horario.desliga < rascunho.horario.liga
+              ? t('telaAutomacao.horarioDiaSeguinte')
+              : undefined
+          }
+        >
+          <Campo
+            type="time"
+            aria-label={t('telaAutomacao.horarioDesliga')}
+            value={rascunho.horario.desliga}
+            onChange={(e) => e.target.value && mudar('horario', { desliga: e.target.value })}
+            className="w-32"
+          />
+        </LinhaConfig>
+        {rascunho.horario.liga === rascunho.horario.desliga && (
+          <div className="py-3">
+            <Aviso tipo="atencao">{t('telaAutomacao.horarioIguais')}</Aviso>
+          </div>
+        )}
+      </GrupoConfig>
+
+      <GrupoConfig
         titulo={t('telaAutomacao.backupAgendado')}
         id="backup"
         ocupado={salvando}
@@ -273,6 +361,7 @@ export function TelaAutomacao(): React.JSX.Element {
           />
         </LinhaConfig>
       </GrupoConfig>
+      <AvisosDiscord />
       {erro && <MensagemErro erro={erro} />}
     </CorpoDeConfiguracoes>
   )

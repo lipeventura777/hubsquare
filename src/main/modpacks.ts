@@ -445,7 +445,10 @@ async function baixarUm(
     let erro: unknown = null
     for (const url of urls) {
       try {
-        await baixar(url, cache, undefined, f.path, () => {}, sinal, f.path)
+        await baixar(url, cache, undefined, f.path, () => {}, sinal, {
+          tipo: 'livre',
+          texto: f.path
+        })
         if (await confere(cache)) {
           erro = null
           break
@@ -635,7 +638,7 @@ export async function baixarPack(
       `Baixando o modpack ${v.version_number}`,
       limitarProgresso(aoProgredir),
       sinal,
-      t('p.rede.itemModpack', { nome: v.version_number })
+      { tipo: 'modpack', nome: v.version_number }
     )
   } catch (e) {
     await rm(temporario, { recursive: true, force: true })
@@ -707,7 +710,7 @@ export async function analisarDoCurseForge(
         `Baixando o modpack ${pack.displayName}`,
         limitarProgresso(aoProgredir),
         sinal,
-        t('p.rede.itemModpack', { nome: pack.displayName })
+        { tipo: 'modpack', nome: pack.displayName }
       )
       const manuais: ArquivoManual[] = []
       // Como no .mrpack: só a lista e o manifest.json, sem extrair o pack.

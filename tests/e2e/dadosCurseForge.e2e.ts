@@ -196,7 +196,10 @@ test('CurseForge: instalar, gerar download manual e baixar não deixa nada da AP
   })
   expect(antes.ok && antes.valor[0].semDetalhes).toBeFalsy()
 
-  // Com a pendência criada, nada do CurseForge está em disco.
+  // Com a pendência criada, nada do CurseForge está em disco. O cache dos .jar grava o SHA-1 que o
+  // app calcula do próprio arquivo, 1 s depois da análise: se já gravou, essa linha é dele.
+  const cache = join(a.pasta, 'appData', 'HubSquare', 'cache-jars.json')
+  const doArquivo = [BAIXAVEL.sha1, MANUAL.sha1].map((s) => `${cache}: ${s}`)
   expect(
     procurar(a.pasta, [
       MANUAL.arquivo,
@@ -211,7 +214,7 @@ test('CurseForge: instalar, gerar download manual e baixar não deixa nada da AP
       BAIXAVEL.slug,
       BAIXAVEL.sha1,
       'marcador-logo-baixavel'
-    ])
+    ]).filter((x) => !doArquivo.includes(x))
   ).toEqual([])
 
   // O usuário baixa pelo site: o app reconhece pelo tamanho e pelo hash e instala.
@@ -249,7 +252,6 @@ test('CurseForge: instalar, gerar download manual e baixar não deixa nada da AP
   // O cache dos .jar (passo 50) guarda, pelo caminho, o SHA-1 que o app calcula do próprio arquivo.
   // É o mesmo valor que a API dá, então o teste espera a gravação (1 s depois da análise) e confere
   // que cada entrada só tem o que sai do arquivo em disco. Antes, o resultado dependia do relógio.
-  const cache = join(a.pasta, 'appData', 'HubSquare', 'cache-jars.json')
   const jars = [BAIXAVEL.arquivo, MANUAL.arquivo].map((n) => join(servidor, 'plugins', n))
   expect((await j.evaluate(() => window.api.listarMods())).ok).toBe(true) // analisa os dois .jar
   await expect
@@ -265,7 +267,6 @@ test('CurseForge: instalar, gerar download manual e baixar não deixa nada da AP
     )
     if (g.sha1 !== undefined) expect(g.sha1).toBe(sha('sha1', readFileSync(caminho)))
   }
-  const doArquivo = [BAIXAVEL.sha1, MANUAL.sha1].map((s) => `${cache}: ${s}`)
   // Depois de tudo, o conteúdo de nenhum arquivo tem os dados da API.
   expect(
     procurar(a.pasta, [

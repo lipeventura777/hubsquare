@@ -1,4 +1,5 @@
 import { app, clipboard, shell, BrowserWindow, ipcMain } from 'electron'
+import { atualizarTudo, desfazerAtualizarTudo, planejarAtualizarTudo } from './atualizarTudo'
 import iconeJanela from '../../resources/hubsquare.ico?asset'
 import { join } from 'path'
 import { mkdirSync } from 'fs'
@@ -144,6 +145,7 @@ import {
   visaoGeral
 } from './desempenho'
 import { lerAutomacao, salvarAutomacao } from './automacao'
+import { lerDiscord, salvarDiscord, testarDiscord } from './discord'
 import { dispensarQueda, lerQueda } from './religar'
 import { lerAcoes } from './acoes'
 import {
@@ -206,7 +208,9 @@ import {
   escolherCopiaExtra,
   estadoCopiaExtra,
   apagarBackups,
+  limparAntigos,
   listarBackups,
+  planejarLimpeza,
   protegerBackup,
   restaurarBackup,
   backupsEmAndamento
@@ -788,6 +792,14 @@ app.whenReady().then(async () => {
   ambos('mods:atualizar', (_e, arquivos: unknown) =>
     comServidor((i) => atualizarMods(i, arquivos, progresso))
   )
+  // Passo 67 (A): Atualizar tudo, um por vez, e o Desfazer do lote.
+  ambos('mods:planejarAtualizarTudo', () => comServidor(planejarAtualizarTudo))
+  ambos('mods:atualizarTudo', (_e, arquivos: unknown) =>
+    comServidor((i) => atualizarTudo(i, arquivos, progresso))
+  )
+  ambos('mods:desfazerAtualizarTudo', (_e, arquivos: unknown) =>
+    comServidor((i) => desfazerAtualizarTudo(i, arquivos))
+  )
 
   // Explorar (Fase 23; fontes CurseForge e Hangar na Fase 24).
   ambos('explorar:opcoes', (_e, tipo: unknown, fonte: unknown) =>
@@ -941,6 +953,14 @@ app.whenReady().then(async () => {
     comServidor((i) => salvarAutomacao(i, valor))
   )
   ipcMain.handle('acoes:listar', () => comServidor(lerAcoes))
+  // Avisos no Discord (Passo 67). O link nunca volta para a tela.
+  ipcMain.handle('discord:ler', () => comServidor(lerDiscord))
+  ipcMain.handle('discord:salvar', (_e, valor: unknown) =>
+    comServidor((i) => salvarDiscord(i, valor))
+  )
+  ipcMain.handle('discord:testar', (_e, link: unknown) =>
+    comServidor((i) => testarDiscord(i, link))
+  )
 
   // Painel pelo celular (Fase 20).
   ipcMain.handle('celular:estado', () => tentar(async () => estadoCelular()))
@@ -1235,6 +1255,11 @@ app.whenReady().then(async () => {
       const i = await exigirServidor()
       return comServidorDesligado(() => compactarMundo(i, undefined, 'manual'))
     })
+  )
+  // Passo 67 (C2): Limpar backups antigos (a tela confirma antes).
+  ipcMain.handle('backups:planejarLimpeza', () => comServidor(planejarLimpeza))
+  ipcMain.handle('backups:limparAntigos', (_e, arquivos: unknown) =>
+    comServidor((i) => limparAntigos(i, arquivos))
   )
   ipcMain.handle('backups:apagar', (_e, arquivos: unknown, nome: unknown) =>
     comServidor((i) => apagarBackups(i, arquivos, nome))

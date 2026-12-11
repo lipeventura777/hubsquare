@@ -19,7 +19,14 @@ import { tar } from './importarZip'
 import { garantirJava } from './java'
 import { fotografarPerfis, MINECRAFT, exigirPerfis, restaurarPerfis } from './launcherOficial'
 import { javaDaVersao } from './mojang'
-import { baixar, buscarBytes, buscarJson, type AoProgredir } from './rede'
+import {
+  baixar,
+  buscarBytes,
+  buscarJson,
+  textoDaFalha,
+  type AoProgredir,
+  type ItemRede
+} from './rede'
 import { maisNovaEstavel } from './tipos/fabric'
 import { nomeDoForgeAntigo, versoesForge } from './tipos/forge'
 import { versoesNeoForge } from './tipos/neoforge'
@@ -92,7 +99,7 @@ export async function garantirVersaoCliente(
     const perfil = await buscarJson<{ id: string }>(
       `${FABRIC}/versions/loader/${encodeURIComponent(versao)}/${encodeURIComponent(numero)}/profile/json`,
       undefined,
-      t('p.rede.itemCliente', { loader: 'Fabric', versao })
+      { tipo: 'cliente', loader: 'Fabric', versao }
     )
     if (perfil.id !== id) throw new ErroApp(t('p.clienteLoader.oFabricRespondeuUmaVersao'))
     const pasta = join(raiz, 'versions', id)
@@ -124,7 +131,7 @@ export async function garantirVersaoCliente(
   const foto = oficial ? await fotografarPerfis() : null
   const antes = new Set(await readdir(join(raiz, 'versions')).catch(() => []))
   try {
-    const item = t('p.rede.itemCliente', { loader: nome, versao })
+    const item: ItemRede = { tipo: 'cliente', loader: nome, versao }
     const sha1 = (await buscarBytes(`${url}.sha1`, item)).toString('utf8').trim()
     const jar = join(temporaria, 'instalador.jar')
     await baixar(
@@ -181,7 +188,7 @@ async function garantirForgeAntigo(
   if (pronta) return pronta
 
   const nome = await nomeDoForgeAntigo(versao, numero)
-  const item = t('p.rede.itemCliente', { loader: 'Forge', versao })
+  const item: ItemRede = { tipo: 'cliente', loader: 'Forge', versao }
   const temporaria = join(tmpdir(), `hubsquare-forge-${randomUUID()}`)
   await mkdir(temporaria, { recursive: true })
   try {
@@ -232,7 +239,7 @@ async function garantirForgeAntigo(
 async function garantirBiblioteca(
   b: BibliotecaAntiga,
   temporaria: string,
-  item: string,
+  item: ItemRede,
   raiz: string
 ): Promise<{ sha1: string; tamanho: number }> {
   const aceitos = b.sha1s.length
@@ -257,7 +264,7 @@ async function garantirBiblioteca(
   const obtido = await hashEmTrabalhador(baixado)
   if (!aceitos.includes(obtido)) {
     throw new ErroApp(
-      t('p.rede.oArquivoBaixadoVeioCorrompido', { item: b.nome }),
+      textoDaFalha('corrompido', b.url, { tipo: 'livre', texto: b.nome }),
       `${b.url}\nsha1 esperado: ${aceitos.join(' ou ')}\nsha1 obtido: ${obtido}`
     )
   }

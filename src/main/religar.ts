@@ -87,6 +87,7 @@ function aoFato(fato: FatoReligar): void {
     quedas = []
     if (queda || !carregada) mudar(null) // também apaga um aviso guardado que a tela nem leu
   } else if (efeito === 'religou') {
+    eventos.emit('religou')
     if (queda) mudar({ ...queda, resultado: 'religou' })
     registrarNoConsole(t('religar.console.religou'))
   } else if (efeito === 'naoReligou') {

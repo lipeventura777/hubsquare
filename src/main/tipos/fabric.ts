@@ -49,7 +49,7 @@ export const fabric: TipoServidor = {
       t('tipos.fabric.baixandoOFabric', { loader, versao }),
       aoProgredir,
       undefined,
-      t('p.rede.itemServidor', { nome: 'Fabric', versao })
+      { tipo: 'servidor', nome: 'Fabric', versao }
     )
     return loader
   },

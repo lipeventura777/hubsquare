@@ -51,6 +51,10 @@ export function Backups({ estado }: { estado: EstadoServidor }): React.JSX.Eleme
   const [apagando, setApagando] = useState<Backup[] | null>(null)
   const [nomeDigitado, setNomeDigitado] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  // Passo 67 (C2): Limpar backups antigos. A lista vem do processo principal (regra nova).
+  const [limpeza, setLimpeza] = useState<{ arquivos: string[]; bytes: number } | null>(null)
+  const [limpar, setLimpar] = useState(false)
+  const [limpando, setLimpando] = useState(false)
 
   const carregar = useCallback((): void => {
     window.api.listarBackups().then((r) => {
@@ -58,6 +62,7 @@ export function Backups({ estado }: { estado: EstadoServidor }): React.JSX.Eleme
       else setErro(r.erro)
       setCarregou(true)
     })
+    window.api.planejarLimpeza().then((r) => setLimpeza(r.ok ? r.valor : null))
   }, [])
 
   useEffect(() => {
@@ -108,6 +113,17 @@ export function Backups({ estado }: { estado: EstadoServidor }): React.JSX.Eleme
     carregar()
   }
 
+  async function limparAntigos(): Promise<void> {
+    if (!limpeza) return
+    setErro(null)
+    setLimpando(true)
+    const r = await window.api.limparAntigos(limpeza.arquivos)
+    setLimpando(false)
+    setLimpar(false)
+    if (!r.ok) setErro(r.erro)
+    carregar()
+  }
+
   const desligado = estado === 'desligado'
   const usado = backups.reduce((t, b) => t + b.tamanho, 0)
   const tipos = TIPOS_BACKUP.filter((t) => backups.some((b) => b.tipo === t))
@@ -135,6 +151,11 @@ export function Backups({ estado }: { estado: EstadoServidor }): React.JSX.Eleme
         <p className="text-meta">
           {t('backups.espacoUsado')} <b>{formatarTamanho(usado)}</b>
         </p>
+        {!!limpeza?.arquivos.length && (
+          <Botao tamanho="pequeno" data-testid="limpar-antigos" onClick={() => setLimpar(true)}>
+            {t('backups.limparAntigos')}
+          </Botao>
+        )}
         <span className="flex-1" />
         <Selecao
           aria-label={t('backups.tipoDeBackup')}
@@ -274,6 +295,31 @@ export function Backups({ estado }: { estado: EstadoServidor }): React.JSX.Eleme
       </Dialogo>
 
       <Dialogo
+        aberto={limpar && !!limpeza}
+        titulo={t('backups.limparAntigos')}
+        aoCancelar={() => !limpando && setLimpar(false)}
+        acao={{
+          rotulo: limpando
+            ? t('backups.apagando')
+            : t('backups.limparApagar', { length: limpeza?.arquivos.length ?? 0 }),
+          variante: 'perigo',
+          ocupado: limpando,
+          aoClicar: limparAntigos
+        }}
+      >
+        {limpeza && (
+          <div className="flex flex-col gap-3 text-meta">
+            <p>
+              {t('backups.limparSaem', { length: limpeza.arquivos.length })}{' '}
+              <b>{formatarTamanho(limpeza.bytes)}</b>.
+            </p>
+            <p>{t('backups.limparFicam')}</p>
+            <p>{t('backups.limparDeVez')}</p>
+          </div>
+        )}
+      </Dialogo>
+
+      <Dialogo
         aberto={apagando !== null}
         titulo={
           apagando?.length === 1
@@ -369,7 +415,13 @@ function LinhaCopiaExtra(): React.JSX.Element | null {
           <>
             {t('backups.copiaExtraDica')}
             {copia.pasta && (
-              <span className="block break-all text-texto">
+              // Passo 67 (D2): uma linha só, cortada com reticências. O caminho inteiro aparece ao
+              // passar o mouse, e o leitor de tela lê o texto todo (o corte é só visual).
+              <span
+                className="block truncate text-texto"
+                title={t('backups.copiaExtraEm', { pasta: copia.pasta })}
+                data-testid="copia-extra-pasta"
+              >
                 {t('backups.copiaExtraEm', { pasta: copia.pasta })}
               </span>
             )}

@@ -33,7 +33,11 @@ test('o que vai para a cópia: sem logs, travamentos, caches, mundos guardados e
     'debug',
     'mundos-antigos/world-2026',
     'world/session.lock',
-    'Logs/latest.log'
+    'Logs/latest.log',
+    // O convite e os pedidos ficam com o original.
+    'hubsquare-convite.json',
+    'hubsquare-pedidos.json',
+    'Hubsquare-Convite.json'
   ]) {
     assert.equal(vaiNaCopia(fora), false, fora)
   }
@@ -43,7 +47,9 @@ test('o que vai para a cópia: sem logs, travamentos, caches, mundos guardados e
     'hubsquare.json',
     'mods/a.jar',
     'config/logs.toml',
-    'world/data/logs'
+    'world/data/logs',
+    // Só vale na raiz da pasta do servidor.
+    'config/hubsquare-convite.json'
   ]) {
     assert.equal(vaiNaCopia(vai), true, vai)
   }

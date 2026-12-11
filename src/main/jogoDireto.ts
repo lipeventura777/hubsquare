@@ -91,7 +91,7 @@ async function lerVersao(raiz: string, id: string): Promise<VersaoJson> {
       item,
       () => {},
       undefined,
-      item
+      { tipo: 'livre', texto: item }
     )
   }
   return JSON.parse(await readFile(arquivo, 'utf8')) as VersaoJson
@@ -121,10 +121,17 @@ async function garantirArquivo(
   exigirSite(a.url, item)
   const sha1 =
     a.sha1 ??
-    (await buscarBytes(`${a.url}.sha1`, item)).toString('utf8').trim().slice(0, 40).toLowerCase()
+    (await buscarBytes(`${a.url}.sha1`, { tipo: 'livre', texto: item }))
+      .toString('utf8')
+      .trim()
+      .slice(0, 40)
+      .toLowerCase()
   if (!/^[0-9a-f]{40}$/.test(sha1)) throw new ErroApp(t('p.jogoDireto.semComoConferir', { item }))
   await mkdir(dirname(destino), { recursive: true })
-  await baixar(a.url, destino, { algoritmo: 'sha1', valor: sha1 }, item, () => {}, undefined, item)
+  await baixar(a.url, destino, { algoritmo: 'sha1', valor: sha1 }, item, () => {}, undefined, {
+    tipo: 'livre',
+    texto: item
+  })
 }
 
 async function baixarTodos<T>(
@@ -196,7 +203,7 @@ async function garantirAssets(
         item,
         () => {},
         undefined,
-        item
+        { tipo: 'livre', texto: item }
       )
     },
     (feitos, total) => t('p.jogoDireto.baixandoAssets', { feitos, total }),

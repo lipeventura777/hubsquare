@@ -59,7 +59,7 @@ async function baixarProgramas(aoProgredir: AoProgredir): Promise<void> {
       'Baixando o playit.gg',
       aoProgredir,
       undefined,
-      t('p.rede.itemPlayit')
+      { tipo: 'playit' }
     )
   }
 }

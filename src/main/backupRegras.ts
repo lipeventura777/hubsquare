@@ -34,6 +34,13 @@ export function rotacaoNova<B extends { arquivo: string; protegido: boolean }>(
   return novos.filter((b) => !fica.has(b) && !b.protegido)
 }
 
+// Passo 67 (C2): Limpar backups antigos. A mesma regra vale para todos, também os de antes dela.
+// Protegidos ficam. `lista` vem do mais novo para o mais velho.
+export const limpezaDeAntigos = <B extends { arquivo: string; protegido: boolean }>(
+  lista: B[],
+  agora: Date
+): B[] => rotacaoNova(lista, () => true, agora)
+
 // C3: a cópia extra recebe no máximo um backup por dia. `naPasta`: os backups que já estão lá.
 export const copiarHoje = (novo: string, naPasta: string[]): boolean =>
   !naPasta.some((n) => diaDoBackup(n) === diaDoBackup(novo))

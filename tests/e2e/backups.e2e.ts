@@ -102,3 +102,47 @@ test('cópias de segurança: protege, apaga e a rotação nova só tira backups 
   // A anotação da que saiu é tirada logo depois do arquivo.
   await expect.poll(() => JSON.parse(readFileSync(meta, 'utf8'))[daRegra(2)]).toBeUndefined()
 })
+
+// Passo 67 (C2): Limpar backups antigos mostra quantos saem e quanto libera, e só apaga depois de
+// confirmar. Segue a regra nova também nos de antes dela. O protegido fica.
+test('Limpar backups antigos: confirma, apaga pela regra nova e deixa o protegido', async ({
+  abrir
+}) => {
+  const a = await abrir()
+  const j = a.janela
+  await criarPeloAssistente(j, 'Servidor Limpeza', MC)
+  const pasta = join(
+    a.pasta,
+    'documents',
+    'HubSquare',
+    'backups',
+    basename(pastaServidor(a.pasta, 'Servidor Limpeza'))
+  )
+  // 10 backups de antes da regra, em janeiro (fora dos últimos 7 dias), de 1 KB cada.
+  mkdirSync(pasta, { recursive: true })
+  for (let n = 1; n <= 10; n++) writeFileSync(join(pasta, nome(n)), Buffer.alloc(1024, n))
+  writeFileSync(
+    join(pasta, 'hubsquare-backups.json'),
+    JSON.stringify({ [nome(1)]: { protegido: true } })
+  )
+  const zips = (): string[] =>
+    readdirSync(pasta)
+      .filter((n) => n.endsWith('.zip'))
+      .sort()
+
+  await pagina(j, 'Cópias de segurança')
+  await j.getByTestId('limpar-antigos').click()
+  const dialogo = j.getByRole('dialog')
+  // Ficam os 3 mais novos (8, 9 e 10) e o protegido (1): saem 6, 6 KB.
+  await expect(dialogo).toContainText('Saem 6 backups feitos antes da regra nova. Isso libera')
+  await expect(dialogo).toContainText('6 KB')
+  // Cancelar não apaga nada.
+  await dialogo.getByRole('button', { name: 'Cancelar' }).click()
+  expect(zips()).toHaveLength(10)
+
+  await j.getByTestId('limpar-antigos').click()
+  await j.getByRole('dialog').getByRole('button', { name: 'Apagar 6 backups' }).click()
+  await expect.poll(zips).toEqual([nome(1), nome(8), nome(9), nome(10)])
+  // Sem mais nada para limpar, o botão some.
+  await expect(j.getByTestId('limpar-antigos')).toHaveCount(0)
+})

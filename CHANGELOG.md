@@ -6,6 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-11
+
+### Added
+
+- For players: "Update all" in an installation's Content, shown when there are 2 or more updates. It lists each item with its current and new version, all checked. Locked and modpack items are left out, with the reason. Items update one at a time, a failure does not stop the others, and the summary gives the reason for each failure. "Undo" puts the whole batch back.
+- For hosts: "Update all" in the server's Content and in the Updates list, only while the server is off.
+- For hosts: "Start and stop on a schedule" in Automation, off by default. Days, start time and stop time, with chat warnings 5 minutes and 1 minute before stopping. It starts once per window, a manual stop waits for the next window, and a window can cross midnight. It only works with the app open (the tray counts) and the PC awake.
+- For hosts: "Discord alerts" in Automation, off by default. A webhook link (only https on discord.com or discordapp.com), a Test button and one checkbox each for started, stopped, crashed and restarted on its own. The join address is only sent if ticked. The link is stored encrypted on this PC and never appears in logs, reports or the .hubserver file.
+- For hosts: "Clean up old backups" in Backups shows how many backups go and how much space that frees, and only deletes after confirmation. Protected backups stay.
+
+### Changed
+
+- The closed-lid setting now follows a Windows power plan switch while the server runs, and puts back every plan it changed when the server stops.
+- Automation no longer has its own "keep the latest" backups setting. Old settings files open as before.
+
+### Fixed
+
+- The "When playing, join" list opens downward and no longer covers the Account row.
+- A long extra-copy path stays on one line, cut with an ellipsis, with the full path on hover and for screen readers.
+- Duplicating a server no longer copies the original's invite or join requests, and the copy starts without Discord alerts.
+- The "When playing, join" choice stays after switching installation and coming back.
+- Download failure messages use a whole sentence per kind of item.
+- The schedule's "only works with the app open" line sits next to the toggle, and an invalid Discord link gives the field an error border linked to its message.
+
 ## [1.8.0] - 2026-12-11
 
 ### Added

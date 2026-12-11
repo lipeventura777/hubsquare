@@ -575,7 +575,7 @@ export async function instalarDatapack(
     `Baixando ${novo.titulo} ${novo.versao}`,
     aoProgredir,
     undefined,
-    novo.titulo
+    { tipo: 'livre', texto: novo.titulo }
   )
   const mesmo = (d: Salvo & { mundo: string }): boolean =>
     d.projetoId === projetoId && d.mundo === mundo && (d.fonte ?? 'modrinth') === f
@@ -764,7 +764,7 @@ async function baixarParaJogo(
     a.titulo,
     () => {},
     undefined,
-    a.titulo
+    { tipo: 'livre', texto: a.titulo }
   )
 }
 

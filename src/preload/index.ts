@@ -4,6 +4,8 @@ import type { Idioma } from '../shared/i18n'
 import type { AcaoCentral } from '../shared/comandos'
 import type {
   AjustesJogo,
+  EstadoDiscord,
+  SalvarDiscord,
   EnergiaEstado,
   DownloadManual,
   Captura,
@@ -44,6 +46,8 @@ import type {
   PlanoAtualizacaoModpack,
   ResultadoBuscaModpacks,
   AtualizacaoMod,
+  LoteAtualizacao,
+  ResultadoLote,
   ListaMods,
   PlanoMods,
   DetalhesProjeto,
@@ -151,6 +155,12 @@ function apiDoAlvo(id: string | null) {
       c('mods:alternar', arquivo, ativo),
     listarAtualizacoesMods: (): Promise<Resultado<AtualizacaoMod[]>> => c('mods:atualizacoes'),
     atualizarMods: (arquivos?: string[]): Promise<Resultado<void>> => c('mods:atualizar', arquivos),
+    planejarAtualizarTudo: (): Promise<Resultado<LoteAtualizacao>> =>
+      c('mods:planejarAtualizarTudo'),
+    atualizarTudo: (arquivos: string[]): Promise<Resultado<ResultadoLote>> =>
+      c('mods:atualizarTudo', arquivos),
+    desfazerAtualizarTudo: (arquivos: string[]): Promise<Resultado<ResultadoLote>> =>
+      c('mods:desfazerAtualizarTudo', arquivos),
 
     // Explorar (Fase 23). Mods e plugins do servidor instalam por planejarMod/instalarMods.,
     opcoesExplorar: (tipo: TipoConteudo, fonte: Fonte): Promise<Resultado<OpcoesExplorar>> =>
@@ -479,6 +489,11 @@ const api = {
   salvarAutomacao: (config: Automacao): Promise<Resultado<EstadoAutomacao>> =>
     ipcRenderer.invoke('automacao:salvar', config),
   listarAcoes: (): Promise<Resultado<AcaoApp[]>> => ipcRenderer.invoke('acoes:listar'),
+  lerDiscord: (): Promise<Resultado<EstadoDiscord>> => ipcRenderer.invoke('discord:ler'),
+  salvarDiscord: (valor: SalvarDiscord): Promise<Resultado<EstadoDiscord>> =>
+    ipcRenderer.invoke('discord:salvar', valor),
+  testarDiscord: (link: string | null): Promise<Resultado<EstadoDiscord>> =>
+    ipcRenderer.invoke('discord:testar', link),
   lerQueda: (): Promise<Resultado<QuedaServidor | null>> => ipcRenderer.invoke('religar:ler'),
   dispensarQueda: (): Promise<Resultado<void>> => ipcRenderer.invoke('religar:dispensar'),
   aoMudarQueda: (f: (q: QuedaServidor | null) => void) => ouvir('religar:mudou', f),
@@ -566,6 +581,10 @@ const api = {
   // Fase 23.2. Apagar todos exige o nome do servidor; protegidos nunca saem.,
   apagarBackups: (arquivos: string[], nomeDigitado?: string): Promise<Resultado<void>> =>
     ipcRenderer.invoke('backups:apagar', arquivos, nomeDigitado),
+  planejarLimpeza: (): Promise<Resultado<{ arquivos: string[]; bytes: number }>> =>
+    ipcRenderer.invoke('backups:planejarLimpeza'),
+  limparAntigos: (arquivos: string[]): Promise<Resultado<number>> =>
+    ipcRenderer.invoke('backups:limparAntigos', arquivos),
   copiaExtra: (): Promise<Resultado<CopiaExtra>> => ipcRenderer.invoke('backups:copiaExtra'),
   escolherCopiaExtra: (ligar: boolean): Promise<Resultado<CopiaExtra>> =>
     ipcRenderer.invoke('backups:escolherCopiaExtra', ligar),

@@ -279,7 +279,12 @@ function JogarCom({
           <LinhaMemoria key={i.id} i={i} />
           <LinhaConta conta={conta} abre={abre} />
           <div className="col-span-2">
-            <LinhaServidor i={i} status={status} aoAtualizar={() => jogar('instalar')} />
+            <LinhaServidor
+              i={i}
+              status={status}
+              aoAtualizar={() => jogar('instalar')}
+              aoGravar={carregar}
+            />
           </div>
         </div>
       </div>
@@ -916,7 +921,15 @@ const TEXTO_PEDIDO: Record<NonNullable<StatusServidorJogo['pedido']>['situacao']
 // O servidor ligado à instalação: estado, endereço, o recado do dono e o pedido para entrar.
 // Para o amigo, "Não consigo entrar" (Fase M5).
 // Passo 65 (B2): o JOGAR abre já conectado neste servidor, ou normal ("Nenhum").
-function EscolhaEntrar({ i, nome }: { i: Instalacao; nome: string }): React.JSX.Element {
+function EscolhaEntrar({
+  i,
+  nome,
+  aoGravar
+}: {
+  i: Instalacao
+  nome: string
+  aoGravar: () => Promise<void>
+}): React.JSX.Element {
   const [valor, setValor] = useState(i.entrarDireto)
   const [erro, setErro] = useState<string | null>(null)
   const [gravando, setGravando] = useState(false)
@@ -927,12 +940,14 @@ function EscolhaEntrar({ i, nome }: { i: Instalacao; nome: string }): React.JSX.
     setGravando(false)
     setErro(r.ok ? null : r.erro.mensagem)
     if (!r.ok) setValor(!novo)
+    else await aoGravar() // a lista guarda a escolha: trocar de instalação e voltar não a desfaz
   }
   return (
     <span className="flex shrink-0 items-center gap-2" data-testid="escolha-entrar">
       <span className="text-secundario text-texto-suave">{t('jogar.aoJogarEntrarEm')}</span>
       <Selecao
         aria-label={t('jogar.aoJogarEntrarEm')}
+        abrirParaBaixo
         title={erro ?? undefined}
         value={valor ? 'servidor' : 'nenhum'}
         disabled={gravando}
@@ -953,11 +968,13 @@ function EscolhaEntrar({ i, nome }: { i: Instalacao; nome: string }): React.JSX.
 function LinhaServidor({
   i,
   status,
-  aoAtualizar
+  aoAtualizar,
+  aoGravar
 }: {
   i: Instalacao
   status: StatusServidorJogo | null
   aoAtualizar: () => void
+  aoGravar: () => Promise<void>
 }): React.JSX.Element {
   if (!status) {
     return (
@@ -991,7 +1008,12 @@ function LinhaServidor({
       titulo={[status.nome, estado, status.endereco, recado, pedido].filter(Boolean).join(' · ')}
       acao={
         <>
-          <EscolhaEntrar key={`${i.id}-${i.entrarDireto}`} i={i} nome={status.nome} />
+          <EscolhaEntrar
+            key={`${i.id}-${i.entrarDireto}`}
+            i={i}
+            nome={status.nome}
+            aoGravar={aoGravar}
+          />
           {!status.dono && (
             <BotaoDiagnostico
               rotulo={t('telaJogar.naoConsigoEntrar')}

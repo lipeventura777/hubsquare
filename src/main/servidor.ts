@@ -82,6 +82,8 @@ export const eventos = new EventEmitter<{
   demorou: []
   // Passo 65: o conserto automático vai ligar de novo depois de uma falha ao ligar.
   consertando: []
+  // Passo 67: o religar sozinho ligou de novo (os avisos no Discord usam).
+  religou: []
 }>()
 protegerOuvintes(eventos, (evento, e) =>
   registrarErro('servidor.ts', `ouvinte do evento ${evento}`)(e)

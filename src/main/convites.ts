@@ -185,7 +185,7 @@ async function receberPedido(pasta: string, corpo: string): Promise<[number, str
 // ---------- Manifesto ----------
 
 // Endereços para entrar no jogo, na ordem que o amigo deve tentar.
-async function enderecosDeJogo(info: InfoServidor): Promise<string[]> {
+export async function enderecosDeJogo(info: InfoServidor): Promise<string[]> {
   const porta = portaDe((await lerArquivoPropriedades(info.pasta)).get('server-port'))
   const { modo, enderecoPlayit } = await lerPreferencias()
   const ips = [ipRadmin(), ipTailscale(), ipLocal()].filter((ip): ip is string => !!ip)

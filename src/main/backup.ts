@@ -21,7 +21,7 @@ import {
   type MotivoCopia,
   type TipoBackup
 } from '../shared/tipos'
-import { copiarHoje, rotacaoNova, sobrandoNaCopia } from './backupRegras'
+import { copiarHoje, limpezaDeAntigos, rotacaoNova, sobrandoNaCopia } from './backupRegras'
 import { gravarComSeguranca } from './config'
 import { ErroApp, detalhar } from './erros'
 import { migrarPasta, raizDocumentos } from './migracao'
@@ -179,6 +179,27 @@ export async function apagarBackups(
   for (const b of escolhidos) await apagarArquivo(info, b.arquivo)
   await mudarMeta(info, (m) => escolhidos.forEach((b) => delete m[b.arquivo]))
   avisarTela('backups:mudou', null)
+}
+
+// Passo 67 (C2): o que o Limpar backups antigos tiraria agora, e quanto espaço libera.
+export async function planejarLimpeza(
+  info: InfoServidor
+): Promise<{ arquivos: string[]; bytes: number }> {
+  const sair = limpezaDeAntigos(await listarBackups(info), new Date())
+  return { arquivos: sair.map((b) => b.arquivo), bytes: sair.reduce((t, b) => t + b.tamanho, 0) }
+}
+
+// Só depois da confirmação na tela. Apaga só o que a pessoa viu e que a regra ainda tira agora:
+// um backup protegido ou feito depois de abrir o diálogo nunca sai.
+export async function limparAntigos(info: InfoServidor, arquivos: unknown): Promise<number> {
+  const vistos = new Set(Array.isArray(arquivos) ? arquivos : [])
+  const sair = limpezaDeAntigos(await listarBackups(info), new Date()).filter(
+    (b) => vistos.has(b.arquivo) && !b.protegido
+  )
+  for (const b of sair) await apagarArquivo(info, b.arquivo)
+  if (sair.length) await mudarMeta(info, (m) => sair.forEach((b) => delete m[b.arquivo]))
+  avisarTela('backups:mudou', null)
+  return sair.length
 }
 
 export async function protegerBackup(

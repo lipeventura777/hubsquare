@@ -40,6 +40,25 @@ test('duplicar: cria a cópia desligada, sem backups, logs e caches; o original 
   writeFileSync(join(original, 'cache', 'mojang.jar'), 'cache')
   mkdirSync(join(backups, basename(original)), { recursive: true })
   writeFileSync(join(backups, basename(original), '2026-12-01_10-00-00.zip'), 'backup')
+  // O convite e os pedidos do original (conteúdo de mentira) e um webhook do Discord ligado. O link
+  // é de mentira também: o teste nunca manda nada ao Discord.
+  writeFileSync(
+    join(original, 'hubsquare-convite.json'),
+    JSON.stringify({ token: 'convite-teste' })
+  )
+  writeFileSync(join(original, 'hubsquare-pedidos.json'), JSON.stringify({ pedidos: [] }))
+  const salvo = await j.evaluate(() =>
+    window.api.salvarDiscord({
+      ligado: true,
+      link: 'https://discord.com/api/webhooks/1234567890/link-de-teste',
+      eventos: { ligou: true, desligou: true, caiu: true, religou: true },
+      incluirEndereco: false
+    })
+  )
+  expect(salvo.ok && salvo.valor.ligado && salvo.valor.temLink).toBe(true)
+  const discord = join(a.pasta, 'appData', 'HubSquare', 'discord')
+  const guardados = readdirSync(discord)
+  expect(guardados).toHaveLength(1)
   const porta = (pasta: string): string =>
     /^server-port=(\d+)$/m.exec(readFileSync(join(pasta, 'server.properties'), 'utf8'))?.[1] ?? ''
   const portaOriginal = porta(original)
@@ -69,6 +88,17 @@ test('duplicar: cria a cópia desligada, sem backups, logs e caches; o original 
   const info = JSON.parse(readFileSync(join(copia, 'hubsquare.json'), 'utf8'))
   expect(info.nome).toBe(`${NOME} (teste)`)
   expect(info.idFixo).toBeUndefined()
+  // Sem convite nem pedidos: eles ficam com o original.
+  expect(existsSync(join(copia, 'hubsquare-convite.json'))).toBe(false)
+  expect(existsSync(join(copia, 'hubsquare-pedidos.json'))).toBe(false)
+  // O webhook é do servidor de origem: a cópia não ganha arquivo, e o Discord dela começa desligado.
+  expect(readdirSync(discord)).toEqual(guardados)
+  await j
+    .getByTestId('abrir-servidor')
+    .filter({ hasText: `${NOME} (teste)` })
+    .click()
+  const doDiscord = await j.evaluate(() => window.api.lerDiscord())
+  expect(doDiscord.ok && doDiscord.valor).toMatchObject({ ligado: false, temLink: false })
   // Sem backups: a pasta de backups da cópia não existe.
   expect(existsSync(join(backups, `${NOME} (teste)`))).toBe(false)
   // O original ficou igual, e o backup dele também.

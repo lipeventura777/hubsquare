@@ -116,3 +116,66 @@ test('automação: faz o backup agendado com o servidor ligado', async ({ abrir 
     .poll(async () => (await servidor.comandos()).filter((c) => c.startsWith('save-')))
     .toEqual(['save-off', 'save-all flush', 'save-on'])
 })
+
+// Passo 67 (B1/B2): horário de funcionamento com o relógio simulado. A janela vai de 30 min atrás
+// até 30 min à frente, no relógio do PC (pode atravessar a meia-noite).
+test('automação: liga no horário, não religa depois de desligar à mão e desliga no fim', async ({
+  abrir
+}) => {
+  const a = await abrir()
+  const j = a.janela
+  await criarPeloAssistente(j, 'Servidor Automacao', MC)
+  const servidor = await ligarServidorFalso(a)
+
+  const hhmm = (d: Date): string =>
+    `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  const inicio = new Date(Date.now() - 30 * 60_000)
+  const fim = new Date(Date.now() + 30 * 60_000)
+  const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+
+  await pagina(j, 'Automação')
+  const grupo = j.locator('[data-grupo="horario"]')
+  await grupo.getByRole('switch', { name: 'Ligar e desligar por horário' }).click()
+  await grupo
+    .getByRole('checkbox', { name: DIAS[inicio.getDay()], exact: true })
+    .check({ force: true })
+  await grupo.getByLabel('Hora de ligar').fill(hhmm(inicio))
+  await grupo.getByLabel('Hora de desligar').fill(hhmm(fim))
+  await expect(grupo).toContainText(
+    'Só funciona com o HubSquare aberto (pode estar na bandeja) e o PC acordado.'
+  )
+  // A frase fica na linha do interruptor, não na dos dias.
+  await expect(grupo.getByTestId('opcao-horario')).toContainText(
+    'Só funciona com o HubSquare aberto'
+  )
+  await grupo.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect(j.getByTestId('salvo')).toHaveText('Salvo')
+
+  // Dentro da janela e desligado: liga na próxima verificação (a cada 15 s).
+  await pagina(j, 'Painel')
+  const desligar = j.getByRole('button', { name: 'Desligar', exact: true })
+  const ligarBotao = j.getByRole('button', { name: 'Ligar', exact: true })
+  await expect(desligar).toBeVisible({ timeout: 60_000 })
+  await expect.poll(() => acoes(a)).toContain('Ligado pelo horário de funcionamento')
+
+  // Desligou à mão dentro da janela: não liga de novo.
+  await desligar.click()
+  await expect(ligarBotao).toBeVisible({ timeout: 30_000 })
+  await j.waitForTimeout(20_000)
+  await expect(ligarBotao).toBeVisible()
+  expect(acoes(a).match(/Ligado pelo horário/g)).toHaveLength(1)
+
+  // Ligado à mão de novo: faltando menos de 5 min, avisa no chat; depois do fim, desliga.
+  await ligarBotao.click()
+  await expect(desligar).toBeVisible({ timeout: 60_000 })
+  await adiantarRelogio(a, 26 * 60_000)
+  await expect
+    .poll(async () => (await servidor.comandos()).filter((c) => c.startsWith('say ')), {
+      timeout: 30_000
+    })
+    .toContain('say [ServSquare] O servidor vai desligar em 5 minutos (horário de funcionamento).')
+  await adiantarRelogio(a, 40 * 60_000)
+  await expect(ligarBotao).toBeVisible({ timeout: 60_000 })
+  expect(await servidor.comandos()).toContain('stop')
+  expect(acoes(a)).toContain('Desligado pelo horário de funcionamento')
+})

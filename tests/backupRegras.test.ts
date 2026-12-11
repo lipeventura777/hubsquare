@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { copiarHoje, rotacaoNova, sobrandoNaCopia } from '../src/main/backupRegras'
+import {
+  copiarHoje,
+  limpezaDeAntigos,
+  rotacaoNova,
+  sobrandoNaCopia
+} from '../src/main/backupRegras'
 
 // ---------- Passo 65, parte C ----------
 
@@ -80,4 +85,32 @@ test('cópia extra: no máximo uma por dia; ficam as 7 mais novas', () => {
   const naPasta = [3, 9, 1, 5, 7, 2, 8, 4, 6].map((d) => `2026-12-0${d}_10-00-00.zip`)
   assert.deepEqual(sobrandoNaCopia(naPasta), ['2026-12-02_10-00-00.zip', '2026-12-01_10-00-00.zip'])
   assert.deepEqual(sobrandoNaCopia(naPasta.slice(0, 5)), [])
+})
+
+test('Passo 67: Limpar backups antigos segue a regra nova também nos de antes; protegidos ficam', () => {
+  const agora = new Date(2026, 11, 10, 20, 0) // 10/12, 20h
+  // Backups de antes da regra, dois por dia, de 20/11 a 10/12. Um de 15/11 está protegido.
+  const lista = [bk(15, 9, false, true)]
+  for (let d = 20; d <= 30; d++)
+    lista.push({ ...bk(d, 8, false), arquivo: `2026-11-${d}_08-00-00.zip` })
+  for (let d = 1; d <= 10; d++) lista.push(bk(d, 8, false), bk(d, 18, false))
+  const fica = new Set(lista.map((b) => b.arquivo))
+  const sair = limpezaDeAntigos(maisNovoPrimeiro(lista), agora).map((b) => b.arquivo)
+  sair.forEach((a) => fica.delete(a))
+  // Ficam os 3 mais novos (10/12 18h e 8h, 9/12 18h), o mais novo de 4/12 a 9/12 e o protegido.
+  assert.deepEqual(
+    [...fica].sort(),
+    [
+      bk(15, 9).arquivo,
+      bk(4, 18).arquivo,
+      bk(5, 18).arquivo,
+      bk(6, 18).arquivo,
+      bk(7, 18).arquivo,
+      bk(8, 18).arquivo,
+      bk(9, 18).arquivo,
+      bk(10, 8).arquivo,
+      bk(10, 18).arquivo
+    ].sort()
+  )
+  assert.equal(sair.length, lista.length - 9)
 })

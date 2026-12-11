@@ -44,8 +44,75 @@ const FALHAS: Record<FalhaDownload, Parameters<typeof t>[0]> = {
   semConexao: 'p.rede.falhaSemConexao'
 }
 
-// O que falhou, para a mensagem: o item que quem chamou informou, ou "um arquivo de <site>".
-function nomeDoItem(url: string, item?: string): string {
+// O que está sendo baixado, para as mensagens. Cada tipo tem a sua frase inteira (p.rede.corrompido*
+// e p.rede.interrompido*), em vez de juntar "de" com o nome do item: assim sai "do mod" e "da lista",
+// e não "de o mod".
+export type ItemRede =
+  | { tipo: 'mod'; nome: string }
+  | { tipo: 'cliente'; loader: string; versao: string }
+  | { tipo: 'java'; versao: string | number }
+  | { tipo: 'servidor'; nome: string; versao: string }
+  | { tipo: 'modpack'; nome: string }
+  | { tipo: 'instalador'; nome: string }
+  | { tipo: 'livre'; texto: string } // nome de arquivo ou frase pronta: sai "para {texto}"
+  | { tipo: 'playit' }
+  | { tipo: 'listaForge' }
+  | { tipo: 'arquivo'; host: string }
+
+type Chave = Parameters<typeof t>[0]
+const CHAVES_DO_ITEM: Record<
+  Exclude<ItemRede['tipo'], 'livre'>,
+  { item: Chave; corrompido: Chave; interrompido: Chave }
+> = {
+  mod: {
+    item: 'p.rede.itemMod',
+    corrompido: 'p.rede.corrompidoMod',
+    interrompido: 'p.rede.interrompidoMod'
+  },
+  cliente: {
+    item: 'p.rede.itemCliente',
+    corrompido: 'p.rede.corrompidoCliente',
+    interrompido: 'p.rede.interrompidoCliente'
+  },
+  java: {
+    item: 'p.rede.itemJava',
+    corrompido: 'p.rede.corrompidoJava',
+    interrompido: 'p.rede.interrompidoJava'
+  },
+  servidor: {
+    item: 'p.rede.itemServidor',
+    corrompido: 'p.rede.corrompidoServidor',
+    interrompido: 'p.rede.interrompidoServidor'
+  },
+  modpack: {
+    item: 'p.rede.itemModpack',
+    corrompido: 'p.rede.corrompidoModpack',
+    interrompido: 'p.rede.interrompidoModpack'
+  },
+  instalador: {
+    item: 'p.rede.itemInstalador',
+    corrompido: 'p.rede.corrompidoInstalador',
+    interrompido: 'p.rede.interrompidoInstalador'
+  },
+  playit: {
+    item: 'p.rede.itemPlayit',
+    corrompido: 'p.rede.corrompidoPlayit',
+    interrompido: 'p.rede.interrompidoPlayit'
+  },
+  listaForge: {
+    item: 'p.rede.itemListaDoForge',
+    corrompido: 'p.rede.corrompidoListaDoForge',
+    interrompido: 'p.rede.interrompidoListaDoForge'
+  },
+  arquivo: {
+    item: 'p.rede.itemArquivoDe',
+    corrompido: 'p.rede.corrompidoArquivoDe',
+    interrompido: 'p.rede.interrompidoArquivoDe'
+  }
+}
+
+// O item que quem chamou informou ou, sem ele, "um arquivo de <site>".
+function itemOuArquivo(url: string, item?: ItemRede): ItemRede {
   if (item) return item
   let host = '?'
   try {
@@ -53,7 +120,34 @@ function nomeDoItem(url: string, item?: string): string {
   } catch {
     // fica "?"
   }
-  return t('p.rede.itemArquivoDe', { host })
+  return { tipo: 'arquivo', host }
+}
+
+function paramsDoItem(i: Exclude<ItemRede, { tipo: 'livre' }>): Record<string, string | number> {
+  const { tipo, ...resto } = i
+  void tipo
+  return resto
+}
+
+// O que falhou, para a mensagem: "o mod X", "o Java 21"...
+function nomeDoItem(url: string, item?: ItemRede): string {
+  const i = itemOuArquivo(url, item)
+  if (i.tipo === 'livre') return i.texto
+  return t(CHAVES_DO_ITEM[i.tipo].item, paramsDoItem(i))
+}
+
+// A mensagem inteira do tipo do item (corrompido ou interrompido).
+export function textoDaFalha(
+  qual: 'corrompido' | 'interrompido',
+  url: string,
+  item?: ItemRede
+): string {
+  const i = itemOuArquivo(url, item)
+  if (i.tipo === 'livre')
+    return t(qual === 'corrompido' ? 'p.rede.corrompidoLivre' : 'p.rede.interrompidoLivre', {
+      item: i.texto
+    })
+  return t(CHAVES_DO_ITEM[i.tipo][qual], paramsDoItem(i))
 }
 
 // Fase E3: a mensagem diz o item e o que fazer (só manda esperar quando o site está com
@@ -61,7 +155,7 @@ function nomeDoItem(url: string, item?: string): string {
 function falhaDeDownload(
   url: string,
   status: number | null,
-  item: string | undefined,
+  item: ItemRede | undefined,
   detalhe: string
 ): ErroApp {
   const nome = nomeDoItem(url, item)
@@ -81,7 +175,7 @@ async function pedir(
   timeoutMs?: number,
   aceitar404 = false,
   extra?: RequestInit,
-  item?: string
+  item?: ItemRede
 ): Promise<Response> {
   let resposta: Response
   try {
@@ -117,18 +211,18 @@ async function pedir(
 
 // `extra` permite POST e cabeçalhos próprios (ex.: o User-Agent que o Modrinth exige).
 // `item` (todas as funções): o que está sendo baixado, para a mensagem de erro.
-export async function buscarJson<T>(url: string, extra?: RequestInit, item?: string): Promise<T> {
+export async function buscarJson<T>(url: string, extra?: RequestInit, item?: ItemRede): Promise<T> {
   return (await pedir(url, 30_000, false, extra, item)).json() as Promise<T>
 }
 
 // Igual ao buscarJson, mas devolve null quando o site diz "não encontrado" (404 ou 204).
-export async function buscarJsonOpcional<T>(url: string, item?: string): Promise<T | null> {
+export async function buscarJsonOpcional<T>(url: string, item?: ItemRede): Promise<T | null> {
   const resposta = await pedir(url, 30_000, true, undefined, item)
   if (resposta.status === 404 || resposta.status === 204) return null
   return resposta.json() as Promise<T>
 }
 
-export async function buscarBytes(url: string, item?: string): Promise<Buffer> {
+export async function buscarBytes(url: string, item?: ItemRede): Promise<Buffer> {
   return Buffer.from(await (await pedir(url, 30_000, false, undefined, item)).arrayBuffer())
 }
 
@@ -140,7 +234,7 @@ export async function baixar(
   etapa: string,
   aoProgredir: AoProgredir,
   sinal?: AbortSignal, // Cancelar: interrompe o download no meio
-  item?: string
+  item?: ItemRede
 ): Promise<void> {
   const resposta = await pedir(url, undefined, false, sinal ? { signal: sinal } : undefined, item)
   const total = Number(resposta.headers.get('content-length')) || 0
@@ -169,10 +263,7 @@ export async function baixar(
     )
   } catch (e) {
     await rm(temporario, { force: true })
-    throw new ErroApp(
-      t('p.rede.oDownloadFoiInterrompidoConfira', { item: nomeDoItem(url, item) }),
-      `${url}\n${detalhar(e)}`
-    )
+    throw new ErroApp(textoDaFalha('interrompido', url, item), `${url}\n${detalhar(e)}`)
   }
 
   if (hash && checksum) {
@@ -180,7 +271,7 @@ export async function baixar(
     if (obtido !== checksum.valor.toLowerCase()) {
       await rm(temporario, { force: true })
       throw new ErroApp(
-        t('p.rede.oArquivoBaixadoVeioCorrompido', { item: nomeDoItem(url, item) }),
+        textoDaFalha('corrompido', url, item),
         `${url}\n${checksum.algoritmo} esperado: ${checksum.valor}\n${checksum.algoritmo} obtido: ${obtido}`
       )
     }

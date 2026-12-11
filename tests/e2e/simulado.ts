@@ -282,6 +282,8 @@ export interface Simulado {
   url: string
   pedidos: string[]
   desconhecidos: string[]
+  // Passo 67: corpo de cada POST (o Discord falso dos avisos confere a mensagem).
+  postados: { alvo: string; corpo: string }[]
   // Fase V9: o teste responde do seu jeito os caminhos que começam com o prefixo (vale antes
   // da tabela), pela consulta do pedido e com um atraso opcional em ms.
   responder: (
@@ -302,12 +304,18 @@ export async function iniciarSimulado(modo: 'falso' | 'proxy' = 'falso'): Promis
   >()
   const pedidos: string[] = []
   const desconhecidos: string[] = []
+  const postados: { alvo: string; corpo: string }[] = []
   const cache = join(RAIZ, 'cache')
   mkdirSync(cache, { recursive: true })
 
   const servidor: Server = createServer(async (req, res) => {
     const alvo = (req.url ?? '/').slice(1) // "<site>/<caminho>?<consulta>"
     pedidos.push(alvo)
+    if (req.method === 'POST' && modo === 'falso') {
+      const partes: Buffer[] = []
+      for await (const parte of req) partes.push(parte as Buffer)
+      postados.push({ alvo, corpo: Buffer.concat(partes).toString('utf8') })
+    }
     const semConsulta = alvo.split('?')[0]
     if (modo === 'proxy') {
       try {
@@ -349,6 +357,7 @@ export async function iniciarSimulado(modo: 'falso' | 'proxy' = 'falso'): Promis
     url: `http://127.0.0.1:${port}`,
     pedidos,
     desconhecidos,
+    postados,
     responder: (prefixo, gerar) => void proprias.set(prefixo, gerar),
     fechar: () => new Promise((ok) => servidor.close(() => ok()))
   }

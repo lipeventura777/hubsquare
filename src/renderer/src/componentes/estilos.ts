@@ -45,7 +45,9 @@ export const botaoIcone =
 export const campo =
   'h-(--alvo) w-full rounded-(--raio-pequeno) border border-borda-campo bg-superficie px-3 text-corpo text-texto ' +
   'placeholder:text-texto-suave outline-none transition-colors duration-(--dur-fast) ' +
-  'enabled:passar:border-texto-suave focus-visible:border-foco disabled:cursor-not-allowed disabled:opacity-55'
+  'enabled:passar:border-texto-suave focus-visible:border-foco disabled:cursor-not-allowed disabled:opacity-55 ' +
+  // Campo com erro (aria-invalid): borda de perigo, também com o mouse em cima.
+  'aria-invalid:border-perigo aria-invalid:enabled:passar:border-perigo'
 
 // Rótulo de grupo (antes era pequeno e em caixa alta; a ESPEC tira a caixa alta).
 export const rotuloPequeno = 'text-sm font-semibold text-muted'

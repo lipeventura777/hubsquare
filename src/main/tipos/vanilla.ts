@@ -25,7 +25,7 @@ export const vanilla: TipoServidor = {
       `Baixando o servidor Vanilla ${versao}`,
       aoProgredir,
       undefined,
-      t('p.rede.itemServidor', { nome: 'Vanilla', versao })
+      { tipo: 'servidor', nome: 'Vanilla', versao }
     )
     return null
   }

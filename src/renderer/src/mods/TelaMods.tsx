@@ -20,6 +20,7 @@ import { Explorar, type ExtrasExplorar } from './Explorar'
 import { classesBotao } from '../componentes/estilos'
 import { NOMES_FONTES } from '../../../shared/fontes'
 import { Instalados } from './Instalados'
+import { BotaoAtualizarTudo } from './AtualizarTudo'
 import { BotaoDownloadsPendentes } from './DownloadsNecessarios'
 import { AtualizacaoDoModpack, BotaoPacoteAmigos } from './ModpackEAmigos'
 import { t } from '../../../shared/i18n'
@@ -123,6 +124,7 @@ export function TelaMods({
             ((abrir, mudancas) => (
               <AbaAtualizacoes
                 extras={extras}
+                ligado={ligado}
                 mudancas={mudancas}
                 aoAtualizar={recarregar}
                 aoAbrir={abrir}
@@ -224,18 +226,20 @@ export function IconeProjeto({
 
 function AbaAtualizacoes({
   extras,
+  ligado,
   mudancas,
   aoAtualizar,
   aoAbrir
 }: {
   extras: 'mods' | 'plugins'
+  ligado: boolean
   mudancas: number // ações feitas no Conteúdo (painel, remover, ativar)
   aoAtualizar: () => Promise<void>
   aoAbrir: (arquivo: string) => void
 }): React.JSX.Element {
   const [itens, setItens] = useState<AtualizacaoMod[] | null>(null)
   const [erro, setErro] = useState<ErroTela | null>(null)
-  const [atualizando, setAtualizando] = useState<string | 'todos' | null>(null)
+  const [atualizando, setAtualizando] = useState<string | null>(null)
   const [progresso, setProgresso] = useState<Progresso | null>(null)
 
   useEffect(() => window.api.aoProgredir(setProgresso), [])
@@ -255,10 +259,10 @@ function AbaAtualizacoes({
     void procurar()
   }, [procurar, mudancas])
 
-  async function atualizar(arquivo?: string): Promise<void> {
-    setAtualizando(arquivo ?? 'todos')
+  async function atualizar(arquivo: string): Promise<void> {
+    setAtualizando(arquivo)
     setErro(null)
-    const r = await window.api.atualizarMods(arquivo ? [arquivo] : undefined)
+    const r = await window.api.atualizarMods([arquivo])
     setAtualizando(null)
     setProgresso(null)
     if (!r.ok) setErro(r.erro)
@@ -283,14 +287,11 @@ function AbaAtualizacoes({
           <CardPainel
             titulo={`${itens.length} ${itens.length === 1 ? t('telaMods.atualizacao') : t('telaMods.atualizacoes')}`}
             acoes={
-              <Botao
-                variante="primario"
-                tamanho="pequeno"
-                disabled={!!atualizando || itens.every((a) => a.manual)}
-                onClick={() => atualizar()}
-              >
-                {atualizando === 'todos' ? t('telaMods.atualizando') : t('telaMods.atualizarTodos')}
-              </Botao>
+              <BotaoAtualizarTudo
+                quantas={itens.filter((a) => !a.manual).length}
+                ligado={ligado || !!atualizando}
+                aoTerminar={() => Promise.all([procurar(), aoAtualizar()]).then(() => {})}
+              />
             }
           >
             <p className="mb-3 text-xs text-muted">

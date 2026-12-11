@@ -5,8 +5,9 @@ import type { Automacao } from './tipos'
 export const AUTOMACAO_PADRAO: Automacao = {
   vazio: { ligado: false, minutos: 15 },
   reinicio: { ligado: false, dias: [], hora: '05:00' },
-  backup: { ligado: false, horas: 6, manter: 10 },
-  religar: { ligado: true }
+  backup: { ligado: false, horas: 6 },
+  religar: { ligado: true },
+  horario: { ligado: false, dias: [], liga: '18:00', desliga: '23:00' }
 }
 
 const limitar = (v: unknown, min: number, max: number, padrao: number): number =>
@@ -16,30 +17,36 @@ const limitar = (v: unknown, min: number, max: number, padrao: number): number =
 export function validarAutomacao(valor: unknown): Automacao {
   const v = (valor ?? {}) as Partial<Record<keyof Automacao, Record<string, unknown>>>
   const p = AUTOMACAO_PADRAO
-  const hora =
-    typeof v.reinicio?.hora === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v.reinicio.hora)
-      ? v.reinicio.hora
-      : p.reinicio.hora
-  const dias = Array.isArray(v.reinicio?.dias)
-    ? [
-        ...new Set(
-          v.reinicio.dias.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6)
-        )
-      ].sort()
-    : []
+  const hora = (x: unknown, padrao: string): string =>
+    typeof x === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x) ? x : padrao
+  const dias = (x: unknown): number[] =>
+    Array.isArray(x)
+      ? [...new Set(x.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))].sort()
+      : []
   return {
     vazio: {
       ligado: v.vazio?.ligado === true,
       minutos: limitar(v.vazio?.minutos, 5, 120, p.vazio.minutos)
     },
-    reinicio: { ligado: v.reinicio?.ligado === true, dias, hora },
+    reinicio: {
+      ligado: v.reinicio?.ligado === true,
+      dias: dias(v.reinicio?.dias),
+      hora: hora(v.reinicio?.hora, p.reinicio.hora)
+    },
     backup: {
       ligado: v.backup?.ligado === true,
-      horas: limitar(v.backup?.horas, 1, 48, p.backup.horas),
-      manter: limitar(v.backup?.manter, 1, 50, p.backup.manter)
+      // Arquivos antigos ainda trazem "manter": o campo é ignorado (Passo 67).
+      horas: limitar(v.backup?.horas, 1, 48, p.backup.horas)
     },
     // Ligado por padrão: arquivos de antes, sem o campo, religam.
-    religar: { ligado: v.religar?.ligado !== false }
+    religar: { ligado: v.religar?.ligado !== false },
+    // Passo 67: desligado por padrão; arquivos de antes, sem o campo, ficam assim.
+    horario: {
+      ligado: v.horario?.ligado === true,
+      dias: dias(v.horario?.dias),
+      liga: hora(v.horario?.liga, p.horario.liga),
+      desliga: hora(v.horario?.desliga, p.horario.desliga)
+    }
   }
 }
 

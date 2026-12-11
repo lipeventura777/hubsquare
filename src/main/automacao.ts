@@ -1,5 +1,16 @@
+import { app } from 'electron'
+import { readFile } from 'fs/promises'
+import { join } from 'path'
 import { AUTOMACAO_PADRAO, proximoReinicio, validarAutomacao } from '../shared/automacao'
-import type { EstadoAutomacao, InfoServidor } from '../shared/tipos'
+import {
+  janelaEm,
+  MARCA_HORARIO_VAZIA,
+  marcaGuardada,
+  passoHorario,
+  proximaJanela,
+  type MarcaHorario
+} from '../shared/horarioRegras'
+import type { Automacao, EstadoAutomacao, InfoServidor } from '../shared/tipos'
 import { registrarAcao } from './acoes'
 import { compactarMundo, marcarFalha } from './backup'
 import { detalhar } from './erros'
@@ -18,6 +29,7 @@ import {
 } from './servidor'
 import { idiomaAtual, t } from '../shared/i18n'
 import { registrarErro } from './registroErros'
+import { gravarComSeguranca } from './config'
 
 // Tela Automação (Fase 19): desligar quando vazio, reinício agendado e backup agendado.
 // Tudo roda neste processo, então só funciona com o app aberto (a bandeja conta).
@@ -32,6 +44,9 @@ let avisou5 = false
 let avisou1: number | null = null
 let ocupado = false
 let backupRodando = false
+// Passo 67 (B2): o horário lembra a janela já tratada (liga só uma vez em cada uma).
+let marcaHorario: MarcaHorario = MARCA_HORARIO_VAZIA
+let horarioDe: string | null = null
 
 function zerarReinicio(): void {
   alvoReinicio = null
@@ -114,11 +129,61 @@ async function backupComServidorLigado(info: InfoServidor): Promise<void> {
   }
 }
 
+// Ligar e desligar por horário (Passo 67). Devolve true quando ligou ou desligou nesta volta.
+const arquivoHorario = (): string => join(app.getPath('userData'), 'horario.json')
+
+async function verificarHorario(info: InfoServidor, a: Automacao): Promise<boolean> {
+  if (horarioDe !== info.id) {
+    horarioDe = info.id
+    // A janela já tratada vale também depois de fechar e abrir o app.
+    marcaHorario = marcaGuardada(
+      await readFile(arquivoHorario(), 'utf8')
+        .then((x) => JSON.parse(x) as unknown)
+        .catch(() => null),
+      info.id
+    )
+  }
+  const antes = marcaHorario
+  const estado = lerEstado()
+  const { marca, acao } = passoHorario(a.horario, marcaHorario, {
+    agora: Date.now(),
+    estado: estado === 'ligado' || estado === 'desligado' ? estado : 'outro',
+    jogadores: estado === 'ligado' ? lerJogadores().length : 0
+  })
+  marcaHorario = marca
+  if (marca.inicio !== antes.inicio || marca.fimFeito !== antes.fimFeito) {
+    const { inicio, fim, fimFeito } = marca
+    await gravarComSeguranca(
+      arquivoHorario(),
+      JSON.stringify({ id: info.id, inicio, fim, fimFeito })
+    ).catch(registrarErro('automacao.ts', 'guardar a janela do horário'))
+  }
+  if (acao === 'avisar5') avisarNoChat(t('p.automacao.horarioDesligaEm5'))
+  if (acao === 'avisar1') avisarNoChat(t('p.automacao.horarioDesligaEm1'))
+  if (acao !== 'ligar' && acao !== 'desligar') return false
+  ocupado = true
+  try {
+    if (acao === 'ligar') {
+      await registrarAcao(info, t('p.automacao.ligadoPeloHorario', { hora: a.horario.liga }))
+      await ligar()
+    } else {
+      await registrarAcao(info, t('p.automacao.desligadoPeloHorario', { hora: a.horario.desliga }))
+      await desligarOuDesistir(info)
+    }
+  } catch (e) {
+    await registrarAcao(info, t('p.automacao.horarioFalhou', { v: detalhar(e).split('\n')[0] }))
+  } finally {
+    ocupado = false
+  }
+  return true
+}
+
 async function verificar(): Promise<void> {
-  if (ocupado || lerEstado() !== 'ligado') return
+  if (ocupado) return
   const info = await servidorAtual()
   if (!info) return
   const a = config(info)
+  if ((await verificarHorario(info, a)) || lerEstado() !== 'ligado') return
   const agora = Date.now()
   const jogadores = lerJogadores().length
 
@@ -222,8 +287,18 @@ export async function lerAutomacao(info: InfoServidor): Promise<EstadoAutomacao>
     proximoReinicio: a.reinicio.ligado ? proximo : null,
     proximoBackup:
       ligado && a.backup.ligado && ultimoBackup ? ultimoBackup + a.backup.horas * 60 * MIN : null,
-    backupRodando
+    backupRodando,
+    proximoHorario: proximoDoHorario(a)
   }
+}
+
+function proximoDoHorario(a: Automacao): EstadoAutomacao['proximoHorario'] {
+  if (!a.horario.ligado) return null
+  const agora = Date.now()
+  const dentro = janelaEm(a.horario, agora)
+  if (dentro) return { acao: 'desliga', quando: dentro.fim }
+  const proxima = proximaJanela(a.horario, agora)
+  return proxima && { acao: 'liga', quando: proxima.inicio }
 }
 
 export async function salvarAutomacao(

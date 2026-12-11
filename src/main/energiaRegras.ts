@@ -20,6 +20,18 @@ export function validarTampa(d: unknown): TampaOriginal | null {
   return { esquema, ac, dc }
 }
 
+// Passo 67 (C1): o Windows trocou de plano com o servidor no ar. O primeiro plano fica no topo do
+// arquivo (como antes) e os outros em "outros". Devolve a lista, ou null se algo estiver fora da forma.
+export function validarTampas(d: unknown): TampaOriginal[] | null {
+  const primeiro = validarTampa(d)
+  if (!primeiro) return null
+  const outros = (d as Record<string, unknown>).outros
+  if (outros === undefined) return [primeiro]
+  if (!Array.isArray(outros) || outros.length > 20) return null
+  const lista = outros.map(validarTampa)
+  return lista.every((x): x is TampaOriginal => !!x) ? [primeiro, ...lista] : null
+}
+
 // Saída de "powercfg /qh SCHEME_CURRENT SUB_BUTTONS LIDACTION". O texto muda com o idioma do
 // Windows: o primeiro GUID é o do plano e os dois últimos 0x... são tomada e bateria.
 export function lerSaidaTampa(saida: string): TampaOriginal | null {

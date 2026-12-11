@@ -30,7 +30,7 @@ export async function versoesForge(): Promise<Map<string, string>> {
 // Fase F1: o nome do build antigo no maven (às vezes com o sufixo "-<versão>"), pelo
 // maven-metadata.xml do próprio Forge.
 export async function nomeDoForgeAntigo(versao: string, numero: string): Promise<string> {
-  const xml = await buscarBytes(`${MAVEN}/maven-metadata.xml`, t('p.rede.itemListaDoForge'))
+  const xml = await buscarBytes(`${MAVEN}/maven-metadata.xml`, { tipo: 'listaForge' })
   const nome = nomeNoMaven(versoesDoMetadata(xml.toString('utf8')), versao, numero)
   if (!nome) throw new ErroApp(t('tipos.forge.oForgeAindaNaoTem', { versao }))
   return nome

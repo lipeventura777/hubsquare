@@ -178,7 +178,7 @@ export const ptBR = {
   'telaAutomacao.hora': 'hora',
   'telaAutomacao.horas': 'horas',
   'telaAutomacao.semDesligarOAppPausa':
-    'Sem desligar: o app pausa o salvamento do mundo, manda salvar tudo, copia e volta a salvar. Os jogadores podem sentir um travadinha de poucos segundos. O "manter os últimos" vale para todos os backups, inclusive os de quando o servidor desliga.',
+    'Sem desligar: o app pausa o salvamento do mundo, manda salvar tudo, copia e volta a salvar. Os jogadores podem sentir um travadinha de poucos segundos. Esses backups seguem a mesma regra dos outros: ficam os 3 mais recentes e o último de cada um dos últimos 7 dias.',
   'telaAutomacao.fazendoOBackupAgora': 'Fazendo o backup agora...',
   'telaAutomacao.proximoBackupEm': 'Próximo backup em {daquiA}.',
   'telaAutomacao.oPrimeiroBackupAconteceDepois':
@@ -1641,7 +1641,6 @@ export const ptBR = {
   'telaMods.atualizacao': 'atualização',
   'telaMods.atualizacoes': 'atualizações',
   'telaMods.atualizando': 'Atualizando...',
-  'telaMods.atualizarTodos': 'Atualizar todos',
   'telaMods.antesDeAtualizarOApp':
     'Antes de atualizar, o app faz um backup da pasta {extras}. Cada item é conferido na fonte de onde veio (Modrinth, CurseForge ou Hangar).',
   'telaMods.baixePeloSite': 'Baixe pelo site',
@@ -3338,9 +3337,6 @@ export const ptBR = {
   'p.rede.falhaSemConexao':
     'Não deu para baixar {item}: sem conexão com a internet ou com o site. Confira a sua internet e tente de novo.',
   'p.rede.http': '{url}\nHTTP {status} {statusText}',
-  'p.rede.oDownloadFoiInterrompidoConfira':
-    'O download de {item} foi interrompido. Confira a sua internet e tente de novo.',
-  'p.rede.oArquivoBaixadoVeioCorrompido': 'O arquivo de {item} veio corrompido. Tente de novo.',
   'p.rede.itemArquivoDe': 'um arquivo de {host}',
   'p.rede.itemCliente': 'o cliente do {loader} {versao}',
   'p.rede.itemJava': 'o Java {versao}',
@@ -4044,7 +4040,7 @@ export const ptBR = {
   'conta.paginaErro': 'Feche esta aba e clique em Entrar de novo no HubSquare.',
   'arte.legendaConsole': 'HubSquare {versao} · console do servidor',
   'arte.legendaRegistro': 'HubSquare {versao} · registro de eventos',
-  'p.jogoDireto.enderecoEstranho': 'O endereço de {item} veio estranho. Nada foi baixado.',
+  'p.jogoDireto.enderecoEstranho': 'Veio um endereço estranho para {item}. Nada foi baixado.',
   'p.jogoDireto.foraDosSitesOficiais':
     '{item} não vem de um site oficial da Mojang ou do loader. Nada foi baixado.',
   'p.jogoDireto.caminhoEstranho':
@@ -4171,7 +4167,6 @@ export const ptBR = {
     other: 'Procurar entre os {count} itens'
   },
   'instalados.maisAcoes': 'Mais ações',
-  'instalados.atualizarTodos': 'Atualizar todos',
   'instalados.adicionarConteudo': 'Adicionar conteúdo',
   'telaMods.trocarVersao': 'Trocar versão',
   'jogar.origemServidor': 'Mesmos mods do seu servidor {nome}.',
@@ -4326,5 +4321,123 @@ export const ptBR = {
   'destino.instalandoEmNome': 'Instalando em {nome}',
   'destino.instaladoEm': 'Instalado em {nome}',
   'destino.abrir': 'Abrir',
-  'destino.fecharAviso': 'Fechar aviso'
+  'destino.fecharAviso': 'Fechar aviso',
+  'atualizarTudo.botao': 'Atualizar tudo',
+  'atualizarTudo.procurando': 'Procurando atualizações...',
+  'atualizarTudo.explicacao':
+    'Cada item guarda a versão de agora. No fim, dá para desfazer o lote inteiro.',
+  'atualizarTudo.atualizarN': 'Atualizar {n}',
+  'atualizarTudo.ficamDeFora': 'Ficam de fora',
+  'atualizarTudo.motivoTravado': 'a versão está travada',
+  'atualizarTudo.motivoModpack': 'vem do modpack, que troca pela versão dele',
+  'atualizarTudo.motivoManual': 'só dá para baixar pelo site',
+  'atualizarTudo.nada': 'Nada para atualizar agora.',
+  'atualizarTudo.atualizando': 'Atualizando...',
+  'atualizarTudo.resumo': '{n} de {total} atualizados.',
+  'atualizarTudo.falharam': 'Não atualizaram:',
+  'atualizarTudo.desfazer': 'Desfazer',
+  'atualizarTudo.desfazendo': 'Desfazendo...',
+  'atualizarTudo.desfeito': 'Pronto: voltou para as versões de antes.',
+  'atualizarTudo.naoVoltaram': 'Não voltaram:',
+  'atualizarTudo.fechar': 'Fechar',
+  'atualizarTudo.desligueAntes': 'Desligue o servidor para atualizar tudo.',
+  'p.atualizarTudo.andamento': 'Atualizando {n} de {total}: {titulo}',
+  'p.atualizarTudo.servidorLigou': 'O servidor ligou no meio. Desligue e tente de novo.',
+  'p.atualizarTudo.nadaParaDesfazer': 'Não há nada para desfazer.',
+  'telaAutomacao.horarioTitulo': 'Horário de funcionamento',
+  'telaAutomacao.horarioLigarDesligar': 'Ligar e desligar por horário',
+  'telaAutomacao.horarioDica':
+    'Liga na hora de ligar e desliga na hora de desligar, no relógio deste PC. Os jogadores recebem um aviso no chat 5 min e 1 min antes de desligar.',
+  'telaAutomacao.horarioProximoLiga': 'Próxima vez que liga: {quando}.',
+  'telaAutomacao.horarioProximoDesliga': 'Dentro do horário. Desliga {quando}.',
+  'telaAutomacao.horarioSoComOApp':
+    'Só funciona com o HubSquare aberto (pode estar na bandeja) e o PC acordado.',
+  'telaAutomacao.horarioLiga': 'Hora de ligar',
+  'telaAutomacao.horarioDesliga': 'Hora de desligar',
+  'telaAutomacao.horarioDiaSeguinte': 'Desliga no dia seguinte.',
+  'telaAutomacao.horarioIguais':
+    'A hora de ligar e a de desligar são iguais. Escolha horários diferentes.',
+  'p.automacao.horarioDesligaEm5':
+    'O servidor vai desligar em 5 minutos (horário de funcionamento).',
+  'p.automacao.horarioDesligaEm1': 'O servidor vai desligar em 1 minuto. Até a próxima!',
+  'p.automacao.ligadoPeloHorario': 'Ligado pelo horário de funcionamento ({hora}).',
+  'p.automacao.desligadoPeloHorario': 'Desligado pelo horário de funcionamento ({hora}).',
+  'p.automacao.horarioFalhou': 'O horário de funcionamento não conseguiu ligar ou desligar: {v}',
+  'discord.titulo': 'Avisos no Discord',
+  'discord.ligar': 'Mandar avisos num canal do Discord',
+  'discord.ligarDica':
+    'Uma mensagem curta com o nome do servidor e o que aconteceu. Só vai o que você marcar aqui.',
+  'discord.link': 'Link do webhook',
+  'discord.linkDica':
+    'No Discord: Editar canal › Integrações › Webhooks › Copiar URL do webhook. O link fica guardado cifrado só neste PC.',
+  'discord.linkExemplo': 'https://discord.com/api/webhooks/…',
+  'discord.linkGuardado': 'Link guardado. Cole outro para trocar.',
+  'discord.linkInvalido':
+    'Esse não é um link de webhook do Discord. Ele começa com https://discord.com/api/webhooks/.',
+  'discord.semLink': 'Cole o link do webhook antes.',
+  'discord.linkVaiSair': 'O link guardado sai quando você salvar.',
+  'discord.apagarLink': 'Apagar link',
+  'discord.testar': 'Testar',
+  'discord.testando': 'Testando…',
+  'discord.testeOk': 'Mensagem de teste enviada. Confira o canal.',
+  'discord.avisarQuando': 'Avisar quando',
+  'discord.evento.ligou': 'Ligou',
+  'discord.evento.desligou': 'Desligou',
+  'discord.evento.caiu': 'Caiu',
+  'discord.evento.religou': 'Religou sozinho',
+  'discord.endereco': 'Incluir o endereço para entrar',
+  'discord.enderecoDica': 'Todo mundo que vê o canal vai ver o endereço do servidor.',
+  'discord.falhou': 'O último aviso não chegou ao Discord: {motivo}',
+  'discord.semCifra':
+    'O Windows não deixou cifrar o link neste PC. Ele vale só até fechar o HubSquare.',
+  'discord.falha.naoExiste': 'o webhook não existe mais. Crie outro no Discord e cole o link novo.',
+  'discord.falha.muitos': 'o Discord pediu para esperar (muitas mensagens seguidas).',
+  'discord.falha.status': 'o Discord respondeu com erro {status}.',
+  'discord.falha.tempo': 'o Discord demorou demais para responder.',
+  'discord.falha.semConexao': 'sem conexão com o Discord.',
+  'discord.msg.ligou': '**{nome}** ligou.',
+  'discord.msg.desligou': '**{nome}** desligou.',
+  'discord.msg.caiu': '**{nome}** caiu.',
+  'discord.msg.religou': '**{nome}** caiu e religou sozinho.',
+  'discord.msg.endereco': 'Endereço: {endereco}',
+  'discord.msg.teste': 'Teste do HubSquare: os avisos de **{nome}** vão chegar aqui.',
+  'backups.limparAntigos': 'Limpar backups antigos',
+  'backups.limparApagar': 'Apagar {length} backups',
+  'backups.limparSaem': 'Saem {length} backups feitos antes da regra nova. Isso libera',
+  'backups.limparFicam':
+    'Ficam os 3 mais novos, o mais novo de cada um dos últimos 7 dias e os protegidos.',
+  'backups.limparDeVez': 'Os outros são apagados de vez. Não vão para a lixeira.',
+  'p.rede.corrompidoMod': 'O arquivo do mod {nome} veio corrompido. Tente de novo.',
+  'p.rede.interrompidoMod':
+    'O download do mod {nome} foi interrompido. Confira a sua internet e tente de novo.',
+  'p.rede.corrompidoCliente':
+    'O arquivo do cliente do {loader} {versao} veio corrompido. Tente de novo.',
+  'p.rede.interrompidoCliente':
+    'O download do cliente do {loader} {versao} foi interrompido. Confira a sua internet e tente de novo.',
+  'p.rede.corrompidoJava': 'O arquivo do Java {versao} veio corrompido. Tente de novo.',
+  'p.rede.interrompidoJava':
+    'O download do Java {versao} foi interrompido. Confira a sua internet e tente de novo.',
+  'p.rede.corrompidoServidor':
+    'O arquivo do servidor {nome} {versao} veio corrompido. Tente de novo.',
+  'p.rede.interrompidoServidor':
+    'O download do servidor {nome} {versao} foi interrompido. Confira a sua internet e tente de novo.',
+  'p.rede.corrompidoModpack': 'O arquivo do modpack {nome} veio corrompido. Tente de novo.',
+  'p.rede.interrompidoModpack':
+    'O download do modpack {nome} foi interrompido. Confira a sua internet e tente de novo.',
+  'p.rede.corrompidoInstalador':
+    'O arquivo do instalador do {nome} veio corrompido. Tente de novo.',
+  'p.rede.interrompidoInstalador':
+    'O download do instalador do {nome} foi interrompido. Confira a sua internet e tente de novo.',
+  'p.rede.corrompidoPlayit': 'O arquivo do programa do playit.gg veio corrompido. Tente de novo.',
+  'p.rede.interrompidoPlayit':
+    'O download do programa do playit.gg foi interrompido. Confira a sua internet e tente de novo.',
+  'p.rede.corrompidoListaDoForge': 'A lista de versões do Forge veio corrompida. Tente de novo.',
+  'p.rede.interrompidoListaDoForge':
+    'O download da lista de versões do Forge foi interrompido. Confira a sua internet e tente de novo.',
+  'p.rede.corrompidoArquivoDe': 'Um arquivo de {host} veio corrompido. Tente de novo.',
+  'p.rede.interrompidoArquivoDe':
+    'O download de um arquivo de {host} foi interrompido. Confira a sua internet e tente de novo.',
+  'p.rede.corrompidoLivre': 'O arquivo baixado para {item} veio corrompido. Tente de novo.',
+  'p.rede.interrompidoLivre':
+    'O download para {item} foi interrompido. Confira a sua internet e tente de novo.'
 }

@@ -220,3 +220,65 @@ test('JOGAR com o servidor escolhido: entra direto; pelo launcher copia o endere
     await jogo.fechar().catch(() => {})
   }
 })
+
+// Passo 67 (D1): a lista "Ao jogar, entrar em" fica na última linha da tela. Ela abre para baixo
+// (a página rola o que falta) e não cobre a linha da Conta.
+test('a lista "Ao jogar, entrar em" abre para baixo sem cobrir a Conta', async ({ abrir }) => {
+  const a = await abrir()
+  const j = a.janela
+  await criarPeloAssistente(j, NOME_SERVIDOR, MC)
+  await area(j, 'PlaySquare')
+  const escolha = j.getByTestId('escolha-entrar')
+  // Altura da área que rola em volta: a folga existe só com a lista aberta.
+  const alturaDaArea = (): Promise<number> =>
+    escolha.evaluate((el) => {
+      let area = el.parentElement
+      while (area && !['auto', 'scroll'].includes(getComputedStyle(area).overflowY))
+        area = area.parentElement
+      return area?.scrollHeight ?? 0
+    })
+  const antes = await alturaDaArea()
+  await escolha.getByRole('combobox', { name: /Ao jogar, entrar em/ }).click()
+  const lista = j.locator('.flutuante')
+  await expect(lista).toHaveClass(/flutuante-baixo/)
+  const caixa = await escolha.getByRole('combobox').boundingBox()
+  const aberta = await lista.boundingBox()
+  expect(aberta!.y).toBeGreaterThanOrEqual(caixa!.y + caixa!.height)
+  expect(aberta!.y + aberta!.height).toBeLessThanOrEqual(await j.evaluate(() => innerHeight))
+  await j.getByRole('option', { name: 'Nenhum', exact: true }).click()
+  await expect.poll(alturaDaArea).toBe(antes)
+})
+
+// Passo 69 (B2): a escolha "Ao jogar, entrar em" fica guardada na lista. Trocar de instalação e voltar
+// mostra o servidor escolhido, não o valor de antes.
+test('a escolha de entrar direto continua depois de trocar de instalação e voltar', async ({
+  abrir
+}) => {
+  const a = await abrir()
+  const j = a.janela
+  await criarPeloAssistente(j, NOME_SERVIDOR, MC)
+  const outra = await j.evaluate(
+    (versao) =>
+      window.api.criarInstalacao({ nome: 'Outra Instalação', versao, loader: 'vanilla', ram: 2 }),
+    MC
+  )
+  expect(outra.ok).toBe(true)
+  await area(j, 'PlaySquare')
+  const escolha = j.getByTestId('escolha-entrar')
+  const cartaoDoServidor = j.locator(
+    '[data-testid="cartao-jogar"]:not([data-instalacao="Outra Instalação"])'
+  )
+  const cartaoOutra = j.locator('[data-testid="cartao-jogar"][data-instalacao="Outra Instalação"]')
+  await cartaoDoServidor.first().click()
+  await expect(cartaoDoServidor.first()).toHaveAttribute('aria-pressed', 'true')
+  await escolha.getByRole('combobox', { name: /Ao jogar, entrar em/ }).click()
+  await j.getByRole('option', { name: NOME_SERVIDOR, exact: true }).click()
+  await expect(escolha).toContainText(NOME_SERVIDOR)
+  await cartaoOutra.click()
+  await expect(cartaoOutra).toHaveAttribute('aria-pressed', 'true')
+  await cartaoDoServidor.first().click()
+  await expect(cartaoDoServidor.first()).toHaveAttribute('aria-pressed', 'true')
+  await expect(escolha.getByRole('combobox', { name: /Ao jogar, entrar em/ })).toContainText(
+    NOME_SERVIDOR
+  )
+})

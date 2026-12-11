@@ -679,6 +679,18 @@ export interface AtualizacaoMod {
   manual: string | null // o autor não deixa outros apps baixarem: página para baixar pelo site
 }
 
+// Passo 67 (A): "Atualizar tudo". `itens` já vem na ordem em que atualiza.
+export interface LoteAtualizacao {
+  itens: AtualizacaoMod[]
+  fora: (AtualizacaoMod & { motivo: 'travado' | 'modpack' | 'manual' })[]
+}
+
+export interface ResultadoLote {
+  // `arquivo` é o arquivo novo, que o Desfazer usa para voltar à versão guardada.
+  atualizados: { arquivo: string; titulo: string; de: string; para: string }[]
+  falhas: { titulo: string; motivo: string }[]
+}
+
 // ---------- Explorar (Fase 23) ----------
 
 export const TIPOS_CONTEUDO = [
@@ -1158,8 +1170,10 @@ export interface EstadoMapa {
 export interface Automacao {
   vazio: { ligado: boolean; minutos: number } // 5 a 120
   reinicio: { ligado: boolean; dias: number[]; hora: string } // dias: 0 = domingo; hora "HH:MM"
-  backup: { ligado: boolean; horas: number; manter: number } // manter vale para todos os backups
+  backup: { ligado: boolean; horas: number } // Passo 67: o "manter" saiu (a rotação dos backups é fixa)
   religar: { ligado: boolean } // Passo 64: religar sozinho se o servidor cair (padrão: ligado)
+  // Passo 67 (B1): ligar e desligar por horário (regra em src/shared/horarioRegras.ts)
+  horario: { ligado: boolean; dias: number[]; liga: string; desliga: string }
 }
 
 export interface EstadoAutomacao {
@@ -1168,6 +1182,8 @@ export interface EstadoAutomacao {
   proximoReinicio: number | null
   proximoBackup: number | null
   backupRodando: boolean
+  // Passo 67: o próximo passo do horário (ligar ou desligar), para a tela.
+  proximoHorario: { acao: 'liga' | 'desliga'; quando: number } | null
 }
 
 // Uma linha do registro de ações do app (Registro de eventos › Ações do app).
@@ -1523,4 +1539,24 @@ export interface RelatoEnviado {
 export interface RelatorioGerado {
   arquivo: string // nome do .zip na Área de Trabalho
   itens: string[] // arquivos dentro dele
+}
+
+// ---------- Avisos no Discord (Passo 67) ----------
+
+// O que a tela vê. O link do webhook nunca volta para a tela: só se existe um guardado.
+export interface EstadoDiscord {
+  ligado: boolean
+  temLink: boolean
+  eventos: { ligou: boolean; desligou: boolean; caiu: boolean; religou: boolean }
+  incluirEndereco: boolean
+  falha: string | null // o último envio que não deu certo
+  podeCifrar: boolean // sem cifra do Windows, o link vale só até fechar o app
+}
+
+// O que a tela manda ao salvar. link null: mantém o guardado; '' apaga.
+export interface SalvarDiscord {
+  ligado: boolean
+  link: string | null
+  eventos: EstadoDiscord['eventos']
+  incluirEndereco: boolean
 }

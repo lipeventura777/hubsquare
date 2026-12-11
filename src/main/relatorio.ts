@@ -2,6 +2,7 @@ import { app, shell } from 'electron'
 import { randomUUID } from 'crypto'
 import { existsSync } from 'fs'
 import { segredosDaConta } from './conta'
+import { segredosDoDiscord } from './discord'
 import { mkdir, open, readdir, readFile, rm, stat, writeFile } from 'fs/promises'
 import { freemem, homedir, release, tmpdir, totalmem, version } from 'os'
 import { dirname, join } from 'path'
@@ -100,6 +101,8 @@ async function segredosDoPc(): Promise<string[]> {
   for (const i of await instalacoes()) if (i.origem?.token) lista.push(i.origem.token)
   // Conta Microsoft (prévia): tokens do Xbox, o cache do MSAL e o nome da conta.
   lista.push(...(await segredosDaConta()))
+  // Passo 67: links dos webhooks do Discord (e o token de cada um).
+  lista.push(...(await segredosDoDiscord()))
   // Os do celular incluem números e palavras curtas: só valem os que parecem segredo.
   return lista.filter((x) => typeof x === 'string' && x.length >= 6)
 }

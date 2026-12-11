@@ -54,6 +54,7 @@ import { DadosDoItem, PainelDeConteudo, type AbaDoPainel } from './PainelDeConte
 import { DialogoPlano } from './DialogoPlano'
 import { COR_ETIQUETA } from './etiquetas'
 import { PainelMod } from './PainelMod'
+import { BotaoAtualizarTudo } from './AtualizarTudo'
 import { IconeProjeto } from './TelaMods'
 import {
   BarraDeBusca,
@@ -949,18 +950,6 @@ export function Instalados({
             classeBotao={`${botaoIcone} border border-borda`}
             desabilitado={ocupado}
             itens={[
-              ...(todos.some((i) => i.atualizacao && i.chave.startsWith('extras:'))
-                ? [
-                    {
-                      rotulo: t('instalados.atualizarTodos'),
-                      aoClicar: () =>
-                        void emLote(
-                          'atualizar',
-                          todos.filter((i) => i.chave.startsWith('extras:'))
-                        )
-                    }
-                  ]
-                : []),
               {
                 rotulo: t('instalados.exportarLista'),
                 aoClicar: async () => {
@@ -974,6 +963,14 @@ export function Instalados({
           >
             <IconeMaisAcoes />
           </Menu>
+        )}
+        {/* Passo 67 (A): na etiqueta Atualizações, o botão fica no card da lista. */}
+        {deMods && !(filtro === 'atualizacoes' && painelAtualizacoes) && (
+          <BotaoAtualizarTudo
+            quantas={todos.filter((i) => i.atualizacao && i.chave.startsWith('extras:')).length}
+            ligado={ligado}
+            aoTerminar={depoisDeMudar}
+          />
         )}
         {aoAdicionar && (
           <Botao variante="primario" data-testid="adicionar-conteudo" onClick={aoAdicionar}>
