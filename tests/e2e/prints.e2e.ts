@@ -1,7 +1,7 @@
 import { type Page } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { area, criarPeloAssistente, expect, pagina, test } from './apoio'
+import { area, criarServidorPelaTela, expect, pagina, test } from './apoio'
 import { MC } from './simulado'
 
 // Prints de cada tela principal nos cinco biomas (Fase V1), em .teste/prints-v1/. Servem para
@@ -26,7 +26,7 @@ for (const bioma of BIOMAS) {
     const j = a.janela
     await expect(j.locator('html')).toHaveAttribute('data-bioma', bioma)
     await foto(j, bioma, '01-assistente')
-    await criarPeloAssistente(j, 'Servidor Bioma', MC)
+    await criarServidorPelaTela(j, 'Servidor Bioma', MC)
 
     await foto(j, bioma, '02-painel')
     for (const [tela, n] of [

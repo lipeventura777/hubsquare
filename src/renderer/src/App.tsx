@@ -10,7 +10,7 @@ import type {
 import { NOMES_TIPOS } from '../../shared/tipos'
 import { AparenciaProvider, useAparencia } from './aparencia/useAparencia'
 import { OfertaMinecraft } from './aparencia/OfertaMinecraft'
-import { Assistente } from './assistente/Assistente'
+import { CriarServidor } from './servidores/CriarServidor'
 import { Avisos } from './componentes/Avisos'
 import { IconeAtencao, IconeConfiguracoes, IconeMundos } from './icones'
 import { Esqueleto } from './componentes/movimento'
@@ -83,6 +83,16 @@ import { TelaServidoresJogo } from './playsquare/TelaServidoresJogo'
 import { TelaCapturas } from './playsquare/TelaCapturas'
 import { TelaDoJogo } from './playsquare/ConteudoDoJogo'
 import { PaginaExplorar } from './mods/PaginaExplorar'
+import { AvisoDeCriacao } from './estrutura/AvisoDeCriacao'
+import { PaginaCriarDeMod } from './mods/PaginaCriarDeMod'
+import {
+  EVENTO_CRIACAO,
+  definirEscolha,
+  escolhaEmAndamento,
+  guardarRascunho,
+  type EventoDeCriacao,
+  type PedidoDeEscolha
+} from './estrutura/criacao'
 import { lerDestino } from '../../shared/destinoExplorarRegras'
 import {
   abasDaPagina,
@@ -196,6 +206,12 @@ function Janela(): React.JSX.Element {
   const largura = useLargura()
   // "+ Criar" da tela Servidores abre o assistente por cima de tudo.
   const [criando, setCriando] = useState<false | 'zero' | 'modpack'>(false)
+  // Passo 71b: a escolha de um mod para criar uma instalação ou um servidor (Explorar normal).
+  const [escolha, setEscolha] = useState<PedidoDeEscolha | null>(null)
+  const criandoRef = useRef(criando)
+  useEffect(() => {
+    criandoRef.current = criando
+  }, [criando])
   // Explorar › Modpacks › "Criar servidor com este modpack" já chega com o pack escolhido.
   const [packInicial, setPackInicial] = useState<{ id: string; fonte: Fonte } | undefined>(
     undefined
@@ -350,6 +366,63 @@ function Janela(): React.JSX.Element {
     }
   }, [ir])
 
+  // Passo 71b: abrir, cancelar e concluir a escolha de um mod para criar uma instalação ou servidor.
+  useEffect(() => {
+    const fim = (): PedidoDeEscolha | null => {
+      const antes = escolhaEmAndamento()
+      definirEscolha(null)
+      setEscolha(null)
+      descartarMudancasPendentes()
+      return antes
+    }
+    const tratar = (e: Event): void => {
+      const ev = (e as CustomEvent<EventoDeCriacao>).detail
+      if (ev.acao === 'abrir') {
+        const pedido = {
+          ...ev.pedido,
+          voltar: rotaAtual.current,
+          daSobreposicao: criandoRef.current === 'zero'
+        }
+        definirEscolha(pedido)
+        setEscolha(pedido)
+        setCriando(false)
+        ir(
+          {
+            pagina: 'Explorar',
+            aba: pedido.alvo === 'servidor' ? 'servidor' : 'jogo',
+            secao: 'criar'
+          },
+          true
+        )
+      } else if (ev.acao === 'pronto') {
+        fim()
+        if (!ev.instalacaoId) return ir({ pagina: 'Instalações' }, true)
+        try {
+          localStorage.setItem(CHAVE_INSTALACAO, ev.instalacaoId)
+        } catch {
+          // sem armazenamento: abre na primeira instalação
+        }
+        ir({ pagina: 'Instalação' }, true, () => setNavegacao((n) => n + 1))
+      } else {
+        const antes = fim()
+        if (antes?.voltar) ir(antes.voltar, true)
+        if (antes?.daSobreposicao) setCriando('zero')
+      }
+    }
+    window.addEventListener(EVENTO_CRIACAO, tratar)
+    return () => window.removeEventListener(EVENTO_CRIACAO, tratar)
+  }, [ir])
+
+  // Sair da escolha pela barra lateral desiste da criação (o rascunho do servidor vai junto).
+  useEffect(() => {
+    if (escolha && !(rota.pagina === 'Explorar' && rota.secao === 'criar')) {
+      definirEscolha(null)
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a rota saiu da escolha
+      setEscolha(null)
+      guardarRascunho(null)
+    }
+  }, [escolha, rota])
+
   useEffect(() => {
     const criar = (e: Event): void => {
       setPackInicial((e as CustomEvent<{ id: string; fonte: Fonte }>).detail)
@@ -440,7 +513,7 @@ function Janela(): React.JSX.Element {
   // O assistente abre só pelo "Criar" (Início ou Servidores). Sem servidor, o app fica no Início.
   if (criando) {
     return (
-      // O assistente não tem barra lateral e usa só o fundo do app.
+      // A página Criar servidor não tem barra lateral e usa só o fundo do app.
       <div className="flex h-screen overflow-clip bg-app text-texto">
         {criando === 'modpack' ? (
           <CriarModpack
@@ -452,7 +525,7 @@ function Janela(): React.JSX.Element {
             }}
           />
         ) : (
-          <Assistente
+          <CriarServidor
             // O servidor novo vira o ativo; recarregar faz todas as telas lerem ele.
             aoConcluir={recarregarNoServidor}
             aoCancelar={() => setCriando(false)}
@@ -664,6 +737,9 @@ function Pagina(p: PropsPagina): React.JSX.Element {
     case 'Instalação':
       return <PaginaInstalacao rota={rota} ir={ir} />
     case 'Explorar':
+      if (rota.secao === 'criar' && escolhaEmAndamento()) {
+        return <PaginaCriarDeMod pedido={escolhaEmAndamento()!} />
+      }
       return (
         <PaginaExplorar
           // Destino novo (ou sair do travado): a página lê de novo o destino lembrado.
@@ -785,6 +861,7 @@ function PaginaServidor(p: PropsPagina): React.JSX.Element {
     <>
       {cabecalho}
       <AvisosDeEnergia />
+      <AvisoDeCriacao />
     </>
   )
   if (configuracoes) {

@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   instalacaoSalva,
   pagina,
@@ -65,7 +65,7 @@ test('conteúdo: se a primeira leitura falha, o erro aparece com Tentar de novo'
 }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Sem Lista', MC)
+  await criarServidorPelaTela(j, 'Servidor Sem Lista', MC)
   await a.app.evaluate(({ ipcMain }) => {
     ipcMain.removeHandler('instalados:listar')
     ipcMain.handle('instalados:listar', () => ({

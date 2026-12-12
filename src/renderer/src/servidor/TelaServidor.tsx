@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import type { ErroTela, InfoServidor } from '../../../shared/tipos'
 import { MensagemErro } from '../componentes/MensagemErro'
 import { Esqueleto } from '../componentes/movimento'
-import { Assistente } from '../assistente/Assistente'
+import { CriarServidor } from '../servidores/CriarServidor'
+import { irParaRota, recarregarNoServidor } from '../estrutura/navegar'
 import { PainelServidor } from './PainelServidor'
 
-// Mostra o servidor que já existe ou, se não houver, o assistente para criar um.
+// Mostra o servidor que já existe ou, se não houver, a página para criar um.
 export function TelaServidor({ aba }: { aba: string }): React.JSX.Element {
   const [servidor, setServidor] = useState<InfoServidor | null | undefined>(undefined)
   const [erro, setErro] = useState<ErroTela | null>(null)
@@ -27,6 +28,13 @@ export function TelaServidor({ aba }: { aba: string }): React.JSX.Element {
       </div>
     )
   }
-  if (servidor === null) return <Assistente aoConcluir={setServidor} />
+  if (servidor === null) {
+    return (
+      <CriarServidor
+        aoConcluir={recarregarNoServidor}
+        aoCancelar={() => irParaRota({ pagina: 'Início' })}
+      />
+    )
+  }
   return <PainelServidor info={servidor} aba={aba} />
 }

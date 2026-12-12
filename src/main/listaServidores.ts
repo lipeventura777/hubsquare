@@ -17,6 +17,7 @@ import {
 } from './servidor'
 import { lerIcone } from './icone'
 import { textoEmprestado } from './passarRegras'
+import { apagarSobrasDoServidor } from './sobras'
 import { acharItem, definirAtivo, lerIndice, lerInfo, removerItem } from './servidores'
 import { t } from '../shared/i18n'
 
@@ -147,5 +148,6 @@ export async function apagarServidor(id: unknown, confirmacao: unknown): Promise
       }
     }
     await removerItem(item.id)
+    await apagarSobrasDoServidor(item.id)
   })
 }

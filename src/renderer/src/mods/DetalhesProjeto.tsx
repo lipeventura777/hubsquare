@@ -72,6 +72,7 @@ export function DetalhesDoProjeto({
   focarAcao = false,
   fonte = 'modrinth',
   aoPedirDestino,
+  aoEscolher,
   iniciar = false
 }: {
   projeto: { id: string; titulo: string; autor?: string; icone?: string | null }
@@ -87,6 +88,8 @@ export function DetalhesDoProjeto({
   // Passo 60: Explorar ainda sem destino. A ação principal vira "Instalar" e pede o destino; a frase
   // de para onde vai fica de fora (ela seria a de um destino que ninguém escolheu).
   aoPedirDestino?: () => void
+  // Passo 71b: escolher o projeto para criar uma instalação ou um servidor. Nada é criado aqui.
+  aoEscolher?: () => void
   iniciar?: boolean // o destino acabou de ser escolhido para este projeto: a ação roda sozinha
 }): React.JSX.Element {
   const api = useApi()
@@ -440,9 +443,9 @@ export function DetalhesDoProjeto({
           {t('detalhesProjeto.baixePeloSite')}
         </a>
       )}
-      {aoPedirDestino ? (
-        <Botao variante="primario" data-acao-principal onClick={aoPedirDestino}>
-          {t('explorar.instalar')}
+      {aoPedirDestino || aoEscolher ? (
+        <Botao variante="primario" data-acao-principal onClick={aoEscolher ?? aoPedirDestino}>
+          {aoEscolher ? t('criarDeMod.escolher') : t('explorar.instalar')}
         </Botao>
       ) : (
         !semAcaoPrincipal &&
@@ -465,7 +468,15 @@ export function DetalhesDoProjeto({
   const geral = (
     <>
       {/* No topo, para onde vai e o que precisa de atenção (compatibilidade, versão, progresso). */}
-      <CardAcao frase={aoPedirDestino ? t('destino.escolhaAntesDeInstalar') : d.frase}>
+      <CardAcao
+        frase={
+          aoEscolher
+            ? t('criarDeMod.fraseEscolher')
+            : aoPedirDestino
+              ? t('destino.escolhaAntesDeInstalar')
+              : d.frase
+        }
+      >
         <FraseCompat compat={d.compat} />
         {semVersao && (
           <p className="text-meta text-warning">

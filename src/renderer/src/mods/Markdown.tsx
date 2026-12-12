@@ -35,6 +35,7 @@ function htmlSeguro(markdown: string): string {
     FORBID_ATTR: ['style'],
     RETURN_DOM_FRAGMENT: true
   })
+  if (!limpo) return '' // nada sobrou depois da limpeza
   for (const img of limpo.querySelectorAll('img')) {
     const src = img.getAttribute('src') ?? ''
     if (imagemPermitida(src)) img.loading = 'lazy'

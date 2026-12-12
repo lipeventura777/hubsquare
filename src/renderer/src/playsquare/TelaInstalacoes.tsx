@@ -8,7 +8,6 @@ import {
   type Instalacao,
   type LimitesRam,
   type LoaderCliente,
-  type ModpackBusca,
   type Progresso
 } from '../../../shared/tipos'
 import { MensagemErro } from '../componentes/MensagemErro'
@@ -16,6 +15,7 @@ import { desatualizada, useJogar } from './useJogar'
 import { JogarEmBreve, precisaInstalar, rotuloInstalar, useAbrirLauncherLigado } from './Instalar'
 import { IconeInstalacoes, IconeMaisAcoes } from '../icones'
 import { BarraProgresso, Esqueleto } from '../componentes/movimento'
+import { abrirEscolhaDeMod } from '../estrutura/criacao'
 import { AndamentoModpack } from '../componentes/AndamentoModpack'
 import { CabecalhoPagina } from '../estrutura/CabecalhoPagina'
 import {
@@ -334,6 +334,10 @@ export function TelaInstalacoes(): React.JSX.Element {
       {dialogo?.tipo === 'nova' && (
         <DialogoNova
           aoFechar={() => setDialogo(null)}
+          aoExplorar={() => {
+            setDialogo(null)
+            abrirEscolhaDeMod({ alvo: 'jogo', tipoInicial: 'mod' })
+          }}
           aoCriar={async (acao, id) => {
             setDialogo(null)
             await executar(id, acao)
@@ -478,25 +482,24 @@ export function CamposVersao({
 
 function DialogoNova({
   aoFechar,
-  aoCriar
+  aoCriar,
+  aoExplorar
 }: {
   aoFechar: () => void
   aoCriar: (
     acao: () => Promise<{ ok: true; valor: void } | { ok: false; erro: ErroTela }>,
     id: 'nova' | 'modpack' // "modpack": mostra etapa e Cancelar
   ) => void
+  // De um mod ou modpack: o Explorar normal escolhe o projeto (Passo 71b).
+  aoExplorar: () => void
 }): React.JSX.Element {
   const limites = useLimites()
-  const [modo, setModo] = useState<'zero' | 'modpack'>('zero')
   const [nome, setNome] = useState('')
   const [loader, setLoader] = useState<LoaderCliente>('vanilla')
   const [versao, setVersao] = useState('')
   const [ram, setRam] = useState<number | null>(null)
   // Ajustes do jogo › Memória padrão: vale para a instalação nova, até a pessoa mexer na barra.
   const [padrao, setPadrao] = useState<number | null>(null)
-  const [termo, setTermo] = useState('')
-  const [packs, setPacks] = useState<ModpackBusca[] | null>(null)
-  const [pack, setPack] = useState<string | null>(null)
   const mudarVersao = useCallback((l: LoaderCliente, v: string) => {
     setLoader(l)
     setVersao(v)
@@ -506,16 +509,7 @@ function DialogoNova({
     window.api.lerAjustesJogo().then((r) => r.ok && setPadrao(r.valor.memoriaPadrao))
   }, [])
 
-  useEffect(() => {
-    if (modo !== 'modpack') return
-    const t = setTimeout(() => {
-      window.api.buscarModpacks(termo, 1, 24).then((r) => setPacks(r.ok ? r.valor.itens : []))
-    }, 300)
-    return () => clearTimeout(t)
-  }, [termo, modo])
-
   const ramAtual = ram ?? Math.min(padrao ?? 4, limites?.max ?? 4)
-  const podeCriar = modo === 'zero' ? !!nome.trim() && !!versao : !!pack
 
   return (
     <Dialogo
@@ -525,14 +519,11 @@ function DialogoNova({
       acao={{
         rotulo: t('telaInstalacoes.criar'),
         variante: 'primario',
-        desabilitado: !podeCriar,
+        desabilitado: !nome.trim() || !versao,
         aoClicar: () =>
           aoCriar(
-            () =>
-              modo === 'zero'
-                ? window.api.criarInstalacao({ nome: nome.trim(), loader, versao, ram: ramAtual })
-                : window.api.criarInstalacaoDeModpack(pack!),
-            modo === 'zero' ? 'nova' : 'modpack'
+            () => window.api.criarInstalacao({ nome: nome.trim(), loader, versao, ram: ramAtual }),
+            'nova'
           )
       }}
     >
@@ -541,99 +532,31 @@ function DialogoNova({
         aria-label={t('telaInstalacoes.comoCriar')}
         className="mb-3 flex gap-2"
       >
-        {(
-          [
-            ['zero', t('telaInstalacoes.doZero')],
-            ['modpack', t('telaInstalacoes.deUmModpack')]
-          ] as const
-        ).map(([m, rotulo]) => (
-          <Botao
-            key={m}
-            role="radio"
-            aria-checked={modo === m}
-            variante={modo === m ? 'primario' : 'secundario'}
-            onClick={() => setModo(m)}
-          >
-            {rotulo}
-          </Botao>
-        ))}
+        <Botao role="radio" aria-checked variante="primario">
+          {t('telaInstalacoes.doZero')}
+        </Botao>
+        <Botao role="radio" aria-checked={false} variante="secundario" onClick={aoExplorar}>
+          {t('criarDeMod.deUmModOuModpackRotulo')}
+        </Botao>
       </div>
 
-      {modo === 'zero' ? (
-        <div className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1 text-meta">
-            {t('telaInstalacoes.nome')}
-            <Campo
-              value={nome}
-              maxLength={48}
-              onChange={(e) => setNome(e.target.value)}
-              autoFocus
-            />
-          </label>
-          <CamposVersao loader={loader} versao={versao} aoMudar={mudarVersao} />
-          {limites && (
-            <Slider
-              rotulo={t('telaInstalacoes.memoriaRam')}
-              valor={ramAtual}
-              min={limites.min}
-              max={limites.max}
-              aoMudar={setRam}
-              formatar={(v) => `${v} GB`}
-            />
-          )}
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <Campo
-            placeholder={t('telaInstalacoes.procurarModpackNoModrinth')}
-            value={termo}
-            onChange={(e) => setTermo(e.target.value)}
-            autoFocus
+      <div className="flex flex-col gap-3">
+        <label className="flex flex-col gap-1 text-meta">
+          {t('telaInstalacoes.nome')}
+          <Campo value={nome} maxLength={48} onChange={(e) => setNome(e.target.value)} autoFocus />
+        </label>
+        <CamposVersao loader={loader} versao={versao} aoMudar={mudarVersao} />
+        {limites && (
+          <Slider
+            rotulo={t('telaInstalacoes.memoriaRam')}
+            valor={ramAtual}
+            min={limites.min}
+            max={limites.max}
+            aoMudar={setRam}
+            formatar={(v) => `${v} GB`}
           />
-          <ul
-            className="flex max-h-[18.6667rem] flex-col overflow-y-auto"
-            role="listbox"
-            aria-label={t('telaInstalacoes.modpacks')}
-          >
-            {packs === null ? (
-              <Esqueleto linhas={3} />
-            ) : packs.length === 0 ? (
-              <li className="text-meta text-muted">
-                {t('telaInstalacoes.nenhumModpackEncontrado')}
-              </li>
-            ) : (
-              packs.map((p) => (
-                <li key={p.id} className="list-none">
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={pack === p.id}
-                    onClick={() => setPack(p.id)}
-                    className={`flex w-full items-center gap-3 p-2 text-left transition-colors duration-(--dur-fast) hover:bg-tile-active ${
-                      pack === p.id ? 'bg-tile-active outline-2 outline-accent' : ''
-                    }`}
-                  >
-                    {p.icone ? (
-                      <img src={p.icone} alt="" className="h-10 w-10 shrink-0 object-cover" />
-                    ) : (
-                      <span aria-hidden="true" className="banner-padrao h-10 w-10 shrink-0" />
-                    )}
-                    <span className="min-w-0">
-                      <span className="block truncate text-meta font-bold" title={p.titulo}>
-                        {p.titulo}
-                      </span>
-                      <span className="block truncate text-xs text-muted">
-                        {p.versaoJogo ?? ''} · {p.descricao}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              ))
-            )}
-          </ul>
-          <p className="text-xs text-muted">{t('telaInstalacoes.oAppBaixaOPack')}</p>
-        </div>
-      )}
+        )}
+      </div>
     </Dialogo>
   )
 }

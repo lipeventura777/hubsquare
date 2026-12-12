@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Page } from '@playwright/test'
-import { criarPeloAssistente, expect, test, pagina } from './apoio'
+import { criarServidorPelaTela, expect, test, pagina } from './apoio'
 import { MC } from './simulado'
 
 // Logo nova (cubo chunk): a marca aparece no topo da barra lateral (pequena, 32 px, com o nome)
@@ -30,8 +30,8 @@ for (const bioma of ['diaClaro', 'noite'] as const) {
     })
     const j = a.janela
 
-    // Barra lateral: a pequena de 32 px com o nome (o criarPeloAssistente pula o tour).
-    await criarPeloAssistente(j, 'Servidor Marca', MC)
+    // Barra lateral: a pequena de 32 px com o nome (o criarServidorPelaTela pula o tour).
+    await criarServidorPelaTela(j, 'Servidor Marca', MC)
     const nav = j.getByTestId('barra-lateral')
     await expect(nav.getByText('Hub', { exact: true })).toBeVisible()
     await expect(nav.getByText('Square', { exact: true })).toBeVisible()

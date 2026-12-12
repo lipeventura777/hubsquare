@@ -1,7 +1,14 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Page } from '@playwright/test'
-import { criarPeloAssistente, expect, pagina, pastaServidor, test, filtrarConteudo } from './apoio'
+import {
+  criarServidorPelaTela,
+  expect,
+  pagina,
+  pastaServidor,
+  test,
+  filtrarConteudo
+} from './apoio'
 import { HOST_PROXY, MC, ligarCurseForge, type Simulado } from './simulado'
 
 // Fase V9: páginas nas listas de mods, sempre com respostas gravadas (nunca as APIs de verdade).
@@ -91,7 +98,7 @@ test('Explorar: trocar de página, tamanho salvo, filtro volta para a 1, detalhe
   )
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Paginas', MC)
+  await criarServidorPelaTela(j, 'Servidor Paginas', MC)
   await abrirExplorar(j)
   const mostrando = j.getByText(/^Mostrando /)
 
@@ -239,7 +246,7 @@ test('CurseForge: com mais de 10.000 resultados, avisa e não pede além do limi
   // Chave de mentira no lugar da chave do build (Fase L1).
   const a = await abrir('app')
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor CF', MC)
+  await criarServidorPelaTela(j, 'Servidor CF', MC)
   await abrirExplorar(j)
   await j.getByRole('radio', { name: 'CurseForge', exact: true }).click()
   await expect(j.getByText('Muitos resultados. Use os filtros para refinar a busca.')).toBeVisible()
@@ -264,7 +271,7 @@ test('Instalados: páginas na memória e seleção que vale entre páginas', asy
   mkdirSync(PRINTS, { recursive: true })
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Muitos', MC)
+  await criarServidorPelaTela(j, 'Servidor Muitos', MC)
   const plugins = join(pastaServidor(a.pasta, 'Servidor Muitos'), 'plugins')
   mkdirSync(plugins, { recursive: true })
   for (let i = 1; i <= 30; i++)

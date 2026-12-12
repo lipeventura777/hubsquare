@@ -2,7 +2,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join } from 'node:path'
 import { type Page } from '@playwright/test'
 import {
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   pagina,
   pastaServidor,
@@ -55,7 +55,7 @@ test('@desempenho páginas: 2.000 instalados e busca grande', async ({ abrir, si
   })
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Medida', MC)
+  await criarServidorPelaTela(j, 'Servidor Medida', MC)
   await j.evaluate(() => localStorage.clear()) // tamanho de página padrão (24)
 
   // 2.000 instalados (.jar postos à mão, na etiqueta Plugins do Conteúdo).

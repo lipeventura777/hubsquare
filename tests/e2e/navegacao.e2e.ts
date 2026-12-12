@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { type Page } from '@playwright/test'
 import {
   type AppDeTeste,
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   instalacaoSalva,
   irParaRota,
@@ -46,7 +46,7 @@ async function abrirCompleto(
       JSON.stringify({ ignorados: [], instalacoes: [instalacaoSalva(p, ID, 'Minha instalação')] })
     )
   })
-  await criarPeloAssistente(a.janela, 'Servidor Mapa', MC)
+  await criarServidorPelaTela(a.janela, 'Servidor Mapa', MC)
   return a
 }
 

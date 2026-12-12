@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   area,
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   jogoDiretoFalso,
   pagina,
@@ -42,7 +42,7 @@ test('JOGAR direto: com a conta abre o jogo com os argumentos certos e sem token
   simularConta(simulado!)
   const a = await abrir('app', (p) => void prepararLauncherFalso(p))
   const j = a.janela
-  await criarPeloAssistente(j, NOME_SERVIDOR, MC)
+  await criarServidorPelaTela(j, NOME_SERVIDOR, MC)
   await entrarNaConta(a)
   const argumentosDoJogo = join(a.pasta, 'argumentos-do-jogo.json')
   const jogo = await jogoDiretoFalso(a, argumentosDoJogo)
@@ -110,7 +110,7 @@ test('JOGAR direto falhou: "Abrir pelo launcher oficial" vai ao launcher sem ten
   simularConta(simulado!)
   const a = await abrir('app', (p) => void prepararLauncherFalso(p))
   const j = a.janela
-  await criarPeloAssistente(j, NOME_SERVIDOR, MC)
+  await criarServidorPelaTela(j, NOME_SERVIDOR, MC)
   await entrarNaConta(a)
   const jogo = await jogoDiretoFalso(a, join(a.pasta, 'argumentos-do-jogo.json'), true)
   await area(j, 'PlaySquare')
@@ -129,7 +129,7 @@ test('JOGAR direto falhou: "Abrir pelo launcher oficial" vai ao launcher sem ten
 test('JOGAR sem conta: abre pelo launcher oficial e diz por quê', async ({ abrir }) => {
   const a = await abrir('app', (p) => void prepararLauncherFalso(p))
   const j = a.janela
-  await criarPeloAssistente(j, NOME_SERVIDOR, MC)
+  await criarServidorPelaTela(j, NOME_SERVIDOR, MC)
   const argumentosDoJogo = join(a.pasta, 'argumentos-do-jogo.json')
   const jogo = await jogoDiretoFalso(a, argumentosDoJogo)
   try {
@@ -157,7 +157,7 @@ test('JOGAR com o servidor escolhido: entra direto; pelo launcher copia o endere
   simularConta(simulado!)
   const a = await abrir('app', (p) => void prepararLauncherFalso(p))
   const j = a.janela
-  await criarPeloAssistente(j, NOME_SERVIDOR, MC)
+  await criarServidorPelaTela(j, NOME_SERVIDOR, MC)
   await entrarNaConta(a)
   const argumentosDoJogo = join(a.pasta, 'argumentos-do-jogo.json')
   const jogo = await jogoDiretoFalso(a, argumentosDoJogo)
@@ -226,7 +226,7 @@ test('JOGAR com o servidor escolhido: entra direto; pelo launcher copia o endere
 test('a lista "Ao jogar, entrar em" abre para baixo sem cobrir a Conta', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, NOME_SERVIDOR, MC)
+  await criarServidorPelaTela(j, NOME_SERVIDOR, MC)
   await area(j, 'PlaySquare')
   const escolha = j.getByTestId('escolha-entrar')
   // Altura da área que rola em volta: a folga existe só com a lista aberta.
@@ -256,7 +256,7 @@ test('a escolha de entrar direto continua depois de trocar de instalação e vol
 }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, NOME_SERVIDOR, MC)
+  await criarServidorPelaTela(j, NOME_SERVIDOR, MC)
   const outra = await j.evaluate(
     (versao) =>
       window.api.criarInstalacao({ nome: 'Outra Instalação', versao, loader: 'vanilla', ram: 2 }),

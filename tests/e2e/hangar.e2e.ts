@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 import { contraste, misturar, type Rgb } from '../../src/shared/contrasteRegras'
-import { criarPeloAssistente, expect, pagina, pastaServidor, test } from './apoio'
+import { criarServidorPelaTela, expect, pagina, pastaServidor, test } from './apoio'
 import { arquivosFalsos, MC, type Simulado } from './simulado'
 
 // Passo 39: Explorar no Hangar (só em servidores Paper). O Hangar é simulado: busca, projeto,
@@ -63,7 +63,7 @@ test('hangar: busca um plugin, instala e anota a fonte', async ({ abrir, simulad
   simularHangar(simulado!, jar)
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Hangar', MC)
+  await criarServidorPelaTela(j, 'Servidor Hangar', MC)
   const servidor = pastaServidor(a.pasta, 'Servidor Hangar')
 
   await pagina(j, 'Mods', 'Explorar')
@@ -162,7 +162,7 @@ test('painel: abre do Explorar e do Conteúdo, prende o foco e instala e remove'
   simularHangar(simulado!, jar)
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Painel', MC)
+  await criarServidorPelaTela(j, 'Servidor Painel', MC)
   const plugin = join(pastaServidor(a.pasta, 'Servidor Painel'), 'plugins', ARQUIVO)
   const painel = j.getByRole('dialog', { name: 'Plugin Hangar Teste' })
   const focoNoPainel = (): Promise<boolean> =>

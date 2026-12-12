@@ -116,6 +116,13 @@ export async function salvarDiscord(info: InfoServidor, valor: unknown): Promise
   return estado(info.id, g)
 }
 
+// O servidor saiu do app: o link dele sai junto, do disco e da memória.
+export async function esquecerDiscord(id: string): Promise<void> {
+  memoria.delete(id)
+  falhas.delete(id)
+  if (idSeguro(id)) await rm(arquivo(id), { force: true })
+}
+
 // O relatório de erro troca estes textos onde aparecerem: o link e o token de cada webhook.
 export async function segredosDoDiscord(): Promise<string[]> {
   const pasta = join(app.getPath('userData'), 'discord')

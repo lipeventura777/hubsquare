@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   amigoAceita,
-  criarPeloAssistente,
+  criarServidorPelaTela,
   donoComConvite,
   expect,
   pagina,
@@ -31,7 +31,7 @@ async function naoConsigoEntrar(amigo: AppDeTeste): Promise<ReturnType<Page['get
 
 test('diagnóstico do dono: servidor desligado para no primeiro problema', async ({ abrir }) => {
   const { janela: j } = await abrir()
-  await criarPeloAssistente(j, 'Servidor Teste', MC)
+  await criarServidorPelaTela(j, 'Servidor Teste', MC)
   await pagina(j, 'Conexão')
   await j.getByRole('button', { name: 'Testar tudo' }).click()
   const lista = resultado(j)

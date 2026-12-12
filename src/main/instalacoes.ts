@@ -155,7 +155,7 @@ export async function pastaJogo(): Promise<string> {
 }
 
 // Memória das instalações novas: a padrão dos Ajustes do jogo ou, sem ela, a sugestão.
-async function memoriaInicial(sugestao: number): Promise<number> {
+export async function memoriaInicial(sugestao: number): Promise<number> {
   const padrao = (await lerAjustesJogo()).memoriaPadrao
   return Math.min(padrao ?? sugestao, limitesRam().max)
 }
@@ -376,13 +376,14 @@ async function adicionar(nova: Salva): Promise<Salva> {
   return nova
 }
 
-export async function criarDoZero(pedido: unknown): Promise<void> {
+export async function criarDoZero(pedido: unknown): Promise<string> {
   const p = (pedido ?? {}) as Partial<PedidoInstalacao>
   const nome = validarNome(p.nome)
   const loader = validarLoader(p.loader)
   const versao = await validarVersao(p.versao, loader)
+  const id = randomUUID().replace(/-/g, '')
   await adicionar({
-    id: randomUUID().replace(/-/g, ''),
+    id,
     nome,
     versao,
     loader,
@@ -394,10 +395,15 @@ export async function criarDoZero(pedido: unknown): Promise<void> {
     ultimoUso: null,
     arquivoImagem: null
   })
+  return id
 }
 
 // Modpack do Modrinth (busca do Explorar): baixa o .mrpack e põe na pasta o que o jogador usa.
-export async function criarDeModpack(projetoId: unknown, aoProgredir: AoProgredir): Promise<void> {
+export async function criarDeModpack(
+  projetoId: unknown,
+  aoProgredir: AoProgredir,
+  ajustes?: unknown // Passo 71b: nome e memória conferidos pela pessoa; o pack decide o resto
+): Promise<void> {
   if (typeof projetoId !== 'string' || !/^[\w-]{1,64}$/.test(projetoId)) {
     throw new ErroApp(t('p.instalacoes.modpackInvalidoEscolhaUmDa'))
   }
@@ -408,7 +414,7 @@ export async function criarDeModpack(projetoId: unknown, aoProgredir: AoProgredi
       versao: v
     } = await baixarPack(projetoId, undefined, aoProgredir, sinal)
     try {
-      await instalarPackNoJogo(arquivo, { projetoId, versaoId: v.id }, aoProgredir, sinal)
+      await instalarPackNoJogo(arquivo, { projetoId, versaoId: v.id }, aoProgredir, sinal, ajustes)
     } finally {
       await rm(temporario, { recursive: true, force: true }).catch(() => {}) // pasta temporária; o Windows limpa o que sobrar
     }
@@ -421,9 +427,14 @@ export async function instalarPackNoJogo(
   arquivo: string,
   origem: { projetoId: string; versaoId: string },
   aoProgredir: AoProgredir,
-  sinal?: AbortSignal
+  sinal?: AbortSignal,
+  ajustes?: unknown
 ): Promise<string> {
   const { projetoId } = origem
+  const pedido = (ajustes ?? {}) as { nome?: unknown; ram?: unknown }
+  // Valida antes de baixar qualquer coisa do pack.
+  const nomePedido = pedido.nome === undefined ? null : validarNome(pedido.nome)
+  const ramPedida = pedido.ram === undefined ? null : validarRam(pedido.ram)
   const avisar = limitarProgresso(aoProgredir)
   let pasta: string | null = null
   let provisoria: string | null = null
@@ -441,7 +452,7 @@ export async function instalarPackNoJogo(
       // Forge antes da 1.7.10 continua recusado (docs/forge-antigo.md).
       exigirForgeSuportado(tipo, versao)
       await javaDaVersao(versao) // confere que a versão existe na Mojang
-      const nome = validarNome(pack.indice.name.slice(0, 48))
+      const nome = nomePedido ?? validarNome(pack.indice.name.slice(0, 48))
       pasta = await pastaNova(nome)
       provisoria = join(dirname(pasta), `.instalando-${randomUUID()}`)
       const doJogador = pack.indice.files.filter((f) => f.env?.client !== 'unsupported')
@@ -499,7 +510,7 @@ export async function instalarPackNoJogo(
         versao,
         loader: loaderDoServidor(tipo),
         versaoLoader,
-        ram: await memoriaInicial(sugerirRam(mods, limitesRam().max).gb),
+        ram: ramPedida ?? (await memoriaInicial(sugerirRam(mods, limitesRam().max).gb)),
         pasta,
         origem: {
           tipo: 'modpack',

@@ -1,7 +1,7 @@
 import { type Page } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { area, criarPeloAssistente, expect, pagina, test } from './apoio'
+import { area, criarServidorPelaTela, expect, pagina, test } from './apoio'
 import { MC } from './simulado'
 
 // Fase P7: prints da barra lateral das duas áreas, do Painel, da tela Jogar e do Explorar nos
@@ -38,7 +38,7 @@ for (const [tema, bioma] of TEMAS) {
     })
     const j = a.janela
     await expect(j.locator('html')).toHaveAttribute('data-bioma', bioma)
-    await criarPeloAssistente(j, 'Servidor Ícones', MC)
+    await criarServidorPelaTela(j, 'Servidor Ícones', MC)
     await foto(j, tema, '01-painel-e-barra-serv')
     // Todo ícone da barra lateral é do conjunto novo (grade de 24 px, traço de 2 px). A logo
     // ([data-logo]) não é ícone de interface: fica de fora.

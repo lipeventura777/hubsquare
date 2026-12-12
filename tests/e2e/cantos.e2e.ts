@@ -1,7 +1,7 @@
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Page } from '@playwright/test'
-import { area, criarPeloAssistente, expect, pagina, pastaServidor, test } from './apoio'
+import { area, criarServidorPelaTela, expect, pagina, pastaServidor, test } from './apoio'
 import { MC } from './simulado'
 
 // Fase V7: nenhuma imagem, faixa ou fundo colorido vaza de um canto arredondado. Em cada tela,
@@ -87,7 +87,7 @@ test('nenhuma imagem, faixa ou fundo vaza dos cantos arredondados', async ({ abr
   mkdirSync(PRINTS, { recursive: true })
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Cantos', MC)
+  await criarServidorPelaTela(j, 'Servidor Cantos', MC)
   const servidor = pastaServidor(a.pasta, 'Servidor Cantos')
   // Um mundo pequeno (o servidor nunca liga no teste rápido) e um backup dele (trocar o software
   // faz backup antes).

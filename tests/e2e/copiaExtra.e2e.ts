@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import {
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   ligarServidorFalso,
   pagina,
@@ -22,7 +22,7 @@ test('cópia extra: copia o backup para a pasta escolhida; se a pasta some, avis
   test.setTimeout(4 * 60_000)
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Copia', MC)
+  await criarServidorPelaTela(j, 'Servidor Copia', MC)
   await ligarServidorFalso(a)
   const pastaSrv = basename(pastaServidor(a.pasta, 'Servidor Copia'))
   const backups = join(a.pasta, 'documents', 'HubSquare', 'backups', pastaSrv)

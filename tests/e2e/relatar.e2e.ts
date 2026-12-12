@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { criarPeloAssistente, expect, test, pagina } from './apoio'
+import { criarServidorPelaTela, expect, test, pagina } from './apoio'
 import { MC } from './simulado'
 
 // Fase R1: Relatar problema. Pela engrenagem › Sobre: e-mail (mailto: com acentos, o .zip da M8
@@ -14,7 +14,7 @@ test('relatar problema: e-mail com o relatório, GitHub e sem programa de e-mail
 }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Relato', MC)
+  await criarServidorPelaTela(j, 'Servidor Relato', MC)
 
   await pagina(j, 'Registro de eventos', 'Ações do app')
   await j.getByRole('button', { name: 'Relatar problema' }).click()

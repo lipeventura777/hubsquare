@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { criarPeloAssistente, expect, pagina, pastaServidor, test } from './apoio'
+import { criarServidorPelaTela, expect, pagina, pastaServidor, test } from './apoio'
 import { MC } from './simulado'
 
 // Passo 39: Jogadores com o servidor desligado (o app mexe direto nos arquivos): detalhes de
@@ -13,7 +13,7 @@ const lerLista = (arquivo: string): { uuid: string; name: string }[] =>
 test('jogadores: abre os detalhes, dá e tira OP, bane e desbane', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Jogadores', MC)
+  await criarServidorPelaTela(j, 'Servidor Jogadores', MC)
   const servidor = pastaServidor(a.pasta, 'Servidor Jogadores')
   // Quem já entrou no servidor aparece na lista (o usercache.json é do próprio Minecraft).
   writeFileSync(

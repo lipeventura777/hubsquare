@@ -1,4 +1,4 @@
-import { criarPeloAssistente, expect, ligarServidorFalso, test, type AppDeTeste } from './apoio'
+import { criarServidorPelaTela, expect, ligarServidorFalso, test, type AppDeTeste } from './apoio'
 import { MC } from './simulado'
 
 // Passo 40: o menu da bandeja. O teste não clica no ícone (o Windows não deixa), então chama o
@@ -36,7 +36,7 @@ const janelaVisivel = (a: AppDeTeste): Promise<boolean> =>
 test('bandeja: abrir, ligar e desligar o servidor, relatar problema e sair', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Bandeja', MC)
+  await criarServidorPelaTela(j, 'Servidor Bandeja', MC)
   const servidor = await ligarServidorFalso(a)
 
   // O menu de agora: abrir, ligar o servidor (desligado), separador, relatar e sair.

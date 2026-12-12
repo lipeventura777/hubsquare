@@ -8,7 +8,8 @@ import {
   marcaGuardada,
   passoHorario,
   proximaJanela,
-  type MarcaHorario
+  type MarcaHorario,
+  aposFalhaDoFim
 } from '../shared/horarioRegras'
 import type { Automacao, EstadoAutomacao, InfoServidor } from '../shared/tipos'
 import { registrarAcao } from './acoes'
@@ -47,6 +48,7 @@ let backupRodando = false
 // Passo 67 (B2): o horário lembra a janela já tratada (liga só uma vez em cada uma).
 let marcaHorario: MarcaHorario = MARCA_HORARIO_VAZIA
 let horarioDe: string | null = null
+let falhasDoFim = 0 // desligares do fim que falharam nesta janela
 
 function zerarReinicio(): void {
   alvoReinicio = null
@@ -151,6 +153,7 @@ async function verificarHorario(info: InfoServidor, a: Automacao): Promise<boole
     jogadores: estado === 'ligado' ? lerJogadores().length : 0
   })
   marcaHorario = marca
+  if (marca.inicio !== antes.inicio) falhasDoFim = 0
   if (marca.inicio !== antes.inicio || marca.fimFeito !== antes.fimFeito) {
     const { inicio, fim, fimFeito } = marca
     await gravarComSeguranca(
@@ -168,10 +171,14 @@ async function verificarHorario(info: InfoServidor, a: Automacao): Promise<boole
       await ligar()
     } else {
       await registrarAcao(info, t('p.automacao.desligadoPeloHorario', { hora: a.horario.desliga }))
-      await desligarOuDesistir(info)
+      // O Java que não fecha no prazo também conta como falha do desligar do fim.
+      if (!(await desligarOuDesistir(info)))
+        marcaHorario = aposFalhaDoFim(marcaHorario, ++falhasDoFim)
     }
   } catch (e) {
     await registrarAcao(info, t('p.automacao.horarioFalhou', { v: detalhar(e).split('\n')[0] }))
+    // O desligar do fim não pode ficar sem nova tentativa: a janela volta a esperar por ele.
+    if (acao === 'desligar') marcaHorario = aposFalhaDoFim(marcaHorario, ++falhasDoFim)
   } finally {
     ocupado = false
   }

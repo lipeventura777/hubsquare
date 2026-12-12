@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
-import { criarPeloAssistente, expect, pastaServidor, test } from './apoio'
+import { criarServidorPelaTela, expect, pastaServidor, test } from './apoio'
 import { MC } from './simulado'
 
 // Passo 65 (D): Duplicar no menu ⋯ da tela Servidores cria "<nome> (teste)", desligado, na
@@ -25,7 +25,7 @@ test('duplicar: cria a cópia desligada, sem backups, logs e caches; o original 
 }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, NOME, MC)
+  await criarServidorPelaTela(j, NOME, MC)
   const original = pastaServidor(a.pasta, NOME)
   const backups = join(a.pasta, 'documents', 'HubSquare', 'backups')
   // Um mundo, registros, um relatório de travamento, cache e um backup do original.
@@ -59,6 +59,17 @@ test('duplicar: cria a cópia desligada, sem backups, logs e caches; o original 
   const discord = join(a.pasta, 'appData', 'HubSquare', 'discord')
   const guardados = readdirSync(discord)
   expect(guardados).toHaveLength(1)
+  // Passo 70 (B): o original tem o horário ligado (e uma outra regra da automação, para ver que ela
+  // vai igual para a cópia).
+  const comHorario = await j.evaluate(async () => {
+    const lida = await window.api.lerAutomacao()
+    if (!lida.ok) return lida
+    return window.api.salvarAutomacao({
+      ...lida.valor.config,
+      horario: { ligado: true, dias: [1, 3], liga: '09:00', desliga: '11:00' }
+    })
+  })
+  expect(comHorario.ok && comHorario.valor.config.horario.ligado).toBe(true)
   const porta = (pasta: string): string =>
     /^server-port=(\d+)$/m.exec(readFileSync(join(pasta, 'server.properties'), 'utf8'))?.[1] ?? ''
   const portaOriginal = porta(original)
@@ -88,6 +99,16 @@ test('duplicar: cria a cópia desligada, sem backups, logs e caches; o original 
   const info = JSON.parse(readFileSync(join(copia, 'hubsquare.json'), 'utf8'))
   expect(info.nome).toBe(`${NOME} (teste)`)
   expect(info.idFixo).toBeUndefined()
+  // O horário da cópia nasce desligado, com os dias e as horas do original; o original segue ligado.
+  expect(info.automacao.horario).toEqual({
+    ligado: false,
+    dias: [1, 3],
+    liga: '09:00',
+    desliga: '11:00'
+  })
+  expect(
+    JSON.parse(readFileSync(join(original, 'hubsquare.json'), 'utf8')).automacao.horario.ligado
+  ).toBe(true)
   // Sem convite nem pedidos: eles ficam com o original.
   expect(existsSync(join(copia, 'hubsquare-convite.json'))).toBe(false)
   expect(existsSync(join(copia, 'hubsquare-pedidos.json'))).toBe(false)

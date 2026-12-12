@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { area, criarPeloAssistente, expect, pagina, pngDeTeste, test } from './apoio'
+import { area, criarServidorPelaTela, expect, pagina, pngDeTeste, test } from './apoio'
 import { MC } from './simulado'
 
 // Conta Microsoft, com o login da Microsoft, o Xbox e a Mojang simulados (o endereço só é trocado
@@ -108,7 +108,7 @@ test('conta Microsoft: entrar mostra nome e cabeça no Jogar, sem token no relat
 
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Primeiro', MC)
+  await criarServidorPelaTela(j, 'Primeiro', MC)
 
   // Sem conta, a tela Jogar não mostra nada da conta.
   await area(j, 'PlaySquare')

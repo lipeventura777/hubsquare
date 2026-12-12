@@ -1,7 +1,14 @@
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { criarPeloAssistente, expect, pagina, pastaServidor, test, filtrarConteudo } from './apoio'
+import {
+  criarServidorPelaTela,
+  expect,
+  pagina,
+  pastaServidor,
+  test,
+  filtrarConteudo
+} from './apoio'
 import { arquivosFalsos, MC, type Simulado } from './simulado'
 
 // Passo 39: Mods › Atualizações. O plugin instalado é reconhecido pelo hash no Modrinth simulado,
@@ -72,7 +79,7 @@ test('atualizações: o plugin com versão nova aparece na lista e atualiza', as
   simularModrinth(simulado!, velho, novo)
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Atualizar', MC)
+  await criarServidorPelaTela(j, 'Servidor Atualizar', MC)
   const servidor = pastaServidor(a.pasta, 'Servidor Atualizar')
   mkdirSync(join(servidor, 'plugins'), { recursive: true })
   copyFileSync(arquivosFalsos().caminhoPlugin, join(servidor, 'plugins', 'PluginDeTeste-1.0.0.jar'))
@@ -97,6 +104,10 @@ test('atualizações: o plugin com versão nova aparece na lista e atualiza', as
     .toBe(false)
   // Com tudo em dia, a lista some e a tela diz isso.
   await expect(j.getByText('Tudo em dia')).toBeVisible()
+  // Passo 70 (D3): na etiqueta Tudo, a lista de Instalados já mostra só a versão nova.
+  await filtrarConteudo(j, /^Tudo/)
+  await expect(j.getByRole('button', { name: /^Plugin de Teste 1\.0\.0/ })).toHaveCount(0)
+  await expect(j.getByRole('button', { name: /^Plugin de Teste 2\.0\.0/ })).toBeVisible()
 })
 
 // Passo 56: o nome na lista de Atualizações abre o painel do mod, com Atualizar fixo no rodapé.
@@ -109,7 +120,7 @@ test('atualizações: o painel abre pela lista e atualiza pelo rodapé', async (
   simularModrinth(simulado!, velho, novo)
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Painel', MC)
+  await criarServidorPelaTela(j, 'Servidor Painel', MC)
   const plugins = join(pastaServidor(a.pasta, 'Servidor Painel'), 'plugins')
   mkdirSync(plugins, { recursive: true })
   copyFileSync(arquivosFalsos().caminhoPlugin, join(plugins, 'PluginDeTeste-1.0.0.jar'))
@@ -148,7 +159,7 @@ test('painel do mod: trocando de versão, o Atualizar do rodapé trava', async (
   }))
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Trava', MC)
+  await criarServidorPelaTela(j, 'Servidor Trava', MC)
   const plugins = join(pastaServidor(a.pasta, 'Servidor Trava'), 'plugins')
   mkdirSync(plugins, { recursive: true })
   copyFileSync(arquivosFalsos().caminhoPlugin, join(plugins, 'PluginDeTeste-1.0.0.jar'))

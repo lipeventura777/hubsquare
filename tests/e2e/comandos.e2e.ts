@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { criarPeloAssistente, expect, ligarServidorFalso, pagina, test } from './apoio'
+import { criarServidorPelaTela, expect, ligarServidorFalso, pagina, test } from './apoio'
 import { RESPOSTAS_DOS_COMANDOS, semearComandos } from './comandosFalsos'
 import { MC } from './simulado'
 
@@ -11,7 +11,7 @@ import { MC } from './simulado'
 test('comandos: uma ação de cada aba e um atalho personalizado', async ({ abrir }) => {
   const a = await abrir('app', semearComandos)
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Comandos', MC)
+  await criarServidorPelaTela(j, 'Servidor Comandos', MC)
   const servidor = await ligarServidorFalso(a, RESPOSTAS_DOS_COMANDOS)
   await pagina(j, 'Painel')
   await j.getByRole('button', { name: 'Ligar', exact: true }).click()

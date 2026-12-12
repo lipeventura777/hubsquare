@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  aposFalhaDoFim,
+  TENTATIVAS_DO_FIM,
   janelaEm,
   marcaGuardada,
   MARCA_HORARIO_VAZIA,
@@ -166,4 +168,25 @@ test('hora de desligar mudada no meio da janela: vale a nova', () => {
     marca
   )
   assert.deepEqual(cedo.acoes, ['avisar1', 'desligar'])
+})
+
+test('desligar do fim que falhou: tenta de novo, até o limite de tentativas na janela', () => {
+  const h = horario([diaDaSemana(11)], '18:00', '22:00')
+  const ligado = (agora: number): FatoHorario => ({ agora, estado: 'ligado', jogadores: 0 })
+  // Liga na janela, passa da hora de desligar: a regra manda desligar e marca o fim como feito.
+  let r = rodar(h, [
+    { agora: em(11, 18, 0), estado: 'desligado', jogadores: 0 },
+    ligado(em(11, 22, 1))
+  ])
+  assert.deepEqual(r.acoes, ['ligar', 'desligar'])
+  assert.equal(r.marca.fimFeito, true)
+  // O desligar falhou: a marca volta a esperar o fim, e a próxima verificação manda desligar de novo.
+  let marca = aposFalhaDoFim(r.marca, 1)
+  assert.equal(marca.fimFeito, false)
+  r = rodar(h, [ligado(em(11, 22, 2))], marca)
+  assert.deepEqual(r.acoes, ['desligar'])
+  // No limite de falhas, a janela deixa de tentar.
+  marca = aposFalhaDoFim(r.marca, TENTATIVAS_DO_FIM)
+  assert.equal(marca.fimFeito, true)
+  assert.deepEqual(rodar(h, [ligado(em(11, 22, 3))], marca).acoes, [])
 })

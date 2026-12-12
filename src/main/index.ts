@@ -366,6 +366,14 @@ import { t } from '../shared/i18n'
 import { abrirSponsors, dadosDeApoio } from './apoio'
 import { registrarErro } from './registroErros'
 import { limparDadosDoCurseForge } from './migracaoCurseForge'
+import { limparSobras } from './sobras'
+import {
+  alvoDaEscolha,
+  criarInstalacaoDeMod,
+  escolhaParaServidor,
+  instalarModNaInstalacao,
+  opcoesDaCriacao
+} from './criarDeMod'
 import { origemConfiavel, protegerJanelas, recusarOrigem } from './segurancaJanela'
 import { variavelDeTeste } from './ambienteDeTeste'
 
@@ -564,6 +572,7 @@ app.whenReady().then(async () => {
   servirFundos()
   // Passo 37: dados do CurseForge gravados antes (só os ids ficam), com cópia do arquivo antigo.
   await limparDadosDoCurseForge().catch(registrarErro('index.ts', 'limpar os dados do CurseForge'))
+  await limparSobras().catch(registrarErro('index.ts', 'limpar os arquivos de servidores apagados'))
   // Aplica o tema salvo antes de abrir a janela. Se o arquivo estiver estragado, segue o padrão.
   temaDaJanela = (await lerAparencia().catch(() => null))?.temaApp ?? 'sistema'
   aplicarTema(temaDaJanela)
@@ -1030,9 +1039,28 @@ app.whenReady().then(async () => {
     tentar(() => versoesDoLoader(loader))
   )
   ipcMain.handle('instalacoes:criar', (_e, pedido: unknown) => tentar(() => criarDoZero(pedido)))
-  ipcMain.handle('instalacoes:criarModpack', (_e, id: unknown) =>
-    tentar(() => instalandoModpack(() => criarInstalacaoDeModpack(id, progresso)))
+  ipcMain.handle('instalacoes:criarModpack', (_e, id: unknown, ajustes: unknown) =>
+    tentar(() => instalandoModpack(() => criarInstalacaoDeModpack(id, progresso, ajustes)))
   )
+  // Passo 71: criar a partir de um mod do Modrinth.
+  ipcMain.handle('criarDeMod:buscar', (_e, filtros: unknown) =>
+    tentar(() => buscarExplorar(alvoDaEscolha(), filtros))
+  )
+  ipcMain.handle('criarDeMod:detalhes', (_e, id: unknown, tipo: unknown, fonte: unknown) =>
+    tentar(() => detalhesProjeto(alvoDaEscolha(), id, tipo, fonte))
+  )
+  ipcMain.handle('instalacoes:criarDeMod', (_e, pedido: unknown) =>
+    tentar(() => instalandoModpack(() => criarInstalacaoDeMod(pedido, progresso)))
+  )
+  ipcMain.handle('criarDeMod:opcoes', (_e, id: unknown, tipo: unknown) =>
+    tentar(() => opcoesDaCriacao(id, tipo))
+  )
+  ipcMain.handle('instalacoes:instalarModEm', (_e, instalacaoId: unknown, projetoId: unknown) =>
+    tentar(() =>
+      instalandoModpack(() => instalarModNaInstalacao(instalacaoId, projetoId, progresso))
+    )
+  )
+  ipcMain.handle('criarDeMod:servidor', (_e, id: unknown) => tentar(() => escolhaParaServidor(id)))
   ipcMain.handle('instalacoes:editar', (_e, id: unknown, edicao: unknown) =>
     tentar(() => editarInstalacao(id, edicao))
   )

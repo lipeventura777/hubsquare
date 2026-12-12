@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Page } from '@playwright/test'
-import { area, criarPeloAssistente, expect, pagina, test } from './apoio'
+import { area, criarServidorPelaTela, expect, pagina, test } from './apoio'
 import { MC, type Simulado } from './simulado'
 
 // Fase P8 e Passo 59: movimento limpo. A tela nova monta na hora do clique no lugar da antiga e
@@ -40,7 +40,7 @@ test('movimento: tela nova na hora, navegação rápida, esqueleto do Explorar e
   buscaLenta(simulado!)
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Movimento', MC)
+  await criarServidorPelaTela(j, 'Servidor Movimento', MC)
 
   // Logo depois do clique só a tela nova está montada, entrando com um fade de até 150 ms.
   await pagina(j, 'Opções')
@@ -96,7 +96,7 @@ test('Reduzir animações: troca de tela sem transição e nada anima transform'
   })
   const j = a.janela
   await expect(j.locator('html')).toHaveAttribute('data-reduzir-animacoes', /.*/)
-  await criarPeloAssistente(j, 'Servidor Parado', MC)
+  await criarServidorPelaTela(j, 'Servidor Parado', MC)
 
   // Logo depois de cada troca, nenhuma animação ou transição rodando mexe em transform.
   const comTransform = (): Promise<string[]> =>

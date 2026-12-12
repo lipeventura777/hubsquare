@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { type Page } from '@playwright/test'
 import {
   type AppDeTeste,
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   indiceDeInstalacoes,
   instalacaoSalva,
@@ -68,7 +68,7 @@ test('cada opção de antes existe no lugar novo e grava no mesmo arquivo', asyn
   test.setTimeout(6 * 60_000)
   const a = await abrirComInstalacao(abrir)
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Lista', MC)
+  await criarServidorPelaTela(j, 'Servidor Lista', MC)
 
   // A tabela de antes e depois (src/shared/configuracoesRegras.ts): cada linha no lugar novo.
   for (const o of OPCOES_CONFIG) {

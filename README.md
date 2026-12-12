@@ -45,7 +45,7 @@ O HubSquare é um app gratuito para Windows com duas áreas. O **ServSquare** cr
 
 | Recurso | O que faz |
 | --- | --- |
-| Assistente de criação | Escolhe tipo, versão, nome e configurações passo a passo; o EULA do Minecraft só é aceito quando você marca a caixa. |
+| Criar servidor | Uma página só com tipo, versão e nome, e as outras opções recolhidas; o EULA do Minecraft só é aceito quando você marca a caixa. |
 | Cinco tipos de servidor | Paper, Vanilla, Fabric, Forge (do 1.7.10 em diante) e NeoForge, baixados só das fontes oficiais. |
 | Java automático | Baixa a versão certa do Java (Eclipse Temurin) para cada versão do Minecraft. |
 | Mods, plugins e modpacks | Busca e instala do Modrinth e do Hangar, com cada download conferido pelo hash; importa modpacks `.mrpack`. |
@@ -89,7 +89,7 @@ Quando sai uma versão nova, o app baixa em segundo plano e mostra "Versão X pr
 
 ### Criar e ligar um servidor
 
-1. Na primeira abertura, escolha **Vou hospedar servidores**. O assistente pede o tipo, a versão, o nome e as configurações, e você aceita o EULA do Minecraft.
+1. Em **Servidores**, clique em **Criar**. Na página, escolha o tipo, a versão e o nome, confira as outras opções se quiser e marque o EULA do Minecraft.
 2. No Painel, clique em **LIGAR**. O app baixa o que falta (servidor e Java) e mostra o console.
 3. Abra **Conexão**, escolha como seus amigos vão entrar e clique em **Copiar endereço**.
 

@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 import {
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   instalacaoSalva,
   pagina,
@@ -138,7 +138,7 @@ test('servidor: Adicionar conteúdo trava o destino, instala no lugar certo e Vo
   })
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Destino', MC)
+  await criarServidorPelaTela(j, 'Servidor Destino', MC)
   const plugins = join(pastaServidor(a.pasta, 'Servidor Destino'), 'plugins')
 
   await pagina(j, 'Mods')
@@ -273,7 +273,7 @@ test('Vanilla escolhida: estado vazio em vez de cartões com Instalar', async ({
 test('CurseForge sem chave: aba apagada com "em breve" e o Filtros continua', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Fontes', MC)
+  await criarServidorPelaTela(j, 'Servidor Fontes', MC)
   await a.app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows()[0]
     w.unmaximize()

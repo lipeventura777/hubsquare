@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   area,
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   pagina,
   pastaServidor,
@@ -32,7 +32,7 @@ test('modo amigo: primeira abertura, só o PlaySquare, nada escutando e fechar s
   // Só o PlaySquare: sem o grupo ServSquare na barra e sem o assistente de servidor.
   await expect(j.locator('[data-nav="Jogar"]')).toBeVisible()
   await expect(j.locator('[data-nav="Servidores"]')).toHaveCount(0)
-  await expect(j.getByText('Que tipo de servidor?')).toHaveCount(0)
+  await expect(j.getByTestId('criar-servidor')).toHaveCount(0)
   expect(modoSalvo(a.pasta)).toBe('amigo')
 
   // Nenhum serviço do ServSquare escutando (nem a 8788 do convite, nem o painel do celular).
@@ -69,7 +69,7 @@ test('modo: trocar para o completo e voltar, sem perder o servidor', async ({ ab
   await irParaRota(j, { pagina: 'Configurações', secao: 'Aparência' })
   await j.getByRole('button', { name: 'Também quero hospedar servidores' }).click()
   // Completo e sem servidores: o assistente de sempre.
-  await criarPeloAssistente(j, 'Servidor Volta', MC)
+  await criarServidorPelaTela(j, 'Servidor Volta', MC)
   expect(modoSalvo(a.pasta)).toBe('completo')
 
   // No completo, o convite escuta (porta própria do teste).

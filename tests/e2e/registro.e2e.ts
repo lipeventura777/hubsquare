@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { criarPeloAssistente, expect, pagina, pastaServidor, test } from './apoio'
+import { criarServidorPelaTela, expect, pagina, pastaServidor, test } from './apoio'
 import { MC } from './simulado'
 
 // Passo 39: Registro de eventos. Um relatório de travamento de mentira na pasta do servidor
@@ -11,7 +11,7 @@ test('registro de eventos: o travamento aparece com a causa provável e o log te
 }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Registro', MC)
+  await criarServidorPelaTela(j, 'Servidor Registro', MC)
   const servidor = pastaServidor(a.pasta, 'Servidor Registro')
   mkdirSync(join(servidor, 'crash-reports'), { recursive: true })
   writeFileSync(

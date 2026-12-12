@@ -52,7 +52,7 @@ async function naParada(
   await expect(j.locator(`[data-nav="${pagina}"]`)).toHaveAttribute('aria-current', 'page')
   await expect(j.getByTestId('tour-destaque')).toBeAttached()
   // Nada abre sozinho durante o tour.
-  await expect(j.getByText('Que tipo de servidor?')).toHaveCount(0)
+  await expect(j.getByTestId('criar-servidor')).toHaveCount(0)
   await expect(j.getByRole('region', { name: 'Quer o visual do Minecraft?' })).toHaveCount(0)
   await conferirLugar(j, pagina)
 }
@@ -86,7 +86,7 @@ test('tour: a primeira abertura passa pelas 6 paradas, termina no Início e não
   await botao(j, 'Começar').click()
   await noInicioSemTour(j)
   // O assistente não abre sozinho; o Início leva a ele.
-  await expect(j.getByText('Que tipo de servidor?')).toHaveCount(0)
+  await expect(j.getByTestId('criar-servidor')).toHaveCount(0)
   await expect(j.locator('[data-passo="servidor"]')).toBeVisible()
 
   // Segunda abertura com os mesmos dados: sem tour.
@@ -96,13 +96,13 @@ test('tour: a primeira abertura passa pelas 6 paradas, termina no Início e não
   )
   // Sem servidor, numa abertura seguinte, o app abre no Início, sem tour e sem o assistente.
   await noInicioSemTour(b.janela)
-  await expect(b.janela.getByText('Que tipo de servidor?')).toHaveCount(0)
+  await expect(b.janela.getByTestId('criar-servidor')).toHaveCount(0)
   await expect(b.janela.locator('[data-passo="servidor"]')).toBeVisible()
   // Aberto pelo Criar, o assistente tem Cancelar mesmo sem servidor: volta ao Início.
   await b.janela.locator('[data-passo="servidor"]').getByRole('button', { name: 'Criar' }).click()
-  await expect(b.janela.getByText('Que tipo de servidor?')).toBeVisible()
+  await expect(b.janela.getByTestId('criar-servidor')).toBeVisible()
   await b.janela.getByRole('button', { name: 'Cancelar' }).click()
-  await expect(b.janela.getByText('Que tipo de servidor?')).toHaveCount(0)
+  await expect(b.janela.getByTestId('criar-servidor')).toHaveCount(0)
   await expect(b.janela.locator('[data-nav="Início"]')).toHaveAttribute('aria-current', 'page')
 })
 

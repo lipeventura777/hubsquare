@@ -1,15 +1,14 @@
-# Capturas e GIFs do README
+# Capturas do README
 
 As imagens que o README.md (português) e o README.en.md (inglês) usam ficam nesta pasta (`docs/assets/`). Todas já estão prontas. Para trocar uma, salve a nova com o mesmo nome e rode `node docs/ferramentas/verificar-links.mjs`: se alguma listada aqui sumir, ele mostra como **pendente**.
 
 ## Como tirar de novo
 
-- As quatro telas (`pt-*` e `en-*` de painel, jogar, mods e convites) saem de um roteiro automático, sem internet e com dados de exemplo: servidor desligado, nenhuma conta conectada e os endereços cobertos. Os GIFs ainda são feitos à mão, como abaixo.
+- As quatro telas (`pt-*` e `en-*` de painel, jogar, mods e convites) saem de um roteiro automático, sem internet e com dados de exemplo: servidor desligado, nenhuma conta conectada e os endereços cobertos.
 - Janela do app **maximizada** num monitor de 1920 × 1080, com "Reduzir animações" e "Vidro leve" desligados.
 - Idioma do app: pt-BR para os arquivos `pt-*` e en-US para os `en-*` (engrenagem › Idioma / Language), com a mesma cena nas duas línguas.
 - **Nunca ligue o servidor para as capturas:** ligado, o app mostra o seu IP em vários lugares.
 - Use um servidor de exemplo com nome neutro ("Servidor da Turma" / "Friends Server"). Cubra o código, o link e os endereços na tela Convites. Nada de caminho com o seu usuário do Windows, IP ou nicks reais.
-- GIF: até uns 8 MB (o GitHub mostra GIF de até 10 MB). Para reduzir um GIF com o ffmpeg: `fps=10,scale=1280:-1` com `palettegen` e `paletteuse`.
 
 ## Lista
 

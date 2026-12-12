@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import {
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   ligarServidorFalso,
   pagina,
@@ -48,7 +48,7 @@ const acoes = (a: AppDeTeste): string => {
 test('automação: desliga o servidor vazio depois do tempo e anota a ação', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Automacao', MC)
+  await criarServidorPelaTela(j, 'Servidor Automacao', MC)
   const servidor = await ligarServidorFalso(a)
 
   await pagina(j, 'Automação')
@@ -79,7 +79,7 @@ test('automação: desliga o servidor vazio depois do tempo e anota a ação', a
 test('automação: faz o backup agendado com o servidor ligado', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Automacao', MC)
+  await criarServidorPelaTela(j, 'Servidor Automacao', MC)
   const servidor = await ligarServidorFalso(a, SALVAR)
 
   await pagina(j, 'Automação')
@@ -124,7 +124,7 @@ test('automação: liga no horário, não religa depois de desligar à mão e de
 }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Automacao', MC)
+  await criarServidorPelaTela(j, 'Servidor Automacao', MC)
   const servidor = await ligarServidorFalso(a)
 
   const hhmm = (d: Date): string =>

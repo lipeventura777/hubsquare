@@ -13,7 +13,8 @@ export type PaginaApp =
   | 'Configurações'
 
 // pagina › aba (linha de abas da página) › secao (etiquetas ou lista de seções) › sub.
-// Explorar usa a aba para o destino: 'servidor' ou 'jogo'. Passo 60: secao 'travado' quando veio do
+// Explorar usa a aba para o destino: 'servidor' ou 'jogo'. Passo 71b: secao 'criar' é a escolha de
+// um mod ou modpack para criar uma instalação ou um servidor. Passo 60: secao 'travado' quando veio do
 // "Adicionar conteúdo" de uma instância (sem seletor de destino, com o Voltar para ela).
 export interface Rota {
   pagina: PaginaApp
@@ -133,7 +134,7 @@ export function completarRota(r: Rota): Rota {
     return {
       pagina: 'Explorar',
       aba: r.aba === 'servidor' ? 'servidor' : 'jogo',
-      ...(r.secao === 'travado' && { secao: 'travado' })
+      ...((r.secao === 'travado' || r.secao === 'criar') && { secao: r.secao })
     }
   }
   if (r.pagina === 'Configurações') {

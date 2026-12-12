@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   ligarServidorFalso,
   pagina,
@@ -30,7 +30,7 @@ test('Discord: testa o link, guarda cifrado, avisa cada evento uma vez e mostra 
   s.responder(CAMINHO, () => ({ status: 204 }))
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Discord', MC)
+  await criarServidorPelaTela(j, 'Servidor Discord', MC)
   const srv = await ligarServidorFalso(a)
 
   await pagina(j, 'Automação')

@@ -1,5 +1,5 @@
 import { type Page } from '@playwright/test'
-import { criarPeloAssistente, expect, test } from './apoio'
+import { criarServidorPelaTela, expect, test } from './apoio'
 import { MC } from './simulado'
 
 // Passo 59: trocar de tela pela barra lateral e pelo teclado leva menos de 100 ms até a tela nova
@@ -56,7 +56,7 @@ for (const modo of ['mouse', 'teclado'] as const) {
   }) => {
     const a = await abrir(modo)
     const j = a.janela
-    await criarPeloAssistente(j, 'Servidor Veloz', MC)
+    await criarServidorPelaTela(j, 'Servidor Veloz', MC)
     // Uma instalação, para Jogar, Instalações e Explorar terem o que mostrar.
     const criada = await j.evaluate(
       (versao) =>

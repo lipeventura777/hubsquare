@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Page } from '@playwright/test'
-import { criarPeloAssistente, expect, test, pagina } from './apoio'
+import { criarServidorPelaTela, expect, test, pagina } from './apoio'
 import { MC } from './simulado'
 import { BIOMAS } from '../../src/shared/tipos'
 
@@ -48,7 +48,7 @@ test('logo: cores oficiais em todo fundo e tema, esconder da barra lateral (Sobr
   mkdirSync(PRINTS, { recursive: true })
   const a = await abrir('app', preparar())
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Logo', MC)
+  await criarServidorPelaTela(j, 'Servidor Logo', MC)
   const marca = j.locator('[data-marca-barra]')
   await expect(marca).toBeVisible()
 
@@ -93,7 +93,7 @@ for (const bioma of BIOMAS) {
     mkdirSync(PRINTS, { recursive: true })
     const a = await abrir(bioma, preparar({ bioma }))
     const j = a.janela
-    await criarPeloAssistente(j, 'Servidor Logo', MC)
+    await criarServidorPelaTela(j, 'Servidor Logo', MC)
     expect((await variaveis(j))['--logo-esquerda']).toBe('') // cores oficiais
     await fotoDaBarra(j, `bioma-${bioma}`)
   })
@@ -124,7 +124,7 @@ test('print da logo na barra lateral sobre uma imagem de fundo', async ({ abrir 
     copyFileSync(imagem, join(fundos, nome))
   })
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Imagem', MC)
+  await criarServidorPelaTela(j, 'Servidor Imagem', MC)
   expect((await variaveis(j))['--logo-esquerda']).toBe('') // cores oficiais
   await fotoDaBarra(j, 'imagem-de-fundo')
 })

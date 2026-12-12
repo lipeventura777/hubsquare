@@ -45,7 +45,7 @@ HubSquare is a free Windows app with two areas. **ServSquare** creates, sets up 
 
 | Feature | What it does |
 | --- | --- |
-| Setup wizard | Pick type, version, name and settings step by step; the Minecraft EULA is only accepted when you check the box. |
+| Create server | One page with type, version and name, and the other options folded away; the Minecraft EULA is only accepted when you check the box. |
 | Five server types | Paper, Vanilla, Fabric, Forge (1.7.10 and newer) and NeoForge, downloaded only from the official sources. |
 | Automatic Java | Downloads the right Java (Eclipse Temurin) for each Minecraft version. |
 | Mods, plugins and modpacks | Search and install from Modrinth and Hangar, with every download checked by hash; imports `.mrpack` modpacks. |
@@ -89,7 +89,7 @@ When a new version comes out, the app downloads it in the background and shows "
 
 ### Create and start a server
 
-1. On first launch, choose **I'll host servers**. The wizard asks for the type, version, name and settings, and you accept the Minecraft EULA.
+1. In **Servers**, click **Create**. On the page, pick the type, version and name, review the other options if you like, and check the Minecraft EULA box.
 2. On the Dashboard, click **START**. The app downloads what's missing (server and Java) and shows the console.
 3. Open **Connection**, choose how your friends will join and click **Copy address**.
 

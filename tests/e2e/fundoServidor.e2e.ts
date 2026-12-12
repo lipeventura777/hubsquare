@@ -4,7 +4,7 @@ import { type Locator, type Page } from '@playwright/test'
 import {
   area,
   biomaPadrao,
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   pagina,
   pastaServidor,
@@ -49,7 +49,7 @@ test('fundo do servidor: imagem, bioma, trocar de servidor, igual à instalaçã
   const a = await abrir()
   const j = a.janela
   const html = j.locator('html')
-  await criarPeloAssistente(j, 'Servidor Imagem', MC)
+  await criarServidorPelaTela(j, 'Servidor Imagem', MC)
 
   // Servidor 1: uma imagem minha, pelo painel. Vale em todas as telas dele.
   let painel = await abrirPainelFundo(j)
@@ -77,7 +77,7 @@ test('fundo do servidor: imagem, bioma, trocar de servidor, igual à instalaçã
 
   // Servidor 2: um bioma.
   await j.getByRole('button', { name: 'Criar servidor', exact: true }).click()
-  await criarPeloAssistente(j, 'Servidor Bioma', MC)
+  await criarServidorPelaTela(j, 'Servidor Bioma', MC)
   await expect(j.getByRole('heading', { name: 'Servidor Bioma', level: 1 })).toBeVisible()
   await expect(fundoDaJanela(j)).toHaveCount(0)
   painel = await abrirPainelFundo(j)

@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path'
 import { type Page } from '@playwright/test'
 import {
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   irParaRota,
   pagina,
@@ -69,7 +69,7 @@ test('engrenagem › Idioma / Language: troca na hora, sem reiniciar, com os for
 }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Idioma', MC)
+  await criarServidorPelaTela(j, 'Servidor Idioma', MC)
   const pid = a.app.process().pid
   // Um arquivo de 1.536 bytes: "1,5 KB" em português e "1.5 KB" em inglês.
   writeFileSync(join(pastaServidor(a.pasta, 'Servidor Idioma'), 'tamanho.txt'), 'x'.repeat(1536))
@@ -128,7 +128,7 @@ test('prints de todas as telas em português e em inglês, sem texto cortado', a
   test.setTimeout(30 * 60_000)
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Prints', MC)
+  await criarServidorPelaTela(j, 'Servidor Prints', MC)
   const falhas: string[] = []
   for (const [idioma, cartao] of [
     ['pt-BR', 'Português (Brasil)'],

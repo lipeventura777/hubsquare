@@ -1,4 +1,9 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import type {
+  OpcoesDaCriacao,
+  PedidoDeCriarInstalacao,
+  ResultadoDaCriacao
+} from '../shared/criarDeModRegras'
 import type { Fonte } from '../shared/fontes'
 import type { Idioma } from '../shared/i18n'
 import type { AcaoCentral } from '../shared/comandos'
@@ -627,8 +632,35 @@ const api = {
     ipcRenderer.invoke('instalacoes:versoes', loader),
   criarInstalacao: (pedido: PedidoInstalacao): Promise<Resultado<void>> =>
     ipcRenderer.invoke('instalacoes:criar', pedido),
-  criarInstalacaoDeModpack: (projetoId: string): Promise<Resultado<void>> =>
-    ipcRenderer.invoke('instalacoes:criarModpack', projetoId),
+  criarInstalacaoDeModpack: (
+    projetoId: string,
+    ajustes?: { nome: string; ram: number }
+  ): Promise<Resultado<void>> => ipcRenderer.invoke('instalacoes:criarModpack', projetoId, ajustes),
+  // Passo 71: criar a partir de um mod do Modrinth.
+  criarInstalacaoDeMod: (pedido: PedidoDeCriarInstalacao): Promise<Resultado<ResultadoDaCriacao>> =>
+    ipcRenderer.invoke('instalacoes:criarDeMod', pedido),
+  opcoesDaCriacao: (
+    projetoId: string,
+    tipo: 'mod' | 'modpack'
+  ): Promise<Resultado<OpcoesDaCriacao>> =>
+    ipcRenderer.invoke('criarDeMod:opcoes', projetoId, tipo),
+  instalarModNaInstalacao: (
+    instalacaoId: string,
+    projetoId: string
+  ): Promise<Resultado<ResultadoDaCriacao['falhaDoMod']>> =>
+    ipcRenderer.invoke('instalacoes:instalarModEm', instalacaoId, projetoId),
+  buscarExplorarParaCriar: (filtros: FiltrosExplorar): Promise<Resultado<ResultadoExplorar>> =>
+    ipcRenderer.invoke('criarDeMod:buscar', filtros),
+  detalhesParaCriar: (
+    id: string,
+    tipo: TipoConteudo,
+    fonte: Fonte
+  ): Promise<Resultado<DetalhesProjeto>> =>
+    ipcRenderer.invoke('criarDeMod:detalhes', id, tipo, fonte),
+  escolhaParaServidor: (
+    projetoId: string
+  ): Promise<Resultado<{ titulo: string; tipo: string; versao: string }>> =>
+    ipcRenderer.invoke('criarDeMod:servidor', projetoId),
   escolherEntrarDireto: (id: string, valor: boolean): Promise<Resultado<void>> =>
     ipcRenderer.invoke('instalacoes:entrarDireto', id, valor),
   editarInstalacao: (id: string, edicao: EdicaoInstalacao): Promise<Resultado<void>> =>

@@ -1,4 +1,4 @@
-import { criarPeloAssistente, expect, ligarServidorFalso, pagina, test } from './apoio'
+import { criarServidorPelaTela, expect, ligarServidorFalso, pagina, test } from './apoio'
 import type { Page } from '@playwright/test'
 import { MC } from './simulado'
 
@@ -14,7 +14,7 @@ test('sair com o Java travado: a janela volta com o Forçar, Continuar esperando
   test.setTimeout(200_000)
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Sair Travado', MC)
+  await criarServidorPelaTela(j, 'Sair Travado', MC)
   await ligarServidorFalso(a, [], [], null)
   await pagina(j, 'Painel')
   const botao = j.getByTestId('ligar-desligar')
@@ -56,7 +56,7 @@ test('reinício agendado com o Java travado: para de esperar, avisa e não relig
   test.setTimeout(300_000)
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Reinicio Travado', MC)
+  await criarServidorPelaTela(j, 'Reinicio Travado', MC)
   await ligarServidorFalso(a, [], [], null)
   await pagina(j, 'Painel')
   const botao = j.getByTestId('ligar-desligar')

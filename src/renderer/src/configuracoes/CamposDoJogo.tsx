@@ -18,13 +18,16 @@ export function CamposDoJogo({
   ram,
   mudar,
   nome,
-  icone = null
+  icone = null,
+  erros = {}
 }: {
   config: Configuracoes
   ram: LimitesRam
   mudar: <K extends keyof Configuracoes>(chave: K, valor: Configuracoes[K]) => void
   nome: string // para a prévia do MOTD
   icone?: string | null
+  // Passo 71b: erro ligado ao campo dele (a página Criar servidor abre "Mais opções" nele)
+  erros?: Partial<Record<'maxJogadores' | 'porta', string>>
 }): React.JSX.Element {
   return (
     <>
@@ -66,7 +69,15 @@ export function CamposDoJogo({
             value={config.maxJogadores}
             onChange={(e) => mudar('maxJogadores', e.target.valueAsNumber)}
             className="w-32"
+            id="campo-maxJogadores"
+            aria-invalid={!!erros.maxJogadores}
+            aria-describedby={erros.maxJogadores ? 'erro-maxJogadores' : undefined}
           />
+          {erros.maxJogadores && (
+            <span id="erro-maxJogadores" role="alert" className="text-xs text-perigo">
+              {erros.maxJogadores}
+            </span>
+          )}
         </label>
         <label className="flex flex-col gap-1 text-meta">
           {t('camposDoJogo.portaDoServidor')}
@@ -77,7 +88,15 @@ export function CamposDoJogo({
             value={config.porta}
             onChange={(e) => mudar('porta', e.target.valueAsNumber)}
             className="w-32"
+            id="campo-porta"
+            aria-invalid={!!erros.porta}
+            aria-describedby={erros.porta ? 'erro-porta' : undefined}
           />
+          {erros.porta && (
+            <span id="erro-porta" role="alert" className="text-xs text-perigo">
+              {erros.porta}
+            </span>
+          )}
           <span className="text-xs text-muted">{t('camposDoJogo.portaPadrao25565')}</span>
         </label>
       </Secao>

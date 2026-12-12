@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   instalacaoSalva,
   irParaRota,
@@ -28,7 +28,7 @@ async function rotuloIgualAoChip(j: Page, estado: string): Promise<void> {
 test('início: primeira vez, servidor desligado e ligado, backup que falta', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Casa', MC)
+  await criarServidorPelaTela(j, 'Servidor Casa', MC)
   // Rede local: tem endereço sem depender de túnel nem de internet.
   await j.evaluate(() => window.api.escolherModoConexao('lan'))
   const falso = await ligarServidorFalso(a)

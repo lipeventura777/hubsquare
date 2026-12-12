@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 import {
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   ligarServidorFalso,
   pagina,
@@ -32,7 +32,7 @@ async function preparar(
   nome: string,
   lista = JSON.stringify(LISTA)
 ): Promise<{ ler: (arquivo: string) => string; abrir: () => Promise<void> }> {
-  await criarPeloAssistente(j, nome, MC)
+  await criarServidorPelaTela(j, nome, MC)
   const servidor = pastaServidor(pasta, nome)
   writeFileSync(join(servidor, 'usercache.json'), JSON.stringify(CACHE))
   writeFileSync(join(servidor, 'whitelist.json'), lista)

@@ -731,6 +731,8 @@ export function Selecao({
   title,
   id,
   'aria-label': rotulo,
+  'aria-describedby': descricao,
+  'aria-invalid': invalido,
   estado,
   abrirParaBaixo = false
 }: React.SelectHTMLAttributes<HTMLSelectElement> & {
@@ -877,7 +879,8 @@ export function Selecao({
         role="combobox"
         aria-label={rotulo}
         aria-labelledby={rotulo || id ? undefined : linha?.rotulo}
-        aria-describedby={linha?.explicacao}
+        aria-describedby={descricao ?? linha?.explicacao}
+        aria-invalid={invalido}
         aria-haspopup="listbox"
         aria-expanded={aberto}
         aria-controls={`${base}-lista`}

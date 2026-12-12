@@ -16,7 +16,8 @@ import {
   type TipoConteudo
 } from '../../../shared/tipos'
 import { MensagemErro } from '../componentes/MensagemErro'
-import { IconeAtencao, IconeExplorar, IconeMods } from '../icones'
+import { IconeAtencao, IconeExplorar, IconeMods, IconeOk } from '../icones'
+import { motivoDeNaoServir } from '../../../shared/criarDeModRegras'
 import {
   Aviso,
   Botao,
@@ -181,9 +182,18 @@ export interface ExtrasExplorar {
   aoTrocarDestino?: () => void
   // Tipo, busca e fonte atravessam a troca de destino (o Explorar monta de novo).
   inicio?: { tipo: TipoConteudo; termo: string; fonte: Fonte }
-  aoMudarFiltros?: (f: { tipo: TipoConteudo; termo: string; fonte: Fonte }) => void
+  aoMudarFiltros?: (f: {
+    tipo: TipoConteudo
+    termo: string
+    fonte: Fonte
+    versao?: string | null
+  }) => void
   pendente?: ProjetoExplorar // escolhido antes do destino: o painel abre e a instalação segue
   aoInstalado?: () => void // aviso "Instalado em" da página
+  // Passo 71b: escolher um mod ou modpack para criar uma instalação ou servidor. Só Mods e Modpacks,
+  // só Modrinth, só busca, versão do Minecraft e ordem; vale junto com aoSemDestino (o clique
+  // entrega o projeto, nada é criado aqui). escolhidoId marca o card já escolhido.
+  modoEscolha?: { alvo: 'jogo' | 'servidor'; escolhidoId: string | null }
 }
 
 export function Explorar({
@@ -196,13 +206,15 @@ export function Explorar({
   inicio,
   aoMudarFiltros,
   pendente,
-  aoInstalado
+  aoInstalado,
+  modoEscolha: escolha
 }: {
   info: InfoServidor
   aoInstalar: () => Promise<void>
 } & ExtrasExplorar): React.JSX.Element {
   const api = useApi()
   const semDestino = !!aoSemDestino
+  const modoEscolha = !!escolha
   const { tipo: tipoDoAlvo, jogador } = info
   // Memorizados: o compilador do React assume que funções comuns podem mudar o objeto recebido.
   const perfil = useMemo(
@@ -212,15 +224,22 @@ export function Explorar({
   // Pela barra lateral, todos os tipos (o que o destino não aceita vira o estado vazio); travado,
   // só os que ele aceita. Modpack cria outro servidor ou instalação, então não entra no travado.
   const tipos = useMemo<TipoConteudo[]>(
-    () => (travado && perfil ? tiposAceitos(perfil, TIPOS_CONTEUDO) : [...TIPOS_CONTEUDO]),
-    [travado, perfil]
+    () =>
+      modoEscolha
+        ? ['mod', 'modpack']
+        : travado && perfil
+          ? tiposAceitos(perfil, TIPOS_CONTEUDO)
+          : [...TIPOS_CONTEUDO],
+    [travado, perfil, modoEscolha]
   )
   // O primeiro tipo que o destino aceita: o de partida e o atalho do estado vazio.
   const primeiroAceito = perfil ? tiposAceitos(perfil, tipos)[0] : undefined
   const tipoDoInicio =
     inicio && tipos.includes(inicio.tipo) ? inicio.tipo : (primeiroAceito ?? tipos[0] ?? 'mod')
   const fonteDoInicio =
-    inicio && fontesDe(tipoDoInicio, perfil).includes(inicio.fonte) ? inicio.fonte : 'modrinth'
+    inicio && !modoEscolha && fontesDe(tipoDoInicio, perfil).includes(inicio.fonte)
+      ? inicio.fonte
+      : 'modrinth'
   // O tamanho da página fica salvo por tela (ServSquare e PlaySquare).
   const [tamanhoSalvo, setTamanhoSalvo] = usePreferencia(
     `hubsquare:explorar-por-pagina:${info.jogador ? 'play' : 'serv'}`,
@@ -255,7 +274,7 @@ export function Explorar({
   // CurseForge sem a chave oficial no build (Fase L1): a aba dele fica apagada, com "em breve".
   const [temChave, setTemChave] = useState<boolean | null>(null)
   const fonte = filtros.fonte
-  const fontes = fontesDe(filtros.tipo, perfil)
+  const fontes: Fonte[] = modoEscolha ? ['modrinth'] : fontesDe(filtros.tipo, perfil)
   // O destino aceita o tipo? Sem destino ou modpack, sim (modpack cria outro destino).
   const aceitaTipo = !perfil || filtros.tipo === 'modpack' || aceita(filtros.tipo, perfil)
   const pronta = aceitaTipo && (fonte !== 'curseforge' || temChave === true)
@@ -270,8 +289,13 @@ export function Explorar({
     avisarFiltros.current = aoMudarFiltros
   })
   useEffect(() => {
-    avisarFiltros.current?.({ tipo: filtros.tipo, termo: filtros.termo, fonte })
-  }, [filtros.tipo, filtros.termo, fonte])
+    avisarFiltros.current?.({
+      tipo: filtros.tipo,
+      termo: filtros.termo,
+      fonte,
+      versao: filtros.versao
+    })
+  }, [filtros.tipo, filtros.termo, filtros.versao, fonte])
 
   // Opções reais da fonte (categorias e versões) para o tipo escolhido.
   useEffect(() => {
@@ -454,78 +478,140 @@ export function Explorar({
     .filter(Boolean)
     .join(' · ')
 
+  // Passo 71b: no modo escolha o card diz se serve ao alvo, marca o escolhido e só tem "Escolher".
+  const peEscolha = (p: ProjetoExplorar, e: NonNullable<typeof escolha>): React.JSX.Element => {
+    const motivo = motivoDeNaoServir(p.ambiente ?? null, e.alvo)
+    const marcado = e.escolhidoId === p.id
+    return (
+      <>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <NomeDaFonte fonte={p.fonte} />
+          {motivo ? (
+            <span id={`motivo-${p.id}`} className="text-sm text-warning">
+              <IconeAtencao className="mr-1 inline h-[1em] w-[1em] align-[-0.125em]" />
+              {t(
+                motivo === 'soDoJogador'
+                  ? 'criarDeMod.cardSoDoJogador'
+                  : 'criarDeMod.cardSoDoServidor'
+              )}
+            </span>
+          ) : marcado ? (
+            <span className="text-sm font-semibold text-accent">
+              <IconeOk className="mr-1 inline h-[1em] w-[1em] align-[-0.125em]" />
+              {t('criarDeMod.marcado')}
+            </span>
+          ) : (
+            p.ambiente && (
+              <span className="truncate text-sm text-texto-suave">
+                {NOMES_AMBIENTE[p.ambiente]}
+              </span>
+            )
+          )}
+        </span>
+        <Botao
+          tamanho="pequeno"
+          variante={marcado ? 'secundario' : 'primario'}
+          disabled={!!motivo}
+          aria-pressed={marcado}
+          aria-describedby={motivo ? `motivo-${p.id}` : undefined}
+          aria-label={`${t('criarDeMod.escolher')}: ${p.titulo}`}
+          onClick={() => aoSemDestino?.(p, filtros.tipo)}
+        >
+          {t('criarDeMod.escolher')}
+        </Botao>
+      </>
+    )
+  }
+
   const filtrosDoLado = (
     <aside
       aria-label={t('partesExplorar.filtros3')}
       className={`${filtrosAbertos ? 'flex' : 'hidden'} anim-item flex-col gap-5 rounded-(--raio-item) border border-borda bg-superficie p-4 @min-[64rem]/explorar:sticky @min-[64rem]/explorar:top-0 @min-[64rem]/explorar:flex @min-[64rem]/explorar:max-h-[calc(100vh-10rem)] @min-[64rem]/explorar:w-64 @min-[64rem]/explorar:shrink-0 @min-[64rem]/explorar:overflow-y-auto`}
     >
-      <GrupoFiltro titulo={t('explorar.versaoELoader')}>
-        <p className="text-corpo">{resumoVersao}</p>
-        {!semDestino && (
-          <p className="text-meta text-texto-suave">
-            {fraseDoTipo(filtros.tipo, info)}
-            {fonte === 'curseforge' && t('explorar.noCurseforgeArquivosQueO')}
-          </p>
-        )}
-        <button
-          type="button"
-          aria-expanded={mudarVersao}
-          onClick={() => setMudarVersao(!mudarVersao)}
-          className="self-start text-sm font-semibold text-accent underline-offset-2 passar:underline"
-        >
-          {mudarVersao ? t('explorar.pronto') : t('explorar.mudar')}
-        </button>
-        {mudarVersao && (
-          <div className="flex flex-col gap-3 pt-1">
-            <label className="flex flex-col gap-1 text-meta text-texto-suave">
-              {t('explorar.versaoDoMinecraft')}
-              <Selecao
-                aria-label={t('explorar.versaoDoMinecraft')}
-                value={filtros.versao ?? ''}
-                onChange={(e) => mudar({ versao: e.target.value || null })}
-              >
-                <option value="">{t('explorar.todas')}</option>
-                {(versoes ?? (semDestino ? [] : [info.versao])).map((v) => (
-                  <option key={v} value={v}>
-                    {v}
-                    {!semDestino && v === info.versao
-                      ? info.jogador
-                        ? t('explorar.daInstalacaoSufixo')
-                        : t('explorar.doServidor2')
-                      : ''}
-                  </option>
-                ))}
-              </Selecao>
-            </label>
-            {loadersDoFiltro(fonte, filtros.tipo).length > 0 && (
+      {modoEscolha ? (
+        <GrupoFiltro titulo={t('explorar.versaoDoMinecraft')}>
+          <Selecao
+            aria-label={t('explorar.versaoDoMinecraft')}
+            value={filtros.versao ?? ''}
+            onChange={(e) => mudar({ versao: e.target.value || null })}
+          >
+            <option value="">{t('explorar.todas')}</option>
+            {(versoes ?? []).map((v) => (
+              <option key={v} value={v}>
+                {v}
+              </option>
+            ))}
+          </Selecao>
+        </GrupoFiltro>
+      ) : (
+        <GrupoFiltro titulo={t('explorar.versaoELoader')}>
+          <p className="text-corpo">{resumoVersao}</p>
+          {!semDestino && (
+            <p className="text-meta text-texto-suave">
+              {fraseDoTipo(filtros.tipo, info)}
+              {fonte === 'curseforge' && t('explorar.noCurseforgeArquivosQueO')}
+            </p>
+          )}
+          <button
+            type="button"
+            aria-expanded={mudarVersao}
+            onClick={() => setMudarVersao(!mudarVersao)}
+            className="self-start text-sm font-semibold text-accent underline-offset-2 passar:underline"
+          >
+            {mudarVersao ? t('explorar.pronto') : t('explorar.mudar')}
+          </button>
+          {mudarVersao && (
+            <div className="flex flex-col gap-3 pt-1">
               <label className="flex flex-col gap-1 text-meta text-texto-suave">
-                {t('explorar.loader')}
+                {t('explorar.versaoDoMinecraft')}
                 <Selecao
-                  aria-label={t('explorar.loader')}
-                  value={filtros.loader ?? ''}
-                  onChange={(e) => mudar({ loader: e.target.value || null })}
+                  aria-label={t('explorar.versaoDoMinecraft')}
+                  value={filtros.versao ?? ''}
+                  onChange={(e) => mudar({ versao: e.target.value || null })}
                 >
-                  <option value="">{t('explorar.todos')}</option>
-                  {doServidor && (
-                    <option value="servidor">
-                      {info.jogador
-                        ? t('explorar.daInstalacaoLoader', { doServidor })
-                        : t('explorar.doServidor3', { doServidor })}
-                    </option>
-                  )}
-                  {loadersDoFiltro(fonte, filtros.tipo).map((l) => (
-                    <option key={l} value={l}>
-                      {nomeLoader(l)}
+                  <option value="">{t('explorar.todas')}</option>
+                  {(versoes ?? (semDestino ? [] : [info.versao])).map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                      {!semDestino && v === info.versao
+                        ? info.jogador
+                          ? t('explorar.daInstalacaoSufixo')
+                          : t('explorar.doServidor2')
+                        : ''}
                     </option>
                   ))}
                 </Selecao>
               </label>
-            )}
-          </div>
-        )}
-      </GrupoFiltro>
+              {loadersDoFiltro(fonte, filtros.tipo).length > 0 && (
+                <label className="flex flex-col gap-1 text-meta text-texto-suave">
+                  {t('explorar.loader')}
+                  <Selecao
+                    aria-label={t('explorar.loader')}
+                    value={filtros.loader ?? ''}
+                    onChange={(e) => mudar({ loader: e.target.value || null })}
+                  >
+                    <option value="">{t('explorar.todos')}</option>
+                    {doServidor && (
+                      <option value="servidor">
+                        {info.jogador
+                          ? t('explorar.daInstalacaoLoader', { doServidor })
+                          : t('explorar.doServidor3', { doServidor })}
+                      </option>
+                    )}
+                    {loadersDoFiltro(fonte, filtros.tipo).map((l) => (
+                      <option key={l} value={l}>
+                        {nomeLoader(l)}
+                      </option>
+                    ))}
+                  </Selecao>
+                </label>
+              )}
+            </div>
+          )}
+        </GrupoFiltro>
+      )}
 
-      {fonte === 'modrinth' && temAmbiente(filtros.tipo) && (
+      {!modoEscolha && fonte === 'modrinth' && temAmbiente(filtros.tipo) && (
         <GrupoFiltro titulo={t('explorar.ondeRoda')}>
           <OpcaoRadio
             nome="ambiente"
@@ -547,43 +633,49 @@ export function Explorar({
         </GrupoFiltro>
       )}
 
-      <GrupoFiltro titulo={t('explorar.outros')}>
-        {fonte === 'modrinth' && (
-          <CaixaSelecao marcada={filtros.codigoAberto} aoMudar={(v) => mudar({ codigoAberto: v })}>
-            {t('explorar.soCodigoAberto')}
-          </CaixaSelecao>
-        )}
-        {filtros.tipo !== 'modpack' && (
-          <CaixaSelecao
-            marcada={filtros.esconderInstalados}
-            aoMudar={(v) => mudar({ esconderInstalados: v })}
-          >
-            {t('explorar.esconderOQueJaEsta')}
-          </CaixaSelecao>
-        )}
-      </GrupoFiltro>
-
-      {grupos.map((g) => (
-        <GrupoFiltro key={g.grupo} titulo={nomeGrupo(g.grupo)}>
-          {g.nomes.map((c) => (
+      {!modoEscolha && (
+        <GrupoFiltro titulo={t('explorar.outros')}>
+          {fonte === 'modrinth' && (
             <CaixaSelecao
-              key={c}
-              marcada={filtros.categorias.includes(c)}
-              aoMudar={(v) =>
-                mudar({
-                  categorias: v
-                    ? umaCategoria
-                      ? [c]
-                      : [...filtros.categorias, c]
-                    : filtros.categorias.filter((x) => x !== c)
-                })
-              }
+              marcada={filtros.codigoAberto}
+              aoMudar={(v) => mudar({ codigoAberto: v })}
             >
-              {rotuloCategoria(c)}
+              {t('explorar.soCodigoAberto')}
             </CaixaSelecao>
-          ))}
+          )}
+          {filtros.tipo !== 'modpack' && (
+            <CaixaSelecao
+              marcada={filtros.esconderInstalados}
+              aoMudar={(v) => mudar({ esconderInstalados: v })}
+            >
+              {t('explorar.esconderOQueJaEsta')}
+            </CaixaSelecao>
+          )}
         </GrupoFiltro>
-      ))}
+      )}
+
+      {!modoEscolha &&
+        grupos.map((g) => (
+          <GrupoFiltro key={g.grupo} titulo={nomeGrupo(g.grupo)}>
+            {g.nomes.map((c) => (
+              <CaixaSelecao
+                key={c}
+                marcada={filtros.categorias.includes(c)}
+                aoMudar={(v) =>
+                  mudar({
+                    categorias: v
+                      ? umaCategoria
+                        ? [c]
+                        : [...filtros.categorias, c]
+                      : filtros.categorias.filter((x) => x !== c)
+                  })
+                }
+              >
+                {rotuloCategoria(c)}
+              </CaixaSelecao>
+            ))}
+          </GrupoFiltro>
+        ))}
     </aside>
   )
 
@@ -639,17 +731,19 @@ export function Explorar({
             aoMudar={trocarTipo}
             className="flex-wrap"
           />
-          <div className="flex flex-wrap items-center gap-3">
-            <span aria-hidden="true" className="text-meta text-texto-suave">
-              {t('explorar.fonte')}
-            </span>
-            <Segmentado
-              rotulo={t('explorar.fonte')}
-              opcoes={abasDeFonte}
-              valor={fonte}
-              aoMudar={(f) => fonte !== f && trocarFonte(f)}
-            />
-          </div>
+          {!modoEscolha && (
+            <div className="flex flex-wrap items-center gap-3">
+              <span aria-hidden="true" className="text-meta text-texto-suave">
+                {t('explorar.fonte')}
+              </span>
+              <Segmentado
+                rotulo={t('explorar.fonte')}
+                opcoes={abasDeFonte}
+                valor={fonte}
+                aoMudar={(f) => fonte !== f && trocarFonte(f)}
+              />
+            </div>
+          )}
         </div>
         {cfEmBreve && fontes.includes('curseforge') && (
           <p className="text-meta text-texto-suave">{t('explorar.paraProcurarNoCurseforgeO')}</p>
@@ -665,7 +759,12 @@ export function Explorar({
           info={info}
           focarAcao={focarAcao}
           iniciar={iniciar}
-          aoPedirDestino={aoSemDestino && (() => aoSemDestino(aberto, filtros.tipo))}
+          aoPedirDestino={
+            aoSemDestino && !modoEscolha ? () => aoSemDestino(aberto, filtros.tipo) : undefined
+          }
+          aoEscolher={
+            aoSemDestino && modoEscolha ? () => aoSemDestino(aberto, filtros.tipo) : undefined
+          }
           aoFechar={() => setAberto(null)}
           aoMudar={async (instalado) => {
             guardadas.clear() // o "Instalado" das páginas guardadas mudou
@@ -810,6 +909,7 @@ export function Explorar({
                       })}
                       descricao={p.descricao}
                       vista={vista}
+                      marcado={modoEscolha && escolha?.escolhidoId === p.id}
                       aoAbrir={() => abrir(p)}
                       etiquetas={
                         vista === 'grade' &&
@@ -822,44 +922,48 @@ export function Explorar({
                         )
                       }
                       pe={
-                        <>
-                          <span className="flex min-w-0 flex-col gap-0.5">
-                            <NomeDaFonte fonte={p.fonte} />
-                            {p.instalado ? (
-                              <span className="text-sm font-semibold text-accent">
-                                {filtros.tipo === 'shader'
-                                  ? t('explorar.noPacote')
-                                  : t('explorar.jaInstalado')}
-                              </span>
-                            ) : p.ambiente === 'jogador' &&
-                              filtros.tipo !== 'shader' &&
-                              !info.jogador ? (
-                              // O aviso fica no cartão afetado: este não vai para o servidor.
-                              <span className="text-sm text-warning">
-                                <IconeAtencao className="mr-1 inline h-[1em] w-[1em] align-[-0.125em]" />
-                                {t('explorar.soDoJogador')}
-                              </span>
-                            ) : (
-                              p.ambiente && (
-                                <span className="truncate text-sm text-texto-suave">
-                                  {NOMES_AMBIENTE[p.ambiente]}
+                        escolha ? (
+                          peEscolha(p, escolha)
+                        ) : (
+                          <>
+                            <span className="flex min-w-0 flex-col gap-0.5">
+                              <NomeDaFonte fonte={p.fonte} />
+                              {p.instalado ? (
+                                <span className="text-sm font-semibold text-accent">
+                                  {filtros.tipo === 'shader'
+                                    ? t('explorar.noPacote')
+                                    : t('explorar.jaInstalado')}
                                 </span>
-                              )
-                            )}
-                          </span>
-                          <Botao
-                            tamanho="pequeno"
-                            variante={p.instalado ? 'secundario' : 'primario'}
-                            aria-label={`${p.instalado ? t('explorar.detalhes') : t('explorar.instalar')}: ${p.titulo}`}
-                            onClick={() =>
-                              aoSemDestino && !p.instalado
-                                ? aoSemDestino(p, filtros.tipo)
-                                : abrir(p, !p.instalado)
-                            }
-                          >
-                            {p.instalado ? t('explorar.detalhes') : t('explorar.instalar')}
-                          </Botao>
-                        </>
+                              ) : p.ambiente === 'jogador' &&
+                                filtros.tipo !== 'shader' &&
+                                !info.jogador ? (
+                                // O aviso fica no cartão afetado: este não vai para o servidor.
+                                <span className="text-sm text-warning">
+                                  <IconeAtencao className="mr-1 inline h-[1em] w-[1em] align-[-0.125em]" />
+                                  {t('explorar.soDoJogador')}
+                                </span>
+                              ) : (
+                                p.ambiente && (
+                                  <span className="truncate text-sm text-texto-suave">
+                                    {NOMES_AMBIENTE[p.ambiente]}
+                                  </span>
+                                )
+                              )}
+                            </span>
+                            <Botao
+                              tamanho="pequeno"
+                              variante={p.instalado ? 'secundario' : 'primario'}
+                              aria-label={`${p.instalado ? t('explorar.detalhes') : t('explorar.instalar')}: ${p.titulo}`}
+                              onClick={() =>
+                                aoSemDestino && !p.instalado
+                                  ? aoSemDestino(p, filtros.tipo)
+                                  : abrir(p, !p.instalado)
+                              }
+                            >
+                              {p.instalado ? t('explorar.detalhes') : t('explorar.instalar')}
+                            </Botao>
+                          </>
+                        )
                       }
                     />
                   ))}

@@ -1,4 +1,4 @@
-import { area, criarPeloAssistente, expect, pagina, pularTour, test } from './apoio'
+import { area, criarServidorPelaTela, expect, pagina, pularTour, test } from './apoio'
 import { MC } from './simulado'
 
 // Passo 35: a janela só mostra a página do app, links de domínio desconhecido pedem confirmação
@@ -83,7 +83,7 @@ test('soltar um arquivo fora das áreas de soltar não faz nada, e as áreas seg
 }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Solta', MC)
+  await criarServidorPelaTela(j, 'Servidor Solta', MC)
   const inicial = j.url()
 
   // Um ouvinte no #root roda depois dos das áreas (React) e antes do da janela: ele diz se a área

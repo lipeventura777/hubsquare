@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { criarPeloAssistente, expect, pagina, pastaServidor, test } from './apoio'
+import { criarServidorPelaTela, expect, pagina, pastaServidor, test } from './apoio'
 import { MC } from './simulado'
 
 // Passo 39: Opções › Gerais, ícone e MOTD. O ícone escolhido vira o server-icon.png de 64×64 e o
@@ -24,7 +24,7 @@ test('ícone e MOTD: trocar os dois grava server-icon.png e o motd do server.pro
 }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Icone', MC)
+  await criarServidorPelaTela(j, 'Servidor Icone', MC)
   const servidor = pastaServidor(a.pasta, 'Servidor Icone')
   const arquivoPng = join(a.pasta, 'icone-de-exemplo.png')
   writeFileSync(arquivoPng, PNG_2X2)

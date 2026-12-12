@@ -119,6 +119,14 @@ export function passoHorario(
   return m.avisou1 === null ? aviso1 : { marca: m, acao: null }
 }
 
+// Passo 70 (D): se o desligar do fim da janela falhar, o app tenta de novo na próxima verificação,
+// até esta quantidade de vezes na mesma janela. Depois disso o registro de ações fica com a falha.
+export const TENTATIVAS_DO_FIM = 3
+
+export function aposFalhaDoFim(m: MarcaHorario, falhas: number): MarcaHorario {
+  return falhas < TENTATIVAS_DO_FIM ? { ...m, fimFeito: false } : m
+}
+
 // Passo 67 (B2): a janela tratada fica em horario.json (pasta de dados), para "liga uma vez por
 // janela" valer também depois de fechar e abrir o app. Só vale para o mesmo servidor.
 export function marcaGuardada(d: unknown, id: string): MarcaHorario {

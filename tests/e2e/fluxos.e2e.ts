@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import {
   amigoAceita,
   area,
-  criarPeloAssistente as assistente,
+  criarServidorPelaTela as assistente,
   donoComConvite,
   expect,
   pagina,
@@ -27,12 +27,12 @@ import { arquivosFalsos, MC } from './simulado'
 
 // Fluxos rápidos (Fase M3): sem internet, cada um numa pasta de teste nova.
 
-const criarPeloAssistente = (j: Page, nome: string): Promise<void> => assistente(j, nome, MC)
+const criarServidorPelaTela = (j: Page, nome: string): Promise<void> => assistente(j, nome, MC)
 
 test('abre e troca entre ServSquare e PlaySquare', async ({ abrir }) => {
   const { janela: j } = await abrir()
   // Na primeira abertura só existe o assistente; as áreas aparecem com um servidor criado.
-  await criarPeloAssistente(j, 'Servidor Teste')
+  await criarServidorPelaTela(j, 'Servidor Teste')
   await area(j, 'PlaySquare')
   await expect(j.locator('[data-nav="Jogar"]')).toHaveAttribute('aria-current', 'page')
   await area(j, 'ServSquare')
@@ -41,7 +41,7 @@ test('abre e troca entre ServSquare e PlaySquare', async ({ abrir }) => {
 
 test('cria um servidor Paper pelo assistente', async ({ abrir }) => {
   const a = await abrir()
-  await criarPeloAssistente(a.janela, 'Servidor Teste')
+  await criarServidorPelaTela(a.janela, 'Servidor Teste')
   const pasta = pastaServidor(a.pasta, 'Servidor Teste')
   const info = JSON.parse(readFileSync(join(pasta, 'hubsquare.json'), 'utf8'))
   expect(info).toMatchObject({ nome: 'Servidor Teste', tipo: 'paper', versao: MC, java: 21 })
@@ -57,7 +57,7 @@ test('cria um servidor Paper pelo assistente', async ({ abrir }) => {
 test('apaga um plugin e desfaz', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Mods')
+  await criarServidorPelaTela(j, 'Servidor Mods')
   const plugins = join(pastaServidor(a.pasta, 'Servidor Mods'), 'plugins')
   mkdirSync(plugins, { recursive: true })
   copyFileSync(arquivosFalsos().caminhoPlugin, join(plugins, 'PluginDeTeste-1.0.0.jar'))
@@ -76,7 +76,7 @@ test('apaga um plugin e desfaz', async ({ abrir }) => {
 test('backup antes de trocar o software e restaurar', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Backup')
+  await criarServidorPelaTela(j, 'Servidor Backup')
   // Um mundo pequeno (o servidor nunca liga no teste rápido).
   const mundo = join(pastaServidor(a.pasta, 'Servidor Backup'), 'world')
   mkdirSync(mundo, { recursive: true })
@@ -104,7 +104,7 @@ test('JOGAR abre só o launcher simulado, com o perfil novo e os antigos intacto
   let perfisAntes: Record<string, unknown> = {}
   const a = await abrir('dono', (p) => (perfisAntes = prepararLauncherFalso(p)))
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Jogar')
+  await criarServidorPelaTela(j, 'Servidor Jogar')
   await area(j, 'PlaySquare')
   await pagina(j, 'Jogar')
   await j.getByRole('button', { name: /^(JOGAR|ATUALIZAR E JOGAR)$/ }).click()
@@ -130,7 +130,7 @@ test('JOGAR abre só o launcher simulado, com o perfil novo e os antigos intacto
 test('cria servidor a partir de um modpack pequeno (.mrpack)', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Primeiro')
+  await criarServidorPelaTela(j, 'Primeiro')
   await j.locator('[data-nav="Servidores"]').click()
   await importarPor(j, 'A partir de um modpack')
   await a.escolherArquivo(arquivosFalsos().caminhoMrpack)
@@ -205,7 +205,7 @@ test('aparência: migra o tema antigo, troca o bioma, o tema e o banner por inst
     reduzirAnimacoes: true
   })
 
-  await criarPeloAssistente(j, 'Servidor Visual')
+  await criarServidorPelaTela(j, 'Servidor Visual')
   // Passo 57: o bioma do app fica na linha Fundo da seção Aparência.
   await pagina(j, 'Aparência', 'Fundo')
   await j.getByRole('radio', { name: 'Nether' }).click()

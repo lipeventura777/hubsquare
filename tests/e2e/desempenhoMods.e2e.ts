@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { criarPeloAssistente, expect, pagina, pastaServidor, test } from './apoio'
+import { criarServidorPelaTela, expect, pagina, pastaServidor, test } from './apoio'
 import { MC } from './simulado'
 import { metadadosDeTeste, zipDeTeste, type LoaderDeTeste } from '../zipDeTeste'
 import type { ListaInstalados, Progresso, Resultado } from '../../src/shared/tipos'
@@ -14,7 +14,7 @@ const LOADERS: LoaderDeTeste[] = ['forgeAntigo', 'forge', 'neoforge', 'fabric']
 test('análise de 150 .jar: mostra a contagem e chega à lista certa', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Grande', MC)
+  await criarServidorPelaTela(j, 'Grande', MC)
   const plugins = join(pastaServidor(a.pasta, 'Grande'), 'plugins')
   mkdirSync(plugins, { recursive: true })
   const esperados: string[] = []
@@ -88,7 +88,7 @@ test('Explorar: um pedido por busca e a busca antiga não troca a lista', async 
   })
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Busca', MC)
+  await criarServidorPelaTela(j, 'Busca', MC)
   await pagina(j, 'Mods', 'Explorar')
   await expect(j.getByText('Projeto 1', { exact: true })).toBeVisible()
 

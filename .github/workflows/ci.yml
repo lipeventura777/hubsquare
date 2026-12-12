@@ -62,5 +62,5 @@ jobs:
           name: resultados-e2e
           path: .teste/resultados/
           retention-days: 7
-      - name: npm audit (informativo)
-        run: npm audit --audit-level=high
+      - name: npm audit (só o que vai no instalador)
+        run: node scripts/auditar-instalador.mjs

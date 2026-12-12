@@ -2,7 +2,7 @@ import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 import {
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   filtrarConteudo,
   instalacaoSalva,
@@ -38,7 +38,7 @@ test('Servidores e Conteúdo do servidor: colunas, abas, ativar, remover e Adici
 }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Lista', MC)
+  await criarServidorPelaTela(j, 'Servidor Lista', MC)
   const plugins = join(pastaServidor(a.pasta, 'Servidor Lista'), 'plugins')
   mkdirSync(plugins, { recursive: true })
   copyFileSync(arquivosFalsos().caminhoPlugin, join(plugins, 'PluginDeTeste-1.0.0.jar'))

@@ -57,17 +57,23 @@ function mudar(nova: QuedaServidor | null): void {
     .catch(registrarErro('religar.ts', 'guardar o aviso de queda'))
 }
 
+// Duas leituras ao mesmo tempo esperam a mesma leitura do arquivo: a segunda não devolve o null
+// de antes de o arquivo ser lido (Passo 70).
+let leitura: Promise<void> | null = null
+
 export async function lerQueda(): Promise<QuedaServidor | null> {
   if (!carregada) {
     carregada = true
     const antes = versao
-    const lida = quedaGuardada(
-      await readFile(arquivoQueda(), 'utf8')
-        .then((s) => JSON.parse(s) as unknown)
-        .catch(() => null)
-    )
-    if (antes === versao) queda = lida
+    leitura = readFile(arquivoQueda(), 'utf8')
+      .then((s) => JSON.parse(s) as unknown)
+      .catch(() => null)
+      .then((x) => {
+        const lida = quedaGuardada(x)
+        if (antes === versao) queda = lida
+      })
   }
+  await leitura
   return queda
 }
 

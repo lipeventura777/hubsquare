@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { criarPeloAssistente, expect, pagina, pastaServidor, test } from './apoio'
+import { criarServidorPelaTela, expect, pagina, pastaServidor, test } from './apoio'
 import { MC } from './simulado'
 
 // Passo 39: Arquivos. Navega por uma pasta, edita e salva um arquivo de texto (confere no disco) e
@@ -11,7 +11,7 @@ test('arquivos: navega, edita e salva um texto e recusa sair da pasta do servido
 }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Arquivos', MC)
+  await criarServidorPelaTela(j, 'Servidor Arquivos', MC)
   const servidor = pastaServidor(a.pasta, 'Servidor Arquivos')
   mkdirSync(join(servidor, 'config'), { recursive: true })
   writeFileSync(join(servidor, 'config', 'ajustes.txt'), 'volume=1\n')

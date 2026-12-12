@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   ligarServidorFalso,
   pagina,
@@ -83,7 +83,7 @@ const TRAVAMENTO = {
 
 async function criarServidorDoPack(a: AppDeTeste, pack: string): Promise<string> {
   const j = a.janela
-  await criarPeloAssistente(j, 'Primeiro')
+  await criarServidorPelaTela(j, 'Primeiro')
   await j.locator('[data-nav="Servidores"]').click()
   await importarPor(j, 'A partir de um modpack')
   await a.escolherArquivo(pack)

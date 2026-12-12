@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { area, criarPeloAssistente, expect, pagina, test } from './apoio'
+import { area, criarServidorPelaTela, expect, pagina, test } from './apoio'
 import { MC } from './simulado'
 
 // Fase V5: os sete biomas novos. Prints da tela Jogar e do Painel em cada um, a folha com as doze
@@ -27,7 +27,7 @@ for (const bioma of NOVOS) {
     })
     const j = a.janela
     await expect(j.locator('html')).toHaveAttribute('data-bioma', bioma)
-    await criarPeloAssistente(j, 'Servidor Bioma', MC)
+    await criarServidorPelaTela(j, 'Servidor Bioma', MC)
     await j.waitForTimeout(400) // animação de entrada da tela
     await j.screenshot({ path: join(PRINTS, `${bioma}-painel.png`) })
     await area(j, 'PlaySquare')
@@ -43,7 +43,7 @@ test('doze biomas na escolha de fundo do app e da instalação, sem desfoque nos
   mkdirSync(PRINTS, { recursive: true })
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Doze', MC)
+  await criarServidorPelaTela(j, 'Servidor Doze', MC)
   const html = j.locator('html')
 
   await pagina(j, 'Aparência', 'Fundo')

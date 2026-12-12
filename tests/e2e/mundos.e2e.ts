@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { criarPeloAssistente, expect, pagina, pastaServidor, test } from './apoio'
+import { criarServidorPelaTela, expect, pagina, pastaServidor, test } from './apoio'
 import { MC } from './simulado'
 
 // Passo 39: Mundos. Importa uma pasta de mundo de exemplo (copiada para o servidor) e torna o
@@ -9,7 +9,7 @@ import { MC } from './simulado'
 test('mundos: importa um mundo e troca o mundo ativo', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Mundos', MC)
+  await criarServidorPelaTela(j, 'Servidor Mundos', MC)
   const servidor = pastaServidor(a.pasta, 'Servidor Mundos')
 
   // Um mundo "de fora": pasta com level.dat e um pedaço de região, longe da pasta do servidor.

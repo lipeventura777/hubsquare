@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { area, criarPeloAssistente, expect, pagina, test } from './apoio'
+import { area, criarServidorPelaTela, expect, pagina, test } from './apoio'
 import { MC } from './simulado'
 
 // Fase V6: os sete biomas novos vivos. Para cada um, uma "gravação" (8 quadros, 1 s entre eles,
@@ -73,7 +73,7 @@ test('Jogar: troca suave entre dois biomas novos no fundo da instalação', asyn
   mkdirSync(PRINTS, { recursive: true })
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Troca', MC)
+  await criarServidorPelaTela(j, 'Servidor Troca', MC)
   await area(j, 'PlaySquare')
   await pagina(j, 'Jogar')
   const indice = join(a.pasta, 'appData', 'HubSquare', 'instalacoes.json')

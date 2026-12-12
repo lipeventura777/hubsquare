@@ -141,6 +141,8 @@ async function copiar(id: unknown): Promise<string> {
     delete info.idFixo
     delete info.emprestado
     delete info.copiaExtra
+    // O horário de ligar e desligar não vai ligado: a cópia não pode ligar sozinha no horário do original.
+    if (info.automacao?.horario) info.automacao.horario.ligado = false
     delete info.id
     delete info.pasta
     info.nome = plano.nome

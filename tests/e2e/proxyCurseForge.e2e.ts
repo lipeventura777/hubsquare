@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Page } from '@playwright/test'
-import { criarPeloAssistente, expect, pagina, test } from './apoio'
+import { criarServidorPelaTela, expect, pagina, test } from './apoio'
 import { HOST_PROXY, MC, ligarCurseForge, type Simulado } from './simulado'
 
 // Passo 38: o app fala com o CurseForge só pelo proxy (o simulado faz o papel dele). O CurseForge
@@ -41,7 +41,7 @@ test('proxy sem a chave ({"ativo": false}): CurseForge em breve e nenhuma busca'
   simulado
 }) => {
   const a = await abrir()
-  await criarPeloAssistente(a.janela, 'Servidor Proxy', MC)
+  await criarServidorPelaTela(a.janela, 'Servidor Proxy', MC)
   await abrirCurseForge(a.janela)
   await expect(a.janela.getByText(/CurseForge em breve/)).toBeVisible()
   await a.janela.waitForTimeout(1000)
@@ -53,7 +53,7 @@ test('proxy sem a chave ({"ativo": false}): CurseForge em breve e nenhuma busca'
 test('proxy fora do ar (erro ou sem resposta): continua em breve', async ({ abrir, simulado }) => {
   simulado!.responder(`${HOST_PROXY}/status`, () => ({ status: 500, json: { erro: 'fora' } }))
   const a = await abrir()
-  await criarPeloAssistente(a.janela, 'Servidor Proxy', MC)
+  await criarServidorPelaTela(a.janela, 'Servidor Proxy', MC)
   await abrirCurseForge(a.janela)
   await expect(a.janela.getByText(/CurseForge em breve/)).toBeVisible()
 })
@@ -65,7 +65,7 @@ test('proxy com a chave ({"ativo": true}): libera o CurseForge e a busca funcion
   ligarCurseForge(simulado!)
   buscaDoProxy(simulado!)
   const a = await abrir()
-  await criarPeloAssistente(a.janela, 'Servidor Proxy', MC)
+  await criarServidorPelaTela(a.janela, 'Servidor Proxy', MC)
   await abrirCurseForge(a.janela, true)
   await expect(a.janela.getByText('JEI 1', { exact: true })).toBeVisible()
   await expect(a.janela.getByText(/^Mostrando /)).toHaveText('Mostrando 1–24 de 200')

@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   area,
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   instalacaoSalva,
   ligarServidorFalso,
@@ -87,7 +87,7 @@ test('servidores: o meu servidor aparece desligado, ligado com os jogadores e ab
 }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Lista', MC)
+  await criarServidorPelaTela(j, 'Servidor Lista', MC)
   const servidor = await ligarServidorFalso(a)
   await area(j, 'PlaySquare')
   await j.clock.install()

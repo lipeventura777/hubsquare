@@ -225,7 +225,8 @@ export function CardProjeto({
   aoAbrir,
   selecao,
   acoes,
-  pe
+  pe,
+  marcado = false
 }: {
   icone: string | null
   titulo: string
@@ -236,6 +237,7 @@ export function CardProjeto({
   aoAbrir: () => void
   selecao?: { marcada: boolean; aoMudar: (v: boolean) => void }
   acoes?: React.ReactNode
+  marcado?: boolean // Passo 71b: o card escolhido para criar (borda e texto, não só cor)
   pe?: React.ReactNode // Passo 56: onde roda e Instalar (embaixo na grade, à direita na lista)
 }): React.JSX.Element {
   const grade = vista === 'grade'
@@ -244,8 +246,8 @@ export function CardProjeto({
       <div
         className={`flex h-full gap-3 transition-colors duration-(--dur-fast) ${
           grade
-            ? 'flex-col rounded-(--raio-item) border border-borda bg-superficie p-4 passar:border-texto-suave'
-            : 'items-center px-3 py-2 hover:bg-panel-2'
+            ? `flex-col rounded-(--raio-item) border bg-superficie p-4 ${marcado ? 'border-2 border-accent' : 'border-borda passar:border-texto-suave'}`
+            : `items-center px-3 py-2 hover:bg-panel-2 ${marcado ? 'border-l-4 border-accent bg-panel-2' : ''}`
         }`}
       >
         <div className="flex min-w-0 flex-1 items-start gap-3">

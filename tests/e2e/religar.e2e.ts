@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
-import { criarPeloAssistente, expect, pagina, test } from './apoio'
+import { criarServidorPelaTela, expect, pagina, test } from './apoio'
 
 // Passo 63 (@lento): Paper e Java de verdade. Mede quanto tempo passa entre o Desligar e o
 // Ligar voltar a funcionar, separando o Java salvando o mundo (normal) do que é do app (backup,
@@ -18,7 +18,7 @@ test('@lento desligar até poder religar, com o Paper de verdade', async ({ abri
   expect(await portaLivre(25565), 'a porta 25565 está em uso').toBe(true)
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Religar', undefined, true)
+  await criarServidorPelaTela(j, 'Religar', undefined, true)
   await pagina(j, 'Painel')
   // O console da tela some com o servidor desligado: o texto vem do processo principal.
   const texto = (): Promise<string> =>

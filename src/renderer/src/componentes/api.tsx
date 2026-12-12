@@ -13,6 +13,18 @@ export function useApi(): Api {
   return useContext(Contexto) ?? window.api
 }
 
+// Passo 71: troca só algumas chamadas (o Explorar de "criar a partir de um mod" roda sem alvo).
+export function ApiComPartes({
+  partes,
+  children
+}: {
+  partes: Partial<Api>
+  children: React.ReactNode
+}): React.JSX.Element {
+  const api = useMemo(() => ({ ...window.api, ...partes }), [partes])
+  return <Contexto.Provider value={api}>{children}</Contexto.Provider>
+}
+
 export function ApiDaInstalacao({
   id,
   children

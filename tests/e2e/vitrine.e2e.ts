@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Locator, type Page } from '@playwright/test'
-import { area, criarPeloAssistente, expect, pagina, test, type AppDeTeste } from './apoio'
+import { area, criarServidorPelaTela, expect, pagina, test, type AppDeTeste } from './apoio'
 import { MC } from './simulado'
 
 // Fase V11: modo vitrine no Jogar (o Passo 58 tirou a vitrine da Visão geral do servidor). O fundo do app é a mesma instância antes, durante
@@ -83,7 +83,7 @@ test('vitrine: barra lateral compactável, olho no bloco, lembra ao reabrir, Esc
   mkdirSync(PRINTS, { recursive: true })
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Vitrine', MC)
+  await criarServidorPelaTela(j, 'Servidor Vitrine', MC)
   // Passo 58: a Visão geral do servidor segue o mockup, sem banner nem vitrine.
   await pagina(j, 'Painel')
   await expect(j.getByRole('button', { name: 'Esconder painel' })).toHaveCount(0)
@@ -138,7 +138,7 @@ test('vitrine no Jogar: o fundo é a mesma instância, JOGAR no bloco e Esc', as
   mkdirSync(PRINTS, { recursive: true })
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Jogo', MC)
+  await criarServidorPelaTela(j, 'Servidor Jogo', MC)
   await area(j, 'PlaySquare')
   await pagina(j, 'Jogar')
   await guardarFundo(j)
@@ -227,7 +227,7 @@ for (const [nome, aparencia, imagem] of [
     mkdirSync(PRINTS, { recursive: true })
     const a = await abrirCom(abrir, nome, aparencia, imagem)
     const j = a.janela
-    await criarPeloAssistente(j, `Servidor ${nome}`, MC)
+    await criarServidorPelaTela(j, `Servidor ${nome}`, MC)
     for (const [area_, tela, arquivo] of [['PlaySquare', 'Jogar', 'jogar']] as const) {
       await area(j, area_)
       await pagina(j, tela)

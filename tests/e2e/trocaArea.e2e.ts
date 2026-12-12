@@ -1,7 +1,7 @@
 import { type Page } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { criarPeloAssistente, expect, test } from './apoio'
+import { criarServidorPelaTela, expect, test } from './apoio'
 import { MC } from './simulado'
 
 // Passo 54: a troca Serv/Play virou os grupos ServSquare e PlaySquare da barra lateral. Nos cinco
@@ -31,7 +31,7 @@ for (const bioma of BIOMAS) {
       writeFileSync(join(dados, 'aparencia.json'), JSON.stringify({ bioma, vidroLeve: false }))
     })
     const j = a.janela
-    await criarPeloAssistente(j, 'Servidor Abas', MC)
+    await criarServidorPelaTela(j, 'Servidor Abas', MC)
     const barra = j.getByTestId('barra-lateral')
     const servidores = j.locator('[data-nav="Servidores"]')
     const jogar = j.locator('[data-nav="Jogar"]')

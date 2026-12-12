@@ -7,7 +7,7 @@ import {
   type ModpackBusca,
   type Progresso
 } from '../../../shared/tipos'
-import { BarraDeEtapas } from '../assistente/Assistente'
+import { BarraDeEtapas } from '../componentes/BarraDeEtapas'
 import { MensagemErro } from '../componentes/MensagemErro'
 import { IconeMods } from '../icones'
 import { classesBotao } from '../componentes/estilos'

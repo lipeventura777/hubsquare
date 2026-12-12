@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { criarPeloAssistente, expect, irParaRota, test } from './apoio'
+import { criarServidorPelaTela, expect, irParaRota, test } from './apoio'
 import type { Rota } from '../../src/shared/navegacaoRegras'
 import { MC } from './simulado'
 
@@ -48,7 +48,7 @@ test('acessibilidade: botões com nome e 130% em 1024 × 640 sem passar da largu
   test.setTimeout(6 * 60_000)
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Vila dos Amigos', MC)
+  await criarServidorPelaTela(j, 'Vila dos Amigos', MC)
 
   for (const rota of TELAS) {
     await irParaRota(j, rota)

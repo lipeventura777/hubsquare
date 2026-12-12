@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { criarPeloAssistente, expect, ligarServidorFalso, pagina, test } from './apoio'
+import { criarServidorPelaTela, expect, ligarServidorFalso, pagina, test } from './apoio'
 import { RESPOSTAS_DOS_COMANDOS, semearComandos } from './comandosFalsos'
 import { MC } from './simulado'
 
@@ -12,7 +12,7 @@ test('console: manda comando, vê a resposta, usa o histórico, o autocompletar 
 }) => {
   const a = await abrir('app', semearComandos)
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Console', MC)
+  await criarServidorPelaTela(j, 'Servidor Console', MC)
   const servidor = await ligarServidorFalso(a, RESPOSTAS_DOS_COMANDOS)
   await pagina(j, 'Painel')
   await j.getByRole('button', { name: 'Ligar', exact: true }).click()

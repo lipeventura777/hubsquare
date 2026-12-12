@@ -14,7 +14,7 @@ import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 import {
   amigoAceita,
-  criarPeloAssistente,
+  criarServidorPelaTela,
   donoComConvite,
   expect,
   pagina,
@@ -166,9 +166,9 @@ test('passar o servidor: sem segredos, outro PC hospeda, volta e atualiza o orig
   const jb = bia.janela
   await pularTour(jb)
   await jb.locator('[data-passo="servidor"]').getByRole('button', { name: 'Criar' }).click()
-  await expect(jb.getByText('Que tipo de servidor?')).toBeVisible()
+  await expect(jb.getByTestId('criar-servidor')).toBeVisible()
   await bia.escolherArquivo(ida)
-  await jb.getByRole('button', { name: 'Receber servidor (.hubserver)' }).click()
+  await jb.getByRole('button', { name: 'Recebi um servidor de um amigo (.hubserver)' }).click()
   const receber = jb.getByRole('dialog')
   await expect(receber).toContainText('meu-plugin.jar')
   await expect(receber.getByLabel('Nome do servidor')).toHaveValue(NOME)
@@ -251,9 +251,9 @@ async function receberNoAssistente(
   const jb = b.janela
   await pularTour(jb)
   await jb.locator('[data-passo="servidor"]').getByRole('button', { name: 'Criar' }).click()
-  await expect(jb.getByText('Que tipo de servidor?')).toBeVisible()
+  await expect(jb.getByTestId('criar-servidor')).toBeVisible()
   await b.escolherArquivo(arquivo)
-  await jb.getByRole('button', { name: 'Receber servidor (.hubserver)' }).click()
+  await jb.getByRole('button', { name: 'Recebi um servidor de um amigo (.hubserver)' }).click()
   const receber = jb.getByRole('dialog')
   await receber.locator('label', { hasText: 'Li e aceito o' }).click({ position: { x: 6, y: 16 } })
   await receber.getByRole('button', { name: 'Criar servidor' }).click()
@@ -269,7 +269,7 @@ test('passar o servidor leva o fundo: com a imagem e, sem ela, fica igual ao app
   soNoPc()
   test.setTimeout(8 * 60_000)
   const dono = await abrir('dono')
-  await criarPeloAssistente(dono.janela, NOME, MC)
+  await criarServidorPelaTela(dono.janela, NOME, MC)
   // Uma imagem de fundo do servidor, guardada como o app guarda (nome = SHA-256 do conteúdo).
   const bytes = readFileSync(
     join(__dirname, '..', '..', 'build', 'logo', 'png', 'hubsquare-512.png')

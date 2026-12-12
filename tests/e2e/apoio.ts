@@ -607,7 +607,7 @@ export const pagina = async (j: Page, nome: string, aba?: string): Promise<void>
 export const pastaServidor = (raiz: string, nome: string): string =>
   join(raiz, 'documents', 'HubSquare', 'servidores', nome)
 
-// Assistente de primeira vez: Paper (recomendado), versão mais nova, nome, EULA e criar.
+// Página Criar servidor: Paper (recomendado), versão mais nova, nome, EULA e criar.
 // ramMinima: o servidor vai ligar de verdade (teste lento); a RAM mínima cabe em qualquer PC.
 // Passo 62: a primeira abertura mostra o tour. Esc fecha na hora e deixa no Início.
 export async function pularTour(j: Page): Promise<void> {
@@ -628,38 +628,38 @@ export async function virarAmigo(j: Page): Promise<void> {
   await expect(j.locator('[data-nav="Servidores"]')).toHaveCount(0)
 }
 
-export async function criarPeloAssistente(
+export async function criarServidorPelaTela(
   j: Page,
   nome: string,
   versao?: string,
   ramMinima = false
 ): Promise<void> {
-  // Na primeira abertura, o tour; fechado, o Início tem "Criar um servidor". O assistente nunca abre
-  // sozinho. Tenta de novo até abrir: o tour aparece um pouco depois da janela.
-  const assistente = j.getByText('Que tipo de servidor?')
+  // Na primeira abertura, o tour; fechado, o Início tem "Criar um servidor". A página Criar servidor
+  // nunca abre sozinha. Tenta de novo até abrir: o tour aparece um pouco depois da janela.
+  const paginaCriar = j.getByTestId('criar-servidor')
   const tour = j.getByTestId('tour')
   await expect(async () => {
-    if (await assistente.isVisible()) return
+    if (await paginaCriar.isVisible()) return
     if (await tour.isVisible()) await j.keyboard.press('Escape')
     await j.locator('[data-nav="Início"]').click({ timeout: 2000 })
     await j
       .locator('[data-passo="servidor"]')
       .getByRole('button', { name: 'Criar' })
       .click({ timeout: 2000 })
-    await expect(assistente).toBeVisible({ timeout: 2000 })
+    await expect(paginaCriar).toBeVisible({ timeout: 2000 })
   }).toPass({ timeout: 60_000 })
-  await j.getByRole('button', { name: 'Próximo' }).click()
   if (versao) await expect(j.getByLabel('Versão do jogo')).toContainText(versao)
-  await j.getByRole('button', { name: 'Próximo' }).click()
   await j.getByLabel('Nome do servidor').fill(nome)
-  await j.getByRole('button', { name: 'Próximo' }).click()
-  if (ramMinima) await j.getByRole('slider', { name: /RAM do servidor/ }).press('Home')
-  await j.getByRole('button', { name: 'Próximo' }).click()
+  if (ramMinima) {
+    await j.getByRole('button', { name: 'Mais opções' }).click()
+    await j.getByRole('slider', { name: /RAM do servidor/ }).press('Home')
+  }
   await j.getByRole('checkbox', { name: /Li e aceito o/ }).check({ force: true })
   await j.getByRole('button', { name: 'Criar servidor' }).click()
-  await expect(j.getByText('Tudo pronto!')).toBeVisible({ timeout: 10 * 60_000 })
-  await j.getByRole('button', { name: 'Ir para o painel' }).click()
-  await expect(j.locator('[data-nav="Servidores"]')).toHaveAttribute('aria-current', 'page')
+  // Criado, o app recarrega direto na página do servidor novo (sem tela "Pronto").
+  await expect(j.locator('[data-nav="Servidores"]')).toHaveAttribute('aria-current', 'page', {
+    timeout: 10 * 60_000
+  })
 }
 
 // Dono com servidor e convite numa porta própria do teste (nunca a 8788 de um HubSquare de
@@ -670,7 +670,7 @@ export async function donoComConvite(
   portaJogo?: number // Fase M5: o jogo numa porta do teste (o endereço do manifesto aponta para ela)
 ): Promise<{ dono: AppDeTeste; texto: string; endereco: string; token: string }> {
   const dono = await abrir('dono')
-  await criarPeloAssistente(dono.janela, 'Servidor Amigos', versao)
+  await criarServidorPelaTela(dono.janela, 'Servidor Amigos', versao)
   if (portaJogo) {
     const props = join(pastaServidor(dono.pasta, 'Servidor Amigos'), 'server.properties')
     const linhas = readFileSync(props, 'utf8')

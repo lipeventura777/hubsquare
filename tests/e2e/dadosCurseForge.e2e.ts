@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { join } from 'node:path'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { criarPeloAssistente, expect, pagina, pastaServidor, test, virarAmigo } from './apoio'
+import { criarServidorPelaTela, expect, pagina, pastaServidor, test, virarAmigo } from './apoio'
 import { HOST_PROXY, MC, ligarCurseForge, type Simulado } from './simulado'
 
 // Passo 37: do CurseForge, em disco, só os ids. Nome, tamanho, hash e página vêm da API na hora e
@@ -141,7 +141,7 @@ test('CurseForge: instalar, gerar download manual e baixar não deixa nada da AP
   const cf = simularCurseForge(simulado!)
   const a = await abrir('app')
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor CF', MC)
+  await criarServidorPelaTela(j, 'Servidor CF', MC)
   const servidor = pastaServidor(a.pasta, 'Servidor CF')
 
   // Um plugin que o autor deixa baixar: instala e vira só ids no hubsquare-mods.json.

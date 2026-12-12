@@ -1,6 +1,13 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { criarPeloAssistente, expect, irParaRota, ligarServidorFalso, pagina, test } from './apoio'
+import {
+  criarServidorPelaTela,
+  expect,
+  irParaRota,
+  ligarServidorFalso,
+  pagina,
+  test
+} from './apoio'
 import { MC } from './simulado'
 
 // Passo 63, parte B. O powercfg e a bateria são falsos (apoio.ts): o teste nunca muda a tampa
@@ -13,7 +20,7 @@ test('não deixar o PC suspender: ligado por padrão e só com o servidor no ar'
 }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Energia', MC)
+  await criarServidorPelaTela(j, 'Energia', MC)
   await ligarServidorFalso(a)
   const energia = (): Promise<Energia> =>
     j.evaluate(async () => {
@@ -64,7 +71,7 @@ test('tampa fechada no notebook: confirma, troca com o servidor no ar e devolve 
     g.__tampa = { ac: 1, dc: 2 }
     powerMonitor.isOnBatteryPower = () => true
   })
-  await criarPeloAssistente(j, 'Notebook', MC)
+  await criarServidorPelaTela(j, 'Notebook', MC)
   await ligarServidorFalso(a)
   const tampa = (): Promise<{ ac: number; dc: number }> =>
     a.app.evaluate(() => (globalThis as unknown as { __tampa: { ac: number; dc: number } }).__tampa)
@@ -112,7 +119,7 @@ test('arquivo da tampa estragado: avisa para conferir no Windows e não roda o p
     writeFileSync(join(pasta, 'appData', 'HubSquare', 'tampa-original.json'), '{ estragado')
   )
   const j = a.janela
-  await criarPeloAssistente(j, 'Tampa Estragada', MC)
+  await criarServidorPelaTela(j, 'Tampa Estragada', MC)
   await pagina(j, 'Painel')
   const aviso = j.getByTestId('aviso-tampa')
   await expect(aviso).toContainText('Configurações › Energia')
@@ -138,7 +145,7 @@ test('arquivo da tampa estragado: avisa para conferir no Windows e não roda o p
 test('energia: leitura que falhou mostra o erro e Tentar de novo lê de novo', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Energia Erro', MC)
+  await criarServidorPelaTela(j, 'Energia Erro', MC)
   await a.app.evaluate(({ ipcMain }) => {
     type Tratador = (...x: unknown[]) => unknown
     const mapa = (ipcMain as unknown as { _invokeHandlers?: Map<string, Tratador> })._invokeHandlers

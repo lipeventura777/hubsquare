@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
-import { criarPeloAssistente, expect, pagina, test } from './apoio'
+import { criarServidorPelaTela, expect, pagina, test } from './apoio'
 
 // Fluxo lento (@lento, npm run test:e2e:lento): Paper e Java de verdade (com cache em
 // .teste/cache), liga o servidor, conversa pelo console e desliga com backup. Pasta de teste
@@ -21,7 +21,7 @@ test('@lento baixa o Paper, liga, responde no console e desliga com backup', asy
   ).toBe(true)
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Lento', undefined, true)
+  await criarServidorPelaTela(j, 'Servidor Lento', undefined, true)
 
   await pagina(j, 'Painel')
   await j.getByRole('button', { name: 'Ligar', exact: true }).click()

@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import {
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   ligarServidorFalso,
   pagina,
@@ -18,7 +18,7 @@ test('painel: liga o servidor, vê um jogador entrar e sair e desliga com backup
 }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Painel', MC)
+  await criarServidorPelaTela(j, 'Servidor Painel', MC)
   const servidor = await ligarServidorFalso(a)
   await pagina(j, 'Painel')
 

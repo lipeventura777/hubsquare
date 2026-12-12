@@ -8,7 +8,7 @@ import {
 } from 'node:fs'
 import { basename, join } from 'node:path'
 import {
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   ligarServidorFalso,
   pagina,
@@ -31,7 +31,7 @@ test('cópias de segurança: protege, apaga e a rotação nova só tira backups 
 }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Copias', MC)
+  await criarServidorPelaTela(j, 'Servidor Copias', MC)
   const servidor = await ligarServidorFalso(a)
   const pasta = join(
     a.pasta,
@@ -110,7 +110,7 @@ test('Limpar backups antigos: confirma, apaga pela regra nova e deixa o protegid
 }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Limpeza', MC)
+  await criarServidorPelaTela(j, 'Servidor Limpeza', MC)
   const pasta = join(
     a.pasta,
     'documents',

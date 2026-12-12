@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Page } from '@playwright/test'
-import { criarPeloAssistente, expect, pagina, test, visitarTelas, type AppDeTeste } from './apoio'
+import { criarServidorPelaTela, expect, pagina, test, visitarTelas, type AppDeTeste } from './apoio'
 import { MC } from './simulado'
 
 // Fase V8: telas mais largas. Abre todas as telas (e abas) do ServSquare e do PlaySquare em
@@ -111,7 +111,7 @@ test('telas mais largas: sem rolagem lateral, largura usada e linhas curtas', as
   mkdirSync(PASTA, { recursive: true })
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Largo', MC)
+  await criarServidorPelaTela(j, 'Servidor Largo', MC)
   // Software: com o software e a versão atuais escolhidos, o botão fica desligado com a dica.
   await pagina(j, 'Software')
   const dica = j.locator('span[title="Este já é o software atual"]')

@@ -1,7 +1,7 @@
 import { createServer } from 'node:net'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { area, criarPeloAssistente, expect, pagina, pastaServidor, test } from './apoio'
+import { area, criarServidorPelaTela, expect, pagina, pastaServidor, test } from './apoio'
 
 // Fase E3: a porta do servidor vinda do server.properties (Opções, Conexão e o aviso de porta em
 // uso ao ligar). Fase F1: o Forge é suportado do 1.7.10 em diante (tests/e2e/forgeAntigo.e2e.ts);
@@ -56,7 +56,7 @@ test('JOGAR numa instalação Forge 1.6.4 mostra a mensagem e não baixa nada', 
 test('porta 25570 nas Opções vale na Conexão; porta ocupada avisa ao ligar', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Porta')
+  await criarServidorPelaTela(j, 'Servidor Porta')
   await area(j, 'ServSquare')
   await pagina(j, 'Opções')
   await j.getByLabel(/Porta do servidor/).fill('25570')

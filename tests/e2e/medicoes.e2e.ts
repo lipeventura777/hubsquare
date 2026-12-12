@@ -15,7 +15,7 @@ import { randomBytes } from 'node:crypto'
 import { type Locator, type Page } from '@playwright/test'
 import {
   area,
-  criarPeloAssistente,
+  criarServidorPelaTela,
   expect,
   ligarServidorFalso,
   pagina,
@@ -224,7 +224,7 @@ test('@medicao desempenho do app', async ({ abrir, simulado }) => {
   rmSync(modelo, { recursive: true, force: true })
   {
     const a = await abrir('modelo')
-    await criarPeloAssistente(a.janela, NOME, MC)
+    await criarServidorPelaTela(a.janela, NOME, MC)
     await a.app.close()
     cpSync(jars, join(pastaServidor(a.pasta, NOME), 'plugins'), { recursive: true })
     copiarApp(a.pasta, modelo)

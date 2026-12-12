@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { criarPeloAssistente, expect, pagina, test, type AppDeTeste, importarPor } from './apoio'
+import { criarServidorPelaTela, expect, pagina, test, type AppDeTeste, importarPor } from './apoio'
 import { MC } from './simulado'
 
 // Servidor importado de um .zip com online-mode=false: o app grava online-mode=true antes do
@@ -58,7 +58,7 @@ async function importar(a: AppDeTeste, nome: string): Promise<string> {
 test('online-mode=false: importar .zip grava true e o Painel explica', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Primeiro', MC)
+  await criarServidorPelaTela(j, 'Primeiro', MC)
   const pasta = await importar(a, 'Importado')
   // Gravado na importação, antes de ligar pela primeira vez.
   expect(online(pasta)).toBe('true')

@@ -1,4 +1,4 @@
-import { criarPeloAssistente, expect, ligarServidorFalso, pagina, test } from './apoio'
+import { criarServidorPelaTela, expect, ligarServidorFalso, pagina, test } from './apoio'
 import { MC } from './simulado'
 
 // Passo 63, parte A (servidor falso). Desligando, o botão diz o motivo e não aceita clique; o
@@ -8,7 +8,7 @@ import { MC } from './simulado'
 test('desligar e religar logo em seguida', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Religar Rapido', MC)
+  await criarServidorPelaTela(j, 'Religar Rapido', MC)
   await ligarServidorFalso(a, [], [], 1500)
   await pagina(j, 'Painel')
   const botao = j.getByTestId('ligar-desligar')
@@ -35,7 +35,7 @@ test('Java que não fecha: oferece forçar depois de 60 s e nunca força sozinho
   test.setTimeout(180_000)
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Nao Fecha', MC)
+  await criarServidorPelaTela(j, 'Nao Fecha', MC)
   await ligarServidorFalso(a, [], [], null)
   await pagina(j, 'Painel')
   const botao = j.getByTestId('ligar-desligar')

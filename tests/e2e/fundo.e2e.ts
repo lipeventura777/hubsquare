@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { mkdirSync as mk } from 'node:fs'
-import { area, criarPeloAssistente, expect, pagina, test } from './apoio'
+import { area, criarServidorPelaTela, expect, pagina, test } from './apoio'
 import { MC } from './simulado'
 
 // Fase V4: fundos personalizáveis.
@@ -19,7 +19,7 @@ test('fundo: escolher uma imagem para a instalação troca o banner na hora e co
 }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Fundo', MC)
+  await criarServidorPelaTela(j, 'Servidor Fundo', MC)
   await area(j, 'PlaySquare')
   await pagina(j, 'Jogar')
   const banner = j.getByRole('region', { name: /^Instalação Servidor Fundo/ })
@@ -70,7 +70,7 @@ test('fundo: escolher uma imagem para a instalação troca o banner na hora e co
 test('fundo: arquivo que não é imagem é recusado com mensagem', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Recusa', MC)
+  await criarServidorPelaTela(j, 'Servidor Recusa', MC)
   await area(j, 'PlaySquare')
   await pagina(j, 'Jogar')
   const falso = join(a.pasta, 'nao-sou-imagem.png')

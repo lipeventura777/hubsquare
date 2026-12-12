@@ -114,7 +114,7 @@ test('tema: instalação nova segue o Windows e oferece o Minecraft uma vez', as
   await expect(c.janela.locator('html')).toHaveAttribute('data-tema', /^(escuro|claro)$/)
   // Sem servidor, numa abertura seguinte, o app abre no Início (o assistente só pelo Criar).
   await expect(c.janela.locator('[data-nav="Início"]')).toHaveAttribute('aria-current', 'page')
-  await expect(c.janela.getByText('Que tipo de servidor?')).toHaveCount(0)
+  await expect(c.janela.getByTestId('criar-servidor')).toHaveCount(0)
   await expect(c.janela.getByTestId('tour')).toHaveCount(0)
   await expect(oferta(c.janela)).toHaveCount(0)
 })

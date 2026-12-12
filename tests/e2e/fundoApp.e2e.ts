@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Page } from '@playwright/test'
-import { area, biomaPadrao, criarPeloAssistente, expect, pagina, test } from './apoio'
+import { area, biomaPadrao, criarServidorPelaTela, expect, pagina, test } from './apoio'
 import { MC } from './simulado'
 
 // Fase V4: fundo do app inteiro (Aparência › Fundo), o painel Fundo da tela Jogar e a imagem que
@@ -28,7 +28,7 @@ test('fundo do app: bioma com desfazer, imagem minha, Jogar igual ao app e image
   mkdirSync(PRINTS, { recursive: true })
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Visual', MC)
+  await criarServidorPelaTela(j, 'Servidor Visual', MC)
   const html = j.locator('html')
   const padrao = await biomaPadrao(a)
   await expect(html).toHaveAttribute('data-bioma', padrao)

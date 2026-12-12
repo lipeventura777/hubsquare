@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Page } from '@playwright/test'
-import { criarPeloAssistente, expect, pagina, test, type AppDeTeste } from './apoio'
+import { criarServidorPelaTela, expect, pagina, test, type AppDeTeste } from './apoio'
 import { HOST_PROXY, MC, ligarCurseForge, type Simulado } from './simulado'
 
 // Passo 36: no CurseForge nada é guardado nem buscado adiantado (termos da API); o Modrinth
@@ -60,7 +60,7 @@ async function comCurseForge(
   abrir: (nome?: string, preparar?: (pasta: string) => void) => Promise<AppDeTeste>
 ): Promise<Page> {
   const a = await abrir('app')
-  await criarPeloAssistente(a.janela, 'Servidor Cache', MC)
+  await criarServidorPelaTela(a.janela, 'Servidor Cache', MC)
   await abrirExplorar(a.janela)
   await a.janela.getByRole('radio', { name: 'CurseForge', exact: true }).click()
   return a.janela
@@ -118,7 +118,7 @@ test('Modrinth: voltar para a página 1 não pede de novo dentro dos 5 minutos',
   buscaModrinth(simulado!)
   const a = await abrir()
   const j = a.janela
-  await criarPeloAssistente(j, 'Servidor Cache', MC)
+  await criarServidorPelaTela(j, 'Servidor Cache', MC)
   await abrirExplorar(j)
   const mostrando = j.getByText(/^Mostrando /)
   await expect(mostrando).toHaveText('Mostrando 1–24 de 500')
