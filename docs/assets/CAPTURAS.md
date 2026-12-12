@@ -15,8 +15,6 @@ As imagens que o README.md (português) e o README.en.md (inglês) usam ficam ne
 
 | Arquivo | Tela | Fundo |
 | --- | --- | --- |
-| `docs/assets/pt-demo.gif` | Assistente de novo servidor até a tela Jogar, sem ligar o servidor | — |
-| `docs/assets/en-demo.gif` | A mesma sequência, em inglês | — |
 | `docs/assets/pt-painel.png` | Servidor › Visão geral com o servidor desligado | Dia |
 | `docs/assets/en-painel.png` | O mesmo, em inglês | Dia |
 | `docs/assets/pt-jogar.png` | PlaySquare › Jogar, "Servidor desligado" | Dia |

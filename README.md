@@ -26,10 +26,6 @@
 
 <p align="center"><sub>NÃO É UM PRODUTO OFICIAL MINECRAFT. NÃO APROVADO NEM ASSOCIADO À MOJANG OU À MICROSOFT.</sub></p>
 
-<p align="center">
-  <img src="docs/assets/pt-demo.gif" width="860" alt="Criando um servidor e indo para a tela Jogar do HubSquare">
-</p>
-
 <table>
   <tr>
     <td><img src="docs/assets/pt-painel.png" alt="Visão geral do servidor desligado, com o console, quem está jogando e os atalhos"></td>

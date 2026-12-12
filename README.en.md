@@ -26,10 +26,6 @@
 
 <p align="center"><sub>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</sub></p>
 
-<p align="center">
-  <img src="docs/assets/en-demo.gif" width="860" alt="Creating a server and going to the HubSquare Play screen">
-</p>
-
 <table>
   <tr>
     <td><img src="docs/assets/en-painel.png" alt="Overview of a stopped server, with the console, who is playing and the shortcuts"></td>
