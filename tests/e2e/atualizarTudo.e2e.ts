@@ -1,5 +1,14 @@
+import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  openSync,
+  closeSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync
+} from 'node:fs'
 import { join } from 'node:path'
 import { expect, instalacaoSalva, pagina, prepararPlay, test } from './apoio'
 import { MC, type Simulado } from './simulado'
@@ -18,6 +27,7 @@ interface Mod {
   velho: Buffer
   novo: Buffer
   estragado?: boolean // o download não bate com o hash
+  precisa?: string // id do projeto que a versão nova exige
 }
 
 const MODS: Mod[] = ['a', 'b', 'c'].map((l) => ({
@@ -57,11 +67,13 @@ function versao(m: Mod, v: '1.0.0' | '2.0.0'): Record<string, unknown> {
         size: jar.length
       }
     ],
-    dependencies: []
+    dependencies:
+      v === '2.0.0' && m.precisa ? [{ project_id: m.precisa, dependency_type: 'required' }] : []
   }
 }
 
-function simularModrinth(s: Simulado): void {
+function simularModrinth(s: Simulado, mods: Mod[] = MODS): void {
+  const MODS = mods
   const projetos = MODS.map((m) => ({
     id: m.id,
     slug: m.id.toLowerCase(),
@@ -149,4 +161,145 @@ test('Atualizar tudo: atualiza um por vez, mostra a falha e o Desfazer volta os 
   // Depois do Desfazer, o botão volta: as três atualizações estão lá de novo.
   await expect(botao).toBeVisible({ timeout: 30_000 })
   expect(existsSync(join(mods, 'aaaaaaaa-2.0.0.jar'))).toBe(false)
+})
+
+// Passo 72 (A1): o Mod X vem estragado; o Y exige o X e o Z exige o Y. Nenhum dos dois pode
+// atualizar sem a dependência, e cada um diz qual faltou. O W não depende de ninguém.
+const CADEIA: Mod[] = [
+  { l: 'w' },
+  { l: 'x', estragado: true },
+  { l: 'y', precisa: 'XXXXXXXX' },
+  { l: 'z', precisa: 'YYYYYYYY' }
+].map(({ l, ...extra }) => ({
+  id: l.toUpperCase().repeat(8),
+  titulo: `Mod ${l.toUpperCase()}`,
+  velho: Buffer.from(`mod ${l} 1.0.0`),
+  novo: Buffer.from(`mod ${l} 2.0.0`),
+  ...extra
+}))
+
+test('Atualizar tudo: quem exige uma dependência que não atualizou fica de fora, em cadeia', async ({
+  abrir,
+  simulado
+}) => {
+  test.setTimeout(4 * 60_000)
+  simularModrinth(simulado!, CADEIA)
+  let mods = ''
+  const a = await abrir('app', (p) => {
+    const pasta = join(p, 'documents', 'HubSquare', 'jogo', 'Meu Fabric')
+    mods = join(pasta, 'mods')
+    mkdirSync(mods, { recursive: true })
+    for (const m of CADEIA) writeFileSync(join(mods, arquivo(m, '1.0.0')), m.velho)
+    prepararPlay(p, [instalacaoSalva(p, ID, 'Meu Fabric', { loader: 'fabric' })])
+  })
+  const j = a.janela
+  const naPasta = (): string[] =>
+    readdirSync(mods)
+      .filter((n) => n.endsWith('.jar'))
+      .sort()
+
+  await pagina(j, 'Conteúdo')
+  await j.getByTestId('atualizar-tudo').click({ timeout: 30_000 })
+  const dialogo = j.getByTestId('dialogo-atualizar-tudo')
+
+  // Desmarcar o X avisa que o Y e o Z ficam de fora, dizendo de quem cada um precisa.
+  await dialogo.locator('label').filter({ hasText: 'Mod X' }).click()
+  const aviso = dialogo.getByTestId('sem-dependencia')
+  await expect(aviso).toContainText('Mod Y')
+  await expect(aviso).toContainText('Mod X')
+  await expect(aviso).toContainText('Mod Z')
+  await dialogo.locator('label').filter({ hasText: 'Mod X' }).click()
+  await expect(aviso).toHaveCount(0)
+
+  await j.getByRole('button', { name: 'Atualizar 4' }).click()
+  const resumo = j.getByTestId('resumo-lote')
+  await expect(resumo).toContainText('1 de 4 atualizados.', { timeout: 120_000 })
+  await expect(resumo).toContainText('Mod Y: Depende de Mod X, que não atualizou.')
+  await expect(resumo).toContainText('Mod Z: Depende de Mod Y, que não atualizou.')
+  expect(naPasta()).toEqual([
+    'wwwwwwww-2.0.0.jar',
+    'xxxxxxxx-1.0.0.jar',
+    'yyyyyyyy-1.0.0.jar',
+    'zzzzzzzz-1.0.0.jar'
+  ])
+})
+
+// Passo 72 (A2): o .jar antigo do Mod V está travado (como com o jogo aberto). A troca dele fica
+// na fila: o resumo mostra o V num grupo à parte, com quando ele entra, e o Desfazer cancela a
+// troca, deixando a versão de hoje e nenhum arquivo esperando.
+const TRAVA: Mod[] = ['u', 'v'].map((l) => ({
+  id: l.toUpperCase().repeat(8),
+  titulo: `Mod ${l.toUpperCase()}`,
+  velho: Buffer.from(`mod ${l} 1.0.0`),
+  novo: Buffer.from(`mod ${l} 2.0.0`)
+}))
+
+// Segura o arquivo aberto como o Java faz: dá para ler, não dá para apagar nem trocar.
+async function travar(caminho: string): Promise<() => void> {
+  const ps = spawn(
+    'powershell.exe',
+    [
+      '-NoProfile',
+      '-Command',
+      `$f = [IO.File]::Open('${caminho}', 'Open', 'Read', 'Read'); Start-Sleep -Seconds 600`
+    ],
+    { windowsHide: true }
+  )
+  const travado = (): boolean => {
+    try {
+      closeSync(openSync(caminho, 'r+'))
+      return false
+    } catch {
+      return true
+    }
+  }
+  await expect.poll(travado, { timeout: 20_000 }).toBe(true)
+  return () => ps.kill()
+}
+
+test('Atualizar tudo: a troca que ficou na fila aparece à parte e o Desfazer cancela a troca', async ({
+  abrir,
+  simulado
+}) => {
+  test.setTimeout(4 * 60_000)
+  simularModrinth(simulado!, TRAVA)
+  let pasta = ''
+  let mods = ''
+  const a = await abrir('app', (p) => {
+    pasta = join(p, 'documents', 'HubSquare', 'jogo', 'Meu Fabric')
+    mods = join(pasta, 'mods')
+    mkdirSync(mods, { recursive: true })
+    for (const m of TRAVA) writeFileSync(join(mods, arquivo(m, '1.0.0')), m.velho)
+    prepararPlay(p, [instalacaoSalva(p, ID, 'Meu Fabric', { loader: 'fabric' })])
+  })
+  const j = a.janela
+  const naPasta = (): string[] =>
+    readdirSync(mods)
+      .filter((n) => n.endsWith('.jar'))
+      .sort()
+  const espera = join(pasta, '.hubsquare-mods-pendentes')
+  const naFila = (): unknown[] =>
+    JSON.parse(readFileSync(join(pasta, 'hubsquare-mods.json'), 'utf8')).pendentes
+
+  const soltar = await travar(join(mods, arquivo(TRAVA[1], '1.0.0')))
+  try {
+    await pagina(j, 'Conteúdo')
+    await j.getByTestId('atualizar-tudo').click({ timeout: 30_000 })
+    await j.getByRole('button', { name: 'Atualizar 2' }).click()
+    const resumo = j.getByTestId('resumo-lote')
+    await expect(resumo).toContainText('1 de 2 atualizados.', { timeout: 120_000 })
+    const fila = j.getByTestId('lote-pendentes')
+    await expect(fila).toContainText('Mod V')
+    await expect(fila).toContainText('Entram quando o jogo desta instalação fechar.')
+    // Nada pela metade: a versão de hoje do V segue na pasta, sem a nova junto.
+    expect(naPasta()).toEqual(['uuuuuuuu-2.0.0.jar', 'vvvvvvvv-1.0.0.jar'])
+
+    await j.getByTestId('desfazer-lote').click()
+    await expect(j.getByTestId('lote-desfeito')).toBeVisible({ timeout: 60_000 })
+    await expect.poll(naPasta).toEqual(['uuuuuuuu-1.0.0.jar', 'vvvvvvvv-1.0.0.jar'])
+    expect(naFila()).toEqual([])
+    expect(existsSync(espera) ? readdirSync(espera) : []).toEqual([])
+  } finally {
+    soltar()
+  }
 })

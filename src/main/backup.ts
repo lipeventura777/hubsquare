@@ -36,6 +36,7 @@ import {
 import { t } from '../shared/i18n'
 import { registrarErro } from './registroErros'
 import { acharItem, lerInfo } from './servidores'
+import { salvandoDurante } from './salvando'
 
 // Backups do mundo em .zip, feitos com o tar que vem no Windows (sem biblioteca extra).
 // Só apaga arquivos dentro de Documentos/HubSquare/backups.
@@ -54,6 +55,10 @@ export function pastaBackups(info: InfoServidor): string {
     ? join(raizBackups(), 'jogo', basename(info.pasta))
     : join(raizBackups(), basename(info.pasta))
 }
+
+// Pasta que entra num zip novo. Um nome que começa com - ou @ seria lido como opção do tar. Só ele
+// leva o ./: com ./ no zip, o Explorer do Windows mostra o arquivo vazio.
+export const nomeNoTar = (pasta: string): string => (/^[-@]/.test(pasta) ? `./${pasta}` : pasta)
 
 // Devolve o que o tar escreveu na saída (a lista, no -t).
 export function tar(argumentos: string[], cwd?: string): Promise<string> {
@@ -225,11 +230,23 @@ export async function protegerBackup(
 // Fase L1: backups compactando agora (a atualização do app espera terminar).
 export let backupsEmAndamento = 0
 
-export async function compactarMundo(
+// Passo 74b: o backup inteiro conta como "salvando" (só aparece com o servidor ligado). O de uma
+// instalação do jogador não conta: não é o mundo do servidor.
+export function compactarMundo(
   info: InfoServidor,
   nivelEscolhido: string | undefined,
   tipo: TipoBackup,
   extras: string[] = [] // Fase M7: outros mundos e arquivos que vão ser trocados
+): Promise<string | null> {
+  const tarefa = (): Promise<string | null> => compactar(info, nivelEscolhido, tipo, extras)
+  return info.jogador ? tarefa() : salvandoDurante(tarefa)
+}
+
+async function compactar(
+  info: InfoServidor,
+  nivelEscolhido: string | undefined,
+  tipo: TipoBackup,
+  extras: string[]
 ): Promise<string | null> {
   const nivel = nivelEscolhido ?? (await nivelDoMundo(info.pasta))
   const pastas = [...new Set([...pastasDoMundo(nivel), ...extras])].filter((p) =>
@@ -239,9 +256,10 @@ export async function compactarMundo(
 
   const pasta = pastaBackups(info)
   await mkdir(pasta, { recursive: true })
-  let nome = nomeDoArquivo()
-  for (let i = 2; existsSync(join(pasta, nome)); i++)
-    nome = nome.replace(/(-\d+)?\.zip$/, `-${i}.zip`)
+  // Outro no mesmo segundo: "-2" depois dos segundos, sem trocar nada do nome.
+  const base = nomeDoArquivo()
+  let nome = base
+  for (let i = 2; existsSync(join(pasta, nome)); i++) nome = base.replace('.zip', `-${i}.zip`)
   // O tar decide o formato pela extensão, então o temporário também termina em .zip.
   const temporario = join(pasta, `criando-${nome}`)
   backupsEmAndamento++
@@ -258,13 +276,13 @@ export async function compactarMundo(
       'session.lock',
       '-C',
       info.pasta,
-      ...pastas
+      ...pastas.map(nomeNoTar)
     ])
     // Só conta como pronto depois de abrir o zip e listar; com o mundo no disco, o level.dat
     // tem que estar na lista. O tar do Windows estraga acentos na lista (Mundo São vira
     // Mundo S?o), então a comparação usa só os caracteres ASCII dos dois lados, sem o ?
     // (que nunca está num nome de pasta do Windows).
-    const ascii = (x: string): string => x.replace(/[^\x20-\x7e]|\?/g, '')
+    const ascii = (x: string): string => x.replace(/^\.\/|[^\x20-\x7e]|\?/g, '')
     const lista = (await tar(['-t', '-f', temporario])).split(/\r?\n/).map(ascii)
     if (
       existsSync(join(info.pasta, nivel, 'level.dat')) &&

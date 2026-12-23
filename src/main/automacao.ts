@@ -28,6 +28,7 @@ import {
   servidorAtual,
   esperarLinha
 } from './servidor'
+import { salvandoDurante } from './salvando'
 import { idiomaAtual, t } from '../shared/i18n'
 import { registrarErro } from './registroErros'
 import { gravarComSeguranca } from './config'
@@ -92,7 +93,12 @@ function avisarNoChat(texto: string): void {
 
 // Backup com o servidor ligado: pausa a gravação do mundo, força salvar tudo, compacta e volta.
 // Mensagens do arquivo de idioma do jogo (commands.save.*).
-async function backupComServidorLigado(info: InfoServidor): Promise<void> {
+// Passo 74b: do save-off ao save-on, o painel mostra "salvando".
+function backupComServidorLigado(info: InfoServidor): Promise<void> {
+  return salvandoDurante(() => backupLigado(info))
+}
+
+async function backupLigado(info: InfoServidor): Promise<void> {
   backupRodando = true
   try {
     const desligado = esperarLinha(

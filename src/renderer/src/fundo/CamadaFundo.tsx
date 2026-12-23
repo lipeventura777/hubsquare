@@ -1,5 +1,5 @@
 import { camadaDeLuz, urlDoFundo, type EscolhaFundo } from '../../../shared/fundoRegras'
-import { ArteDoBioma, FundoAnimado } from './Fundo'
+import { ArteDoBioma, FundoAnimado, FundoDeBioma } from './Fundo'
 
 // Um fundo escolhido (Fase V4), ocupando o elemento pai (absolute inset-0): o bioma vivo, ou a
 // imagem com os ajustes (enquadramento, ponto de foco, desfoque, luz e partículas por cima).
@@ -22,7 +22,7 @@ export function CamadaFundo({
         className={`absolute inset-0 h-full w-full ${className}`}
       />
     ) : (
-      <FundoAnimado
+      <FundoDeBioma
         bioma={escolha.bioma}
         className={`absolute inset-0 h-full w-full ${className}`}
       />

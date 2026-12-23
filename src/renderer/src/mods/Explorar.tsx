@@ -261,7 +261,7 @@ export function Explorar({
   const [total, setTotal] = useState(0)
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState<ErroTela | null>(null)
-  const [vista, setVista] = usePreferencia('servsquare:explorar-vista', 'grade')
+  const [vista, setVista] = usePreferencia('servsquare:explorar-vista', 'lista')
   // Em janela estreita os filtros ficam atrás do botão "Filtros (N)".
   const [filtrosAbertos, setFiltrosAbertos] = useState(false)
   const [mudarVersao, setMudarVersao] = useState(false)
@@ -908,6 +908,7 @@ export function Explorar({
                         card: SEGUIDORES[p.fonte].card
                       })}
                       descricao={p.descricao}
+                      coluna={numero.format(p.downloads)}
                       vista={vista}
                       marcado={modoEscolha && escolha?.escolhidoId === p.id}
                       aoAbrir={() => abrir(p)}

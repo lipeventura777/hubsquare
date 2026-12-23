@@ -10,6 +10,7 @@ import {
   oQueEInstalacao,
   oQueEServidor,
   quandoFoi,
+  quandoJogou,
   situacaoDoItem
 } from '../src/shared/instanciasRegras.ts'
 import type { CategoriaInstalado } from '../src/shared/tipos.ts'
@@ -66,6 +67,20 @@ test('quando foi: hoje, ontem e há N dias pelo calendário', () => {
   assert.equal(quandoFoi(new Date(2026, 11, 3, 23, 59).toISOString(), agora), 'Ontem, 23:59')
   assert.equal(quandoFoi(new Date(2026, 10, 22, 10, 0).toISOString(), agora), 'Há 12 dias')
   assert.equal(quandoFoi(null, agora), 'Nenhum')
+})
+
+test('quando a instalação foi jogada: nunca, hoje, ontem e há N dias (dias inteiros)', () => {
+  const agora = new Date(2026, 11, 4, 9, 0).getTime()
+  assert.equal(quandoJogou(null, agora), 'Nunca jogada')
+  assert.equal(quandoJogou(new Date(agora - 2 * 60 * 60_000).toISOString(), agora), 'Jogada hoje')
+  assert.equal(quandoJogou(new Date(agora - 30 * 60 * 60_000).toISOString(), agora), 'Jogada ontem')
+  assert.equal(quandoJogou(new Date(agora - 3 * DIA).toISOString(), agora), 'Jogada há 3 dias')
+  // Pelo calendário: 23h55 de ontem, visto às 0h05, é ontem.
+  const meiaNoite = new Date(2026, 11, 4, 0, 5).getTime()
+  assert.equal(quandoJogou(new Date(2026, 11, 3, 23, 55).toISOString(), meiaNoite), 'Jogada ontem')
+  assert.equal(quandoJogou(new Date(2026, 11, 2, 23, 55).toISOString(), meiaNoite), 'Jogada há 2 dias')
+  // Data no futuro (relógio do PC mudou): conta como hoje.
+  assert.equal(quandoJogou(new Date(agora + DIA).toISOString(), agora), 'Jogada hoje')
 })
 
 test('etiquetas do Conteúdo: o modpack fica fora, tipos vazios somem', () => {

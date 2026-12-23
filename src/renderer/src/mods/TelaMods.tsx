@@ -121,12 +121,12 @@ export function TelaMods({
           }
           painelAtualizacoes={
             extras &&
-            ((abrir, mudancas) => (
+            ((abrir, mudancas, aoMudar) => (
               <AbaAtualizacoes
                 extras={extras}
                 ligado={ligado}
                 mudancas={mudancas}
-                aoAtualizar={recarregar}
+                aoAtualizar={aoMudar}
                 aoAbrir={abrir}
               />
             ))

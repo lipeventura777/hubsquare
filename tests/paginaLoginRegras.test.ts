@@ -16,11 +16,12 @@ test('página do fim do login: UTF-8 declarado no começo, texto escapado e a ar
   assert.ok(html.includes('lang="pt-BR"'))
 })
 
-test('arte do HubSquare: seis linhas, cubo e letras com as cores da marca', () => {
+test('arte do HubSquare: três linhas (Compacto), os dois quadrados e as letras com as cores da marca', () => {
   const linhas = arteHubSquare().split('\n')
-  assert.equal(linhas.length, 6)
+  assert.equal(linhas.length, 3)
   const sem = (l: string): string => l.replace(/<[^>]+>/g, '')
   const larguras = new Set(linhas.map((l) => sem(l).length))
   assert.equal(larguras.size, 1, 'todas as linhas com a mesma largura')
-  for (const cor of ['#45A55A', '#2F95C8', '#BFE3C9']) assert.ok(arteHubSquare().includes(cor))
+  for (const cor of ['#1F8A94', '#E2A93B', '#0F3138', '#2FB3BE', '#F5B53C'])
+    assert.ok(arteHubSquare().includes(cor))
 })

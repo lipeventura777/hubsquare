@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { escolhidosDoLote, montarLote, type CandidatoLote } from '../src/shared/atualizarTudoRegras'
+import {
+  dependenciaQueFicouFora,
+  escolhidosDoLote,
+  ficamSemDependencia,
+  montarLote,
+  type CandidatoLote
+} from '../src/shared/atualizarTudoRegras'
 
 const c = (projetoId: string, extra: Partial<CandidatoLote> = {}): CandidatoLote => ({
   arquivo: `${projetoId}.jar`,
@@ -67,4 +73,56 @@ test('lote: só entram os marcados, na ordem do lote, e lixo é ignorado', () =>
     ['a.jar', 'c.jar']
   )
   assert.deepEqual(escolhidosDoLote(entram, 'a.jar'), [])
+})
+
+test('dependência: item que exige outro que não entrou fica de fora, com o nome da dependência', () => {
+  const { entram } = montarLote([c('iris', { precisa: ['sodium'] }), c('sodium'), c('lithium')])
+  // Sodium falhou (ou ficou pendente): Iris não atualiza; Lithium não depende de ninguém.
+  const fora = new Set(['sodium'])
+  assert.equal(dependenciaQueFicouFora(entram[1], entram, fora)?.projetoId, 'sodium')
+  assert.equal(dependenciaQueFicouFora(entram[2], entram, fora), undefined)
+  // Dependência que não está no lote (travada ou sem atualização) não trava ninguém.
+  assert.equal(
+    dependenciaQueFicouFora(
+      c('iris', { precisa: ['fabric-api'] }),
+      entram,
+      new Set(['fabric-api'])
+    ),
+    undefined
+  )
+})
+
+test('dependência: desmarcar vale em cadeia (A exige B, que exige C)', () => {
+  const { entram } = montarLote([
+    c('a', { precisa: ['b'] }),
+    c('b', { precisa: ['c'] }),
+    c('c'),
+    c('d')
+  ])
+  const semC = ficamSemDependencia(entram, new Set(['a.jar', 'b.jar', 'd.jar']))
+  assert.deepEqual(
+    semC.map((f) => [f.item.projetoId, f.dependencia.projetoId]),
+    [
+      ['b', 'c'],
+      ['a', 'b']
+    ]
+  )
+  // Tudo marcado: ninguém fica de fora.
+  assert.deepEqual(ficamSemDependencia(entram, new Set(entram.map((i) => i.arquivo))), [])
+  // Item desmarcado não aparece como "fica de fora": a pessoa já tirou.
+  assert.deepEqual(ficamSemDependencia(entram, new Set(['d.jar'])), [])
+})
+
+// Passo 73 (C3): a exige b e c, b exige a. Sem o c, o par sai inteiro, na ordem que for.
+test('dependência em ciclo: os dois do par ficam de fora, cada um com o motivo', () => {
+  const { entram } = montarLote([
+    c('a', { precisa: ['b', 'c'] }),
+    c('b', { precisa: ['a'] }),
+    c('c')
+  ])
+  const fora = ficamSemDependencia(entram, new Set(['a.jar', 'b.jar']))
+  assert.deepEqual(fora.map((f) => `${f.item.projetoId}:${f.dependencia.projetoId}`).sort(), [
+    'a:c',
+    'b:a'
+  ])
 })

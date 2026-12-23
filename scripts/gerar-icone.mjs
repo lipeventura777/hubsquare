@@ -1,38 +1,39 @@
-// Gera todos os ícones e imagens da marca do HubSquare a partir das duas logos em build/logo/
-// (a COMPLETA, de 56 px para cima, e a PEQUENA, de 48 px para baixo). Nunca redesenha a logo:
-// cada tamanho é o SVG original desenhado direto naquele tamanho pelo próprio Electron.
+// Gera todos os ícones e imagens da marca do HubSquare a partir da regra da logo
+// (src/shared/marcaRegras.ts): os dois quadrados numa grade de 16, com cada borda no pixel inteiro
+// mais perto em cada tamanho. Fora do app vai sempre a versão CLARA (com o contorno escuro no
+// âmbar), porque a barra de tarefas e a página podem ser claras.
 // Rode com: npm run icone   (nenhuma dependência extra)
 //
 // Saídas:
-//   build/icon.ico            16–48 px da pequena + 64, 128 e 256 px da completa
-//   build/logo/png/           hubsquare-<tamanho>.png de 16 a 1024 px (mesma regra)
+//   build/logo/               hubsquare-logo.svg (escura) e hubsquare-logo-claro.svg (clara), 16 px
+//   build/icon.ico            16 a 256 px
+//   build/logo/png/           hubsquare-<tamanho>.png de 16 a 1024 px
 //   resources/                hubsquare.ico (o mesmo .ico: janela e bandeja, o Windows escolhe o
-//                             tamanho), logo-32.png (pequena: favicon do celular) e logo-256.png
-//                             (completa: ícone grande do painel do celular)
+//                             tamanho), logo-32.png (favicon do celular) e logo-256.png (ícone
+//                             grande do painel do celular)
 //   docs/marca/               social-preview.png (1280×640), avatar.png (500×500) e o wordmark
 //                             do README (wordmark-claro.png e wordmark-escuro.png)
 //   .teste/prints-logo/       folha com os tamanhos do .ico e da bandeja em fundo claro e escuro
 import { app, BrowserWindow } from 'electron'
 import { mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
+import { svgDaLogo } from '../src/shared/marcaRegras.ts'
 
 const raiz = join(import.meta.dirname, '..')
 const ler = (...p) => readFileSync(join(raiz, ...p))
-const COMPLETA = ler('build', 'logo', 'hubsquare-logo.svg').toString()
-const PEQUENA = ler('build', 'logo', 'hubsquare-logo-pequena.svg').toString()
-const logoPara = (tamanho) => (tamanho >= 56 ? COMPLETA : PEQUENA) // regra do DESIGN.md (Marca)
+const logoPara = (tamanho) => svgDaLogo('clara', tamanho)
 const dataUrl = (svg) => 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64')
-// Inter local do app (variável: o ExtraBold é o peso 800), embutida para nada vir da internet.
-const INTER = ler('src', 'renderer', 'src', 'assets', 'fonts', 'InterVariable.woff2').toString(
-  'base64'
-)
-const FONTE = `@font-face{font-family:Inter;src:url(data:font/woff2;base64,${INTER}) format('woff2');font-weight:100 900}`
-// Cores do wordmark: "Hub" verde e "Square" azul, mais escuros sobre fundo claro.
+// Jersey 15 (nome) e Chakra Petch (legendas da folha), locais do app: nada vem da internet.
+const fonte = (arquivo) =>
+  ler('src', 'renderer', 'src', 'assets', 'fonts', arquivo).toString('base64')
+const FONTE = `@font-face{font-family:'Jersey 15';src:url(data:font/ttf;base64,${fonte('Jersey15-Regular.ttf')}) format('truetype')}@font-face{font-family:'Chakra Petch';font-weight:600;src:url(data:font/ttf;base64,${fonte('ChakraPetch-SemiBold.ttf')}) format('truetype')}`
+// Cores do wordmark: as do componente Wordmark do app (--marca-hub e --marca-square de cada tema),
+// "Hub" âmbar e "Square" verde-azulado, mais escuros sobre fundo claro (4,5:1 ou mais).
 const WORDMARK = {
-  claro: { hub: '#2E7A41', square: '#1F6A93' },
-  escuro: { hub: '#45A55A', square: '#2F95C8' }
+  claro: { hub: '#8A5A00', square: '#0F5F69' },
+  escuro: { hub: '#F5B53C', square: '#7FD4D9' }
 }
-const ESCURO = '#12161C'
+const ESCURO = '#16181A'
 
 // ICO com as imagens em PNG dentro (formato aceito pelo Windows desde o Vista).
 function montarIco(pngs) {
@@ -78,7 +79,7 @@ const logo = (tamanho, svg = logoPara(tamanho)) =>
   )
 
 const wordmark = (tamanho, cores) =>
-  `<span style="font:800 ${tamanho}px/1 Inter;letter-spacing:-0.02em;white-space:nowrap"><span style="color:${cores.hub}">Hub</span><span style="color:${cores.square}">Square</span></span>`
+  `<span style="font:400 ${tamanho}px/1 'Jersey 15';letter-spacing:0.01em;white-space:nowrap"><span style="color:${cores.hub}">Hub</span><span style="color:${cores.square}">Square</span></span>`
 
 app.disableHardwareAcceleration()
 app.whenReady().then(async () => {
@@ -96,7 +97,11 @@ app.whenReady().then(async () => {
     writeFileSync(caminho, dados)
   }
 
-  // .ico e PNGs: cada tamanho desenhado no próprio tamanho, com a versão certa.
+  // Os dois SVGs de 16 px (o app e o favicon usam estes).
+  escrever(join(raiz, 'build', 'logo', 'hubsquare-logo.svg'), svgDaLogo('escura', 16))
+  escrever(join(raiz, 'build', 'logo', 'hubsquare-logo-claro.svg'), svgDaLogo('clara', 16))
+
+  // .ico e PNGs: cada tamanho desenhado no próprio tamanho pela regra.
   const png = {}
   for (const t of [16, 20, 24, 32, 40, 48, 64, 128, 256, 512, 1024]) {
     png[t] = await logo(t)
@@ -114,7 +119,7 @@ app.whenReady().then(async () => {
   escrever(
     join(raiz, 'docs', 'marca', 'social-preview.png'),
     await foto(
-      `<div style="width:1280px;height:640px;background:${ESCURO};display:flex;align-items:center;gap:72px;padding:0 120px;box-sizing:border-box"><img src="${dataUrl(COMPLETA)}" width="360" height="360">${wordmark(120, WORDMARK.escuro)}</div>`,
+      `<div style="width:1280px;height:640px;background:${ESCURO};display:flex;align-items:center;gap:72px;padding:0 120px;box-sizing:border-box"><img src="${dataUrl(svgDaLogo('escura', 360))}" width="360" height="360">${wordmark(120, WORDMARK.escuro)}</div>`,
       1280,
       640
     )
@@ -122,7 +127,7 @@ app.whenReady().then(async () => {
   escrever(
     join(raiz, 'docs', 'marca', 'avatar.png'),
     await foto(
-      `<div style="width:500px;height:500px;background:${ESCURO};display:flex;align-items:center;justify-content:center"><img src="${dataUrl(COMPLETA)}" width="380" height="380"></div>`,
+      `<div style="width:500px;height:500px;background:${ESCURO};display:flex;align-items:center;justify-content:center"><img src="${dataUrl(svgDaLogo('escura', 380))}" width="380" height="380"></div>`,
       500,
       500
     )
@@ -145,11 +150,11 @@ app.whenReady().then(async () => {
     ]
       .map(
         (t) =>
-          `<div style="text-align:center;font:600 12px Inter;color:${fundo === '#ffffff' ? '#1E2A2F' : '#E6F5EA'}"><img src="data:image/png;base64,${png[t].toString('base64')}" width="${t}" height="${t}" style="display:block;margin:0 auto 6px;image-rendering:pixelated">${t}</div>`
+          `<div style="text-align:center;font:600 12px 'Chakra Petch';color:${fundo === '#ffffff' ? '#1E2A2F' : '#E6F5EA'}"><img src="data:image/png;base64,${png[t].toString('base64')}" width="${t}" height="${t}" style="display:block;margin:0 auto 6px;image-rendering:pixelated">${t}</div>`
       )
       .join(
         ''
-      )}<div style="margin-left:24px;padding:6px 10px;background:${fundo === '#ffffff' ? '#e9edf2' : '#1f1f1f'};font:600 12px Inter;color:${fundo === '#ffffff' ? '#1E2A2F' : '#E6F5EA'}"><img src="data:image/png;base64,${png[16].toString('base64')}" width="16" height="16" style="vertical-align:middle;margin-right:6px">bandeja</div></div>`
+      )}<div style="margin-left:24px;padding:6px 10px;background:${fundo === '#ffffff' ? '#e9edf2' : '#1f1f1f'};font:600 12px 'Chakra Petch';color:${fundo === '#ffffff' ? '#1E2A2F' : '#E6F5EA'}"><img src="data:image/png;base64,${png[16].toString('base64')}" width="16" height="16" style="vertical-align:middle;margin-right:6px">bandeja</div></div>`
   escrever(
     join(raiz, '.teste', 'prints-logo', 'folha-icones.png'),
     await foto(`${linha('#ffffff')}${linha('#202020')}`, 1100, 660)

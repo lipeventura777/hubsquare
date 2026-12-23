@@ -47,7 +47,15 @@ interface Guardado {
   estado: EstadoConta
   tokens: TokensXbox | null
   minecraft: TokenMinecraft | null
-  perfil: { nome: string; uuid: string; cabeca: string | null } | null // cabeca: data URL 8×8
+  // cabeca: data URL 8×8. skin e modelo (passo 75b): a skin ativa na última leitura do perfil
+  // (undefined: guardado por uma versão antiga, ainda não se sabe).
+  perfil: {
+    nome: string
+    uuid: string
+    cabeca: string | null
+    skin?: string | null
+    modelo?: 'normal' | 'fino'
+  } | null
   msal: string // cache do MSAL serializado (tem o refresh token)
 }
 
@@ -225,7 +233,13 @@ async function conectar(tokenMicrosoft: string): Promise<Omit<Guardado, 'msal'>>
     estado: 'conectado',
     tokens,
     minecraft,
-    perfil: { nome: perfil.nome, uuid: perfil.uuid, cabeca }
+    perfil: {
+      nome: perfil.nome,
+      uuid: perfil.uuid,
+      cabeca,
+      skin: perfil.skin,
+      modelo: perfil.modelo
+    }
   }
 }
 
@@ -334,6 +348,63 @@ export async function contaParaJogar(): Promise<ContaParaJogar> {
     return { motivo: 'semResposta' } // sem internet: o launcher oficial resolve
   }
   return { nome: g.perfil.nome, uuid: g.perfil.uuid, token: g.minecraft.token }
+}
+
+// Passo 75 (área Visual): o nome e o UUID da conta conectada, sem renovar nada (para a lista).
+export async function perfilDaConta(): Promise<{
+  nome: string
+  uuid: string
+  skin: string | null | undefined // undefined: perfil guardado antes do passo 75b
+  modelo: 'normal' | 'fino'
+} | null> {
+  const g = await ler()
+  return g.estado === 'conectado' && g.perfil
+    ? {
+        nome: g.perfil.nome,
+        uuid: g.perfil.uuid,
+        skin: g.perfil.skin,
+        modelo: g.perfil.modelo ?? 'normal'
+      }
+    : null
+}
+
+// Passo 75: o token para as chamadas da área Visual em api.minecraftservices.com. Ele fica neste
+// processo: quem chama (skins.ts) só o põe no cabeçalho e nunca em erro, log ou IPC.
+export async function tokenDaConta(): Promise<{ token: string; uuid: string } | null> {
+  const { g } = await renovarSeVenceu()
+  if (g.estado !== 'conectado' || !g.minecraft || !g.perfil) return null
+  return { token: g.minecraft.token, uuid: g.perfil.uuid }
+}
+
+// Passo 75: a skin da conta mudou (aplicada ou de volta à padrão): a cabeça da barra lateral
+// acompanha. Sem conseguir baixar a skin nova, fica a cabeça de antes.
+export async function trocarCabecaDaConta(
+  uuid: string, // de quem é a resposta: se trocaram de conta no meio, nada muda
+  skin: string | null,
+  modelo: 'normal' | 'fino'
+): Promise<void> {
+  const minha = geracao
+  const cabeca = skin
+    ? await rostoDaSkin(skin)
+        .then((png) => `data:image/png;base64,${png.toString('base64')}`)
+        .catch((e: unknown) => {
+          registrarErro('conta.ts', 'baixar a skin nova da conta')(e)
+          return undefined
+        })
+    : null
+  const g = await ler()
+  if (minha !== geracao || g.perfil?.uuid !== uuid) return // saiu ou trocou no meio
+  // Sem conseguir baixar a skin nova, fica a cabeça de antes (a skin e o modelo guardam igual).
+  await gravar({
+    ...g,
+    perfil: { ...g.perfil, skin, modelo, ...(cabeca !== undefined && { cabeca }) }
+  })
+}
+
+// Passo 75b: a Mojang aceitou uma mudança mas a releitura não veio: a skin guardada ficou velha.
+export async function esquecerSkinDaConta(uuid: string): Promise<void> {
+  const g = await ler()
+  if (g.perfil?.uuid === uuid) await gravar({ ...g, perfil: { ...g.perfil, skin: undefined } })
 }
 
 // Sair apaga tudo: a conta no cache do MSAL, os tokens, o perfil com a cabeça da skin e a pasta.

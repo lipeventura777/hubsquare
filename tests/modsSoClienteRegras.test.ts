@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { lerClasse } from '../src/shared/classeModRegras.ts'
 import {
   MODS_SO_CLIENTE,
+  ladoDoMod,
   modSoCliente,
   tomlSoCliente,
   type SinaisDoMod
@@ -115,4 +116,37 @@ test('lista: cada entrada diz onde foi conferida e não repete id', () => {
     assert.ok(m.confirmado.length > 20, m.id)
     assert.ok(m.nome && m.classe.includes('.'), m.id)
   }
+})
+
+// Passo 77: "Transformar em servidor" separa os mods da instalação em três: precisa no servidor,
+// só do jogador e não deu para saber.
+test('lado do mod: só do jogador quando o arquivo ou a lista marca', () => {
+  assert.equal(
+    ladoDoMod(base({ fabric: JSON.stringify({ id: 'x', environment: 'client' }) })),
+    'jogador'
+  )
+  assert.equal(ladoDoMod(base({ arquivo: 'EntityCulling-1.6.jar' })), 'jogador')
+})
+
+test('lado do mod: servidor quando o arquivo se descreve e não diz que é só do jogador', () => {
+  assert.equal(
+    ladoDoMod(base({ fabric: JSON.stringify({ id: 'x', environment: '*' }) })),
+    'servidor'
+  )
+  assert.equal(ladoDoMod(base({ fabric: JSON.stringify({ id: 'x' }) })), 'servidor') // padrão do Fabric: "*"
+  assert.equal(
+    ladoDoMod(base({ fabric: JSON.stringify({ id: 'x', environment: 'server' }) })),
+    'servidor'
+  )
+  assert.equal(
+    ladoDoMod(base({ quilt: JSON.stringify({ quilt_loader: { id: 'x' } }) })),
+    'servidor'
+  )
+  assert.equal(ladoDoMod(base({ toml: '[[mods]]\nmodId="x"' })), 'servidor')
+  assert.equal(ladoDoMod(base({ idsMcmod: ['velho'] })), 'servidor')
+})
+
+test('lado do mod: sem nada legível, não deu para saber', () => {
+  assert.equal(ladoDoMod(base()), 'incerto')
+  assert.equal(ladoDoMod(base({ fabric: '{ quebrado' })), 'incerto')
 })

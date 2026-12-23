@@ -34,7 +34,7 @@ for (const bioma of BIOMAS) {
     await criarServidorPelaTela(j, 'Servidor Abas', MC)
     const barra = j.getByTestId('barra-lateral')
     const servidores = j.locator('[data-nav="Servidores"]')
-    const jogar = j.locator('[data-nav="Jogar"]')
+    const jogar = j.locator('[data-nav="Instalações"]') // Passo 74: o Jogar saiu da barra
 
     // Os dois grupos, com o nome escrito, e nenhum rótulo cortado.
     await expect(barra.getByText('ServSquare', { exact: true })).toBeVisible()

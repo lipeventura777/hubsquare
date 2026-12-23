@@ -1,6 +1,15 @@
-import { criarServidorPelaTela, expect, ligarServidorFalso, pagina, test } from './apoio'
+import {
+  criarServidorPelaTela,
+  expect,
+  irParaRota,
+  ligarServidorFalso,
+  pagina,
+  test
+} from './apoio'
 import type { Page } from '@playwright/test'
 import { MC } from './simulado'
+
+const FORCAR = 'Forçar desligamento'
 
 // Passo 64, A2 e A3 (servidor falso que nunca fecha depois do "stop"). Quem espera o Java para de
 // esperar em 60 s e mostra o Forçar; o app nunca força sozinho e a automação não religa.
@@ -41,6 +50,11 @@ test('sair com o Java travado: a janela volta com o Forçar, Continuar esperando
   await expect(travado).toBeHidden()
   await j.waitForTimeout(2000)
   expect((await j.evaluate(() => window.api.lerConsole())).estado).toBe('desligando')
+
+  // Passo 74b: na aba Console (a TV), o Forçar desligamento do cabeçalho continua à vista.
+  await irParaRota(j, { pagina: 'Servidor', aba: 'Console' })
+  await expect(j.getByTestId('console-tv')).toBeVisible()
+  await expect(j.getByRole('button', { name: FORCAR, exact: true })).toBeVisible()
 
   // Sair de novo mostra o aviso outra vez; Forçar fecha o Java e o app sai.
   await a.app.evaluate(({ app }) => app.quit())

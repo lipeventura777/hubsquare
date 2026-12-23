@@ -44,6 +44,12 @@ async function jogadoresDe(
   return { online: lerJogadores().length, max: Number(props.get('max-players')) || 20 }
 }
 
+// Passo 75: o servidor grava logs/latest.log sempre que roda; a data dele é "a última vez que foi usado".
+async function usadoEm(pasta: string): Promise<string | null> {
+  const info = await stat(join(pasta, 'logs', 'latest.log')).catch(() => null)
+  return info ? info.mtime.toISOString() : null
+}
+
 export async function listarServidores(): Promise<ItemServidor[]> {
   const indice = await lerIndice()
   return Promise.all(
@@ -64,7 +70,8 @@ export async function listarServidores(): Promise<ItemServidor[]> {
         modpack: info?.modpack?.nome ?? null,
         extras: await contarExtras(s.pasta, s.tipo),
         ultimoBackup: backups.reduce<string | null>((a, b) => (a && a > b.data ? a : b.data), null),
-        jogadores: estado === 'ligado' ? await jogadoresDe(s.id, s.pasta) : null
+        jogadores: estado === 'ligado' ? await jogadoresDe(s.id, s.pasta) : null,
+        usadoEm: await usadoEm(s.pasta)
       }
     })
   )

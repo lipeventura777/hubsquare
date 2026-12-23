@@ -18,7 +18,7 @@ import {
 import { hex } from '../src/shared/contrasteRegras.ts'
 import { BIOMAS } from '../src/shared/tipos.ts'
 
-// Limites de movimento dos fundos vivos (Fase V6): as regras e cada um dos doze biomas rodando
+// Limites de movimento dos fundos vivos (Fase V6): as regras e cada um dos treze biomas rodando
 // alguns minutos num canvas de mentira (só conta, não desenha).
 
 const tela = (): object => ({

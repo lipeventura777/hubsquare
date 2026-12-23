@@ -200,6 +200,8 @@ O Pix só funciona com conta em banco brasileiro. Para doar, aponte a câmera do
 
 [GNU General Public License v3.0 ou posterior](LICENSE) (`GPL-3.0-or-later`). Componentes e fontes de terceiros: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+As cenas dos fundos usam texturas do [Pixel Perfection Legacy](https://modrinth.com/resourcepack/pixel-perfection-legacy), de Nova Wostra, que continua o Pixel Perfection de XSSheep, sob a licença [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br). As imagens ficam sob a mesma licença. Detalhes em [src/renderer/src/fundo/cenas/LICENCA.md](src/renderer/src/fundo/cenas/LICENCA.md).
+
 O nome e o logo HubSquare não são cobertos pela licença (marca em registro no INPI). Você pode copiar e mudar o código seguindo a GPL, mas uma versão modificada precisa usar outro nome e outro logo. Detalhes em [TRADEMARK.md](TRADEMARK.md).
 
 ---

@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'child_process'
 import { existsSync } from 'fs'
-import { mkdir, writeFile } from 'fs/promises'
+import { mkdir, rm, writeFile } from 'fs/promises'
 import { EventEmitter } from 'events'
 import { createServer } from 'net'
 import { join } from 'path'
@@ -12,6 +12,7 @@ import type {
   InfoServidor,
   LinhaConsole,
   MotivoTravou,
+  MundoParaServidor,
   Progresso,
   TipoId,
   UsoServidor
@@ -27,7 +28,7 @@ import { portaDe } from '../shared/redeRegras'
 import { flagsOtimizadas } from './desempenhoRegras'
 import { ErroApp } from './erros'
 import { javaExigido } from './consertoRegras'
-import { garantirJava } from './java'
+import { garantirJava, reservarJava } from './java'
 import { textoEmprestado } from './passarRegras'
 import { javaDaVersao } from './mojang'
 import {
@@ -43,6 +44,8 @@ import { protegerOuvintes } from './eventosProtegidos'
 import { ehQueda } from '../shared/religarRegras'
 import { registrarErro } from './registroErros'
 import { t } from '../shared/i18n'
+// Carregados na hora: mundosJogo importa instalacoes, que importa servidor (import circular).
+const mundosJogo = (): Promise<typeof import('./mundosJogo')> => import('./mundosJogo')
 
 export { pastaServidores, servidorAtual } from './servidores'
 
@@ -115,10 +118,21 @@ export async function instalarJarEJava(
   versaoLoader?: string
 ): Promise<{ java: number; versaoLoader?: string }> {
   const java = await javaDaVersao(versao)
-  // O Java vem antes: os instaladores do Forge e do NeoForge rodam com ele.
-  const exe = await garantirJava(java, aoProgredir)
-  const loader = await tiposDeServidor[tipo].instalar(versao, pasta, exe, aoProgredir, versaoLoader)
-  return { java, versaoLoader: loader ?? undefined }
+  const soltar = reservarJava(java)
+  try {
+    // O Java vem antes: os instaladores do Forge e do NeoForge rodam com ele.
+    const exe = await garantirJava(java, aoProgredir)
+    const loader = await tiposDeServidor[tipo].instalar(
+      versao,
+      pasta,
+      exe,
+      aoProgredir,
+      versaoLoader
+    )
+    return { java, versaoLoader: loader ?? undefined }
+  } finally {
+    soltar()
+  }
 }
 
 // Só pode ser chamado depois de o usuário marcar a caixa do EULA.
@@ -167,8 +181,16 @@ export async function criarServidor(
 ): Promise<InfoServidor> {
   if (criando) throw new ErroApp(t('p.servidor.oServidorJaEstaSendo'))
   criando = true
+  let mundoCopiado: string | null = null
   try {
-    const { tipo, versao, nome: nomeBruto, aceitouEula } = (pedido ?? {}) as Record<string, unknown>
+    const {
+      tipo,
+      versao,
+      nome: nomeBruto,
+      aceitouEula,
+      mundo,
+      mods
+    } = (pedido ?? {}) as Record<string, unknown>
     if (aceitouEula !== true) {
       throw new ErroApp(t('p.servidor.vocePrecisaMarcarQueAceita'))
     }
@@ -179,6 +201,13 @@ export async function criarServidor(
       throw new ErroApp(t('p.servidor.jaExisteUmServidorChamado', { nome }))
     }
     const versaoOk = await validarVersao(tipo, versao)
+    // Passo 77: o mundo do singleplayer é copiado antes de tudo (com o jogo fechado). Daqui em
+    // diante o original não é lido de novo.
+    if (mundo) {
+      mundoCopiado = await (
+        await mundosJogo()
+      ).copiarMundoParaPreparo(mundo as MundoParaServidor, pastaServidores())
+    }
 
     await mkdir(pasta, { recursive: true })
     const { java, versaoLoader } = await instalarJarEJava(pasta, tipo, versaoOk, aoProgredir)
@@ -186,6 +215,13 @@ export async function criarServidor(
     await aceitarEula(pasta)
     // Whitelist ligada por padrão: só entra quem o usuário adicionar.
     await gravarPropriedades(pasta, { 'white-list': 'true', 'enforce-whitelist': 'true' })
+    if (mundo) {
+      await (
+        await mundosJogo()
+      ).copiarModsDaInstalacao((mundo as MundoParaServidor).instalacaoId, mods, pasta)
+      await (await mundosJogo()).colocarMundoNoServidor(mundoCopiado!, pasta)
+      mundoCopiado = null
+    }
     // Servidores novos já usam a configuração otimizada do Java (tela Desempenho).
     const info = { nome, tipo, versao: versaoOk, java, versaoLoader, javaOtimizado: true }
     // Gravado por último: a pasta só conta como servidor quando tudo acima deu certo.
@@ -198,6 +234,8 @@ export async function criarServidor(
     return { ...info, id, pasta }
   } finally {
     criando = false
+    // Falhou no meio: a cópia provisória do mundo sai (o original nunca mudou).
+    if (mundoCopiado) await rm(mundoCopiado, { recursive: true, force: true }).catch(() => {})
   }
 }
 
@@ -216,7 +254,12 @@ let proximaLinha = 0
 let lote: LinhaConsole[] = []
 let envioAgendado: NodeJS.Timeout | undefined
 
+// Passo 74b: quando o servidor ficou ligado (o visor do console mostra o tempo no ar).
+let ligadoDesde: number | null = null
+
 function mudarEstado(novo: EstadoServidor, erro?: ErroTela): void {
+  if (novo === 'ligado' && estado !== 'ligado') ligadoDesde = Date.now()
+  if (novo !== 'ligado') ligadoDesde = null
   estado = novo
   if (novo === 'desligando') {
     // Conta do "stop" (botão, bandeja, celular ou digitado no console).
@@ -362,8 +405,9 @@ export function lerConsole(): {
   historico: LinhaConsole[]
   demorou: boolean
   travou?: MotivoTravou
+  ligadoDesde: number | null
 } {
-  return { estado, historico, demorou, travou }
+  return { estado, historico, demorou, travou, ligadoDesde }
 }
 
 function portaLivre(porta: number): Promise<boolean> {
@@ -452,6 +496,8 @@ export async function ligar(depoisDeConsertar = false): Promise<void> {
   let info: InfoServidor | null
   let java: string
   let argumentosDoLoader: string[]
+  // Passo 73: o Java fica reservado do preparo até o servidor fechar.
+  let soltarJava = (): void => {}
   try {
     // Passo 63: a tarefa que segura o servidor (ex.: o backup de quando ele desligou) termina
     // antes de o Java abrir. O Ligar espera por ela em vez de pedir para tentar de novo. Com o
@@ -476,15 +522,20 @@ export async function ligar(depoisDeConsertar = false): Promise<void> {
     if (!(await portaLivre(porta))) {
       throw new ErroApp(t('p.servidor.aPortaJaEstaEm', { porta }), '', { porta: true })
     }
+    soltarJava = reservarJava(javaDoServidor(info))
     java = await garantirJava(javaDoServidor(info), (p) => enviar('download:progresso', p))
     for (const tarefa of antesDeLigar) await tarefa(info)
     argumentosDoLoader = await tiposDeServidor[info.tipo].argumentos(info.pasta)
   } catch (e) {
+    soltarJava()
     mudarEstado('desligado')
     throw e
   }
   // O app começou a fechar enquanto esperava: não abre um Java que ficaria sozinho.
-  if (encerrando) return mudarEstado('desligado')
+  if (encerrando) {
+    soltarJava()
+    return mudarEstado('desligado')
+  }
   if (!depoisDeConsertar) rodadasDeConserto = 0
   const linhasAoLigar: string[] = [] // console desta tentativa, para os consertos
 
@@ -534,6 +585,7 @@ export async function ligar(depoisDeConsertar = false): Promise<void> {
   }
 
   const fim = (codigo: number | null, falha?: Error): void => {
+    soltarJava()
     if (processo !== filho) return
     processo = null
     let erro: ErroTela | undefined

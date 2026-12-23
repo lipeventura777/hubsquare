@@ -16,7 +16,7 @@ import {
 import { ErroApp, detalhar } from './erros'
 import { hashEmTrabalhador } from './hashTrabalhador'
 import { tar } from './importarZip'
-import { garantirJava } from './java'
+import { garantirJava, reservarJava } from './java'
 import { fotografarPerfis, MINECRAFT, exigirPerfis, restaurarPerfis } from './launcherOficial'
 import { javaDaVersao } from './mojang'
 import {
@@ -143,14 +143,19 @@ export async function garantirVersaoCliente(
       undefined,
       item
     )
-    const java = await garantirJava(await javaDaVersao(versao), aoProgredir)
-    await executar(
-      java,
-      ['-jar', jar, '--installClient', raiz],
-      temporaria,
-      `${nome} ${numero}`,
-      aoProgredir
-    )
+    const familia = await javaDaVersao(versao)
+    const soltar = reservarJava(familia)
+    try {
+      await executar(
+        await garantirJava(familia, aoProgredir),
+        ['-jar', jar, '--installClient', raiz],
+        temporaria,
+        `${nome} ${numero}`,
+        aoProgredir
+      )
+    } finally {
+      soltar()
+    }
   } finally {
     // O instalador cria um perfil "forge"/"NeoForge" no launcher: os perfis voltam a ser os de antes.
     if (foto)

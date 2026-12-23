@@ -57,6 +57,19 @@ export function quandoFoi(iso: string | null, agora: number): string {
   return t('instancias.haDias', { count: dias })
 }
 
+// Quando a instalação foi jogada, em dias inteiros desde a última vez ("Jogada há 3 dias").
+export function quandoJogou(iso: string | null, agora: number): string {
+  if (!iso) return t('telaInstalacoes.nuncaJogada')
+  // Dias de calendário (meia-noite a meia-noite, no fuso do PC), não blocos de 24 horas.
+  const meiaNoite = (ms: number): number => new Date(ms).setHours(0, 0, 0, 0)
+  const dias = Math.round((meiaNoite(agora) - meiaNoite(new Date(iso).getTime())) / DIA)
+  return dias <= 0
+    ? t('telaInstalacoes.jogadaHoje')
+    : dias === 1
+      ? t('telaInstalacoes.jogadaOntem')
+      : t('telaInstalacoes.jogadaHaDias', { dias })
+}
+
 // ---------- Aba Conteúdo ----------
 
 // Etiquetas de filtro (ESPEC-UI seção 7, Servidor › Conteúdo). O modpack fica na faixa do topo.

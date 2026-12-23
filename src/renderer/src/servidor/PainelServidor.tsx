@@ -3,10 +3,10 @@ import type { EstadoServidor, ErroTela, InfoServidor, Resultado } from '../../..
 import { MensagemErro } from '../componentes/MensagemErro'
 import { PaginaAjustes } from '../componentes/ui'
 import { Backups } from './Backups'
-import { Console } from './Console'
+import { ConsoleTv } from './ConsoleTv'
 import { VisaoGeral } from './VisaoGeral'
 
-// Página do servidor: Visão geral (Passo 58), Console (tela cheia) e Backups.
+// Página do servidor: Visão geral (Passo 58), Console (o de TV, Passo 74b) e Backups.
 export function PainelServidor({
   info,
   aba
@@ -41,11 +41,12 @@ export function PainelServidor({
     )
   }
 
+  // Passo 74b: o console de TV (gabinete, tela e painel com as luzes).
   if (aba === 'Console') {
     return (
-      <div className="coluna-pagina flex min-h-0 flex-1 flex-col gap-3 py-6">
+      <div className="flex min-h-0 flex-1 flex-col gap-2.5 p-2.5">
         {erro && <MensagemErro erro={erro} />}
-        <Console estado={estado} aoErro={setErro} />
+        <ConsoleTv info={info} estado={estado} aoErro={setErro} />
       </div>
     )
   }

@@ -45,7 +45,7 @@ test('primeira abertura: escolhe o idioma antes do tour', async ({ abrir }) => {
   await j.getByRole('button', { name: 'Continue' }).click()
   await recarregou
   // O tour (Passo 62) já em inglês.
-  await expect(j.getByTestId('tour')).toHaveAccessibleName(/^Step 1 of 6 /)
+  await expect(j.getByTestId('tour')).toHaveAccessibleName(/^Step 1 of 5 /)
   await expect(j.getByTestId('tour').getByRole('button', { name: 'Skip' })).toBeVisible()
   expect(idiomaSalvo(a.pasta)).toBe('en-US')
   expect(await j.evaluate(() => document.documentElement.lang)).toBe('en-US')

@@ -37,7 +37,7 @@ export function deveAnimar(modo: ModoAnimacao, s: Situacao): boolean {
 export const msAtePausaSemFoco = (s: Situacao): number | null =>
   s.semFocoDesde === null ? null : Math.max(0, s.semFocoDesde + SEM_FOCO_MS - s.agora)
 
-// Leve = metade das partículas a 15 quadros por segundo.
+// Leve = 15 quadros por segundo, com metade das partículas nos desenhos e um terço nas cenas.
 export const ritmo = (modo: ModoAnimacao): { fps: number; particulas: number } =>
   modo === 'leve' ? { fps: 15, particulas: 0.5 } : { fps: 30, particulas: 1 }
 

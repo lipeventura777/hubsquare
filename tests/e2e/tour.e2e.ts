@@ -9,8 +9,10 @@ import { type AppDeTeste, expect, irParaRota, test, virarAmigo } from './apoio'
 const PARADAS = [
   ['Início', 'Seu resumo: o que jogar, seu servidor e o que precisa de atenção.'],
   ['Servidores', 'Crie um servidor e ligue para jogar com os amigos.'],
-  ['Jogar', 'Escolha a instalação e clique em JOGAR.'],
-  ['Instalações', 'Cada instalação tem a sua versão, o seu loader e os seus mods.'],
+  [
+    'Instalações',
+    'Cada instalação tem a sua versão, o seu loader e os seus mods. Clique em Jogar no cartão.'
+  ],
   ['Explorar', 'Ache mods, plugins e modpacks e instale com um clique.'],
   ['Configurações', 'Tema, idioma, conta e modo do app ficam aqui.']
 ] as const
@@ -70,14 +72,14 @@ async function reverOTour(j: Page): Promise<void> {
   await expect(balao(j)).toBeVisible()
 }
 
-test('tour: a primeira abertura passa pelas 6 paradas, termina no Início e não volta', async ({
+test('tour: a primeira abertura passa pelas 5 paradas, termina no Início e não volta', async ({
   abrir
 }) => {
   const a = await abrir()
   const j = a.janela
   await expect(balao(j)).toBeVisible()
   for (const [i, parada] of PARADAS.entries()) {
-    await naParada(j, i + 1, 6, parada)
+    await naParada(j, i + 1, 5, parada)
     // A janela atrás não aceita clique (o balão fica fora dela).
     await expect(j.locator('[inert]').first()).toBeAttached()
     if (i < PARADAS.length - 1) await botao(j, 'Próximo').click()
@@ -109,25 +111,25 @@ test('tour: a primeira abertura passa pelas 6 paradas, termina no Início e não
 test('tour: teclado, foco preso, Voltar, Pular, Esc e Rever o tour', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
-  await naParada(j, 1, 6, PARADAS[0])
+  await naParada(j, 1, 5, PARADAS[0])
   // O foco vai para o balão.
   await expect(balao(j)).toBeFocused()
   await expect(botao(j, 'Voltar')).toBeDisabled()
 
   // Setas trocam de parada e não passam do começo.
   await j.keyboard.press('ArrowRight')
-  await naParada(j, 2, 6, PARADAS[1])
+  await naParada(j, 2, 5, PARADAS[1])
   await j.keyboard.press('ArrowLeft')
-  await naParada(j, 1, 6, PARADAS[0])
+  await naParada(j, 1, 5, PARADAS[0])
   await j.keyboard.press('ArrowLeft')
-  await naParada(j, 1, 6, PARADAS[0])
+  await naParada(j, 1, 5, PARADAS[0])
 
   // Botões: Próximo e Voltar.
   await botao(j, 'Próximo').click()
   await botao(j, 'Próximo').click()
-  await naParada(j, 3, 6, PARADAS[2])
+  await naParada(j, 3, 5, PARADAS[2])
   await botao(j, 'Voltar').click()
-  await naParada(j, 2, 6, PARADAS[1])
+  await naParada(j, 2, 5, PARADAS[1])
 
   // Tab dá a volta só entre os botões do balão.
   const dentro = (): Promise<boolean> =>
@@ -148,22 +150,22 @@ test('tour: teclado, foco preso, Voltar, Pular, Esc e Rever o tour', async ({ ab
 
   // Rever o tour: começa de novo no 1; Esc fecha no meio e volta ao Início.
   await reverOTour(j)
-  await naParada(j, 1, 6, PARADAS[0])
+  await naParada(j, 1, 5, PARADAS[0])
   await j.keyboard.press('ArrowRight')
   await j.keyboard.press('ArrowRight')
-  await naParada(j, 3, 6, PARADAS[2])
+  await naParada(j, 3, 5, PARADAS[2])
   await j.keyboard.press('Escape')
   await noInicioSemTour(j)
 })
 
-test('tour: no modo amigo são 5 paradas, sem Servidores', async ({ abrir }) => {
+test('tour: no modo amigo são 4 paradas, sem Servidores', async ({ abrir }) => {
   const a = await abrir()
   const j = a.janela
   await virarAmigo(j)
   await reverOTour(j)
   const amigo = PARADAS.filter(([p]) => p !== 'Servidores')
   for (const [i, parada] of amigo.entries()) {
-    await naParada(j, i + 1, 5, parada)
+    await naParada(j, i + 1, 4, parada)
     await botao(j, i < amigo.length - 1 ? 'Próximo' : 'Começar').click()
   }
   await noInicioSemTour(j)
@@ -202,7 +204,7 @@ test('tour: 1024 × 640 a 130% e sem animações, o balão cabe e a barra recolh
     await j.getByTestId('tour-destaque').evaluate((el) => getComputedStyle(el).transitionDuration)
   ).toBe('0s')
   for (const [i, parada] of PARADAS.entries()) {
-    await naParada(j, i + 1, 6, parada)
+    await naParada(j, i + 1, 5, parada)
     if (i < PARADAS.length - 1) await j.keyboard.press('ArrowRight')
   }
   // Ctrl+B não mexe na barra durante o tour (nem na escolha guardada).

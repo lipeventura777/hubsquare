@@ -62,6 +62,7 @@ import {
 import { baixarLog, lerLog, lerTravamento, listarLogs, listarTravamentos } from './logs'
 import {
   alternarMod,
+  aplicarPendentes,
   atualizarMods,
   instalarPlano,
   listarAtualizacoes,
@@ -124,6 +125,7 @@ import {
   cancelarModpack,
   descartarAnalise,
   analisarDoModrinth,
+  analisarModpackDaInstalacao,
   analisarDoCurseForge,
   atualizarModpack,
   buscarModpacks,
@@ -196,6 +198,7 @@ import {
   servidorAtual
 } from './servidor'
 import { comServidorDesligado } from './servidor'
+import { lerSalvando } from './salvando'
 import {
   conferiTampa,
   devolverAoSair,
@@ -216,10 +219,31 @@ import {
   backupsEmAndamento
 } from './backup'
 import { compactarMundo } from './backup'
+import {
+  abrirBackupsDeMundos,
+  abrirPastaDoMundo,
+  backupDoMundo,
+  jogoAbertoNaInstalacao,
+  listarMundosJogo,
+  modsDaInstalacao
+} from './mundosJogo'
 import { atualizarBandeja, criarBandeja } from './bandeja'
 import { devolverMod, modsDesativados } from './quarentenaMods'
 import { esconderAvisoOnline, estadoOnlineMode } from './avisoOnline'
 import { entrar, estadoDaConta, sair } from './conta'
+import {
+  adicionarDeArquivo,
+  apagarSkin,
+  aplicarSkin,
+  capasDaConta,
+  copiarDeJogador,
+  escolherCapa,
+  guardarDaConta,
+  listarVisual,
+  mudarModelo,
+  renomearSkin,
+  voltarParaPadrao
+} from './skins'
 import { aoMudarIdioma, escolherIdioma, estadoIdioma, iniciarIdioma } from './idioma'
 import { abrirPastaDoServidor, renomearServidor } from './renomear'
 import { duplicarServidor, previaDuplicar } from './duplicar'
@@ -290,7 +314,21 @@ import {
   salvarMensagem,
   salvarProibidos
 } from './convites'
+import {
+  aoMudarJavas,
+  atualizarJava,
+  conferirJavas,
+  estadoDosJavas,
+  iniciarJavas
+} from './javaAtualizacao'
 import { aoMudarJogo, dispensarSessao, estadosDoJogo } from './jogo'
+import {
+  aplicarPcFraco,
+  estadoPcFraco,
+  openGLLigado,
+  usarOpenGLPcFraco,
+  voltarPcFraco
+} from './pcFraco'
 import { ABRIR_LAUNCHER_LIGADO, corrigirPerfisMigrados } from './launcherOficial'
 import { avisoDaMigracao, migrarSePrecisar } from './migracao'
 import {
@@ -351,6 +389,7 @@ import {
   statusDoServidor,
   editarInstalacao,
   infoDaInstalacao,
+  responderOpcoesPcFraco,
   entrarComArquivoDeConvite,
   entrarComConvite,
   verificarConvites,
@@ -600,6 +639,16 @@ app.whenReady().then(async () => {
   )
   ipcMain.handle('energia:mudar', (_e, v: unknown) => tentar(() => mudarEnergia(v)))
   ipcMain.handle('energia:conferiTampa', () => tentar(async () => conferiTampa()))
+  // Passo 73: Java mais novo. A conferência roda em segundo plano; ninguém espera por ela.
+  aoMudarJavas(() => avisarJanelas('java:mudou', null))
+  ipcMain.handle('java:estado', () =>
+    tentar(() => {
+      void conferirJavas()
+      return estadoDosJavas()
+    })
+  )
+  ipcMain.handle('java:atualizar', (_e, familia: unknown) => tentar(() => atualizarJava(familia)))
+  void iniciarJavas().catch(registrarErro('index.ts', 'conferir o Java'))
   const progresso = (p: unknown): void => avisarJanelas('download:progresso', p)
 
   ipcMain.handle('app:versao', () => app.getVersion())
@@ -609,6 +658,8 @@ app.whenReady().then(async () => {
   ipcMain.handle('servidor:criar', (_e, pedido: unknown) =>
     tentar(() => criarServidor(pedido, progresso))
   )
+  // Passo 74b: quantas coisas estão salvando o mundo agora (o painel mostra "salvando").
+  ipcMain.handle('servidor:salvando', () => lerSalvando())
   ipcMain.handle('servidor:ligar', () => tentar(ligar))
   ipcMain.handle('servidor:ligarEmprestado', () => tentar(ligarMesmoEmprestado))
   ipcMain.handle('servidor:desligar', () => tentar(desligar))
@@ -806,8 +857,8 @@ app.whenReady().then(async () => {
   ambos('mods:atualizarTudo', (_e, arquivos: unknown) =>
     comServidor((i) => atualizarTudo(i, arquivos, progresso))
   )
-  ambos('mods:desfazerAtualizarTudo', (_e, arquivos: unknown) =>
-    comServidor((i) => desfazerAtualizarTudo(i, arquivos))
+  ambos('mods:desfazerAtualizarTudo', (_e, arquivos: unknown, pendentes: unknown) =>
+    comServidor((i) => desfazerAtualizarTudo(i, arquivos, pendentes))
   )
 
   // Explorar (Fase 23; fontes CurseForge e Hangar na Fase 24).
@@ -1067,7 +1118,35 @@ app.whenReady().then(async () => {
   ipcMain.handle('instalacoes:duplicar', (_e, id: unknown) =>
     tentar(() => duplicarInstalacao(id, progresso))
   )
+  ipcMain.handle('pcFraco:estado', (_e, id: unknown) => tentar(() => estadoPcFraco(id)))
+  ipcMain.handle('pcFraco:responderOpcoes', (_e, id: unknown, copiar: unknown) =>
+    tentar(() => responderOpcoesPcFraco(id, copiar))
+  )
+  ipcMain.handle('pcFraco:aplicar', (_e, id: unknown) =>
+    tentar(() => aplicarPcFraco(id, progresso))
+  )
+  ipcMain.handle('pcFraco:voltar', (_e, id: unknown) => tentar(() => voltarPcFraco(id)))
+  ipcMain.handle('pcFraco:openGL', (_e, id: unknown, ligar: unknown) =>
+    tentar(() => usarOpenGLPcFraco(id, ligar))
+  )
+  ipcMain.handle('pcFraco:openGLLigado', (_e, id: unknown) => tentar(() => openGLLigado(id)))
   ipcMain.handle('instalacoes:pasta', (_e, id: unknown) => tentar(() => abrirPastaInstalacao(id)))
+  // Passo 77: mundos do singleplayer da instalação.
+  ipcMain.handle('mundosJogo:listar', (_e, id: unknown) => tentar(() => listarMundosJogo(id)))
+  ipcMain.handle('mundosJogo:pasta', (_e, id: unknown, mundo: unknown) =>
+    tentar(() => abrirPastaDoMundo(id, mundo))
+  )
+  ipcMain.handle('mundosJogo:backups', (_e, id: unknown) => tentar(() => abrirBackupsDeMundos(id)))
+  ipcMain.handle('mundosJogo:backup', (_e, id: unknown, mundo: unknown) =>
+    tentar(() => backupDoMundo(id, mundo))
+  )
+  ipcMain.handle('mundosJogo:jogoAberto', (_e, id: unknown) =>
+    tentar(() => jogoAbertoNaInstalacao(id))
+  )
+  ipcMain.handle('mundosJogo:mods', (_e, id: unknown) => tentar(() => modsDaInstalacao(id)))
+  ipcMain.handle('mundosJogo:analisarModpack', (_e, id: unknown) =>
+    tentar(() => analisarModpackDaInstalacao(id, progresso))
+  )
   ipcMain.handle('instalacoes:apagar', (_e, id: unknown) => tentar(() => apagarInstalacao(id)))
   ipcMain.handle('instalacoes:imagem', (e, id: unknown) =>
     tentar(() => escolherImagemInstalacao(id, BrowserWindow.fromWebContents(e.sender)))
@@ -1147,7 +1226,14 @@ app.whenReady().then(async () => {
   )
   ipcMain.handle('ajustesJogo:ler', () => tentar(lerAjustesJogo))
   // Tela Jogar (Fase P4).
-  aoMudarJogo((id, estado) => avisarJanelas('jogo:estado', { id, estado }))
+  aoMudarJogo((id, estado) => {
+    avisarJanelas('jogo:estado', { id, estado })
+    // Passo 72 (A2): o jogo soltou os .jar; a troca de versão que esperava entra agora.
+    if (estado?.fase === 'fechou')
+      void infoDaInstalacao(id)
+        .then(aplicarPendentes)
+        .catch(registrarErro('index.ts', 'aplicar os mods que esperavam o jogo fechar'))
+  })
   ipcMain.handle('jogo:estados', () => tentar(estadosDoJogo))
   // Correção P1: INSTALAR monta a pasta; abrir o launcher fica desligado (opção interna).
   ipcMain.handle('jogo:abrirLauncherLigado', () => ABRIR_LAUNCHER_LIGADO)
@@ -1311,6 +1397,24 @@ app.whenReady().then(async () => {
   ipcMain.handle('conta:estado', () => tentar(estadoDaConta))
   ipcMain.handle('conta:entrar', () => tentar(entrar))
   ipcMain.handle('conta:sair', () => tentar(sair))
+  // Passo 75: área Visual › Skins (as chamadas com o token ficam em skins.ts).
+  ipcMain.handle('visual:listar', (_e, reler: unknown) =>
+    tentar(() => listarVisual(reler === true))
+  )
+  ipcMain.handle('visual:guardarDaConta', () => tentar(guardarDaConta))
+  ipcMain.handle('visual:adicionarArquivo', () => tentar(adicionarDeArquivo))
+  ipcMain.handle('visual:copiarJogador', (_e, nome: unknown) => tentar(() => copiarDeJogador(nome)))
+  ipcMain.handle('visual:renomear', (_e, id: unknown, nome: unknown) =>
+    tentar(() => renomearSkin(id, nome))
+  )
+  ipcMain.handle('visual:modelo', (_e, id: unknown, modelo: unknown) =>
+    tentar(() => mudarModelo(id, modelo))
+  )
+  ipcMain.handle('visual:apagar', (_e, id: unknown) => tentar(() => apagarSkin(id)))
+  ipcMain.handle('visual:aplicar', (_e, id: unknown) => tentar(() => aplicarSkin(id)))
+  ipcMain.handle('visual:padrao', () => tentar(voltarParaPadrao))
+  ipcMain.handle('visual:capas', () => tentar(capasDaConta))
+  ipcMain.handle('visual:capa', (_e, id: unknown) => tentar(() => escolherCapa(id)))
   ipcMain.handle('backups:restaurar', (_e, arquivo: unknown) =>
     tentar(async () => restaurarBackup(await exigirServidor(), arquivo))
   )

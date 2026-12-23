@@ -9,6 +9,7 @@ import { useAvisarSalvo } from '../componentes/contextosConfiguracoes'
 import { useMudancasPendentes } from '../estrutura/mudancasPendentes'
 import { irPara } from '../estrutura/navegar'
 import { CamposVersao, useLimites } from './TelaInstalacoes'
+import { PcFraco } from './PcFraco'
 import { t } from '../../../shared/i18n'
 
 // Instalação › Configurações (Passo 57): os campos do diálogo Editar (nome, versão e loader só na
@@ -143,6 +144,7 @@ function Campos({
         </LinhaConfig>
       </GrupoConfig>
       {erro && <MensagemErro erro={erro} />}
+      <PcFraco id={i.id} />
       <GrupoConfig titulo={t('configuracoes.todasAsInstalacoes')}>
         <LinhaConfig
           rotulo={t('configuracoes.ajustesDoJogo')}

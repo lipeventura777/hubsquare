@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { NOMES_BIOMAS, type Bioma, type ErroTela, type ImagemFundo } from '../../../shared/tipos'
 import { mesmaEscolha, urlDoFundo, type EscolhaFundo } from '../../../shared/fundoRegras'
 import { CamadaFundo } from '../fundo/CamadaFundo'
+import { temCena } from '../../../shared/camadaVivaRegras'
 import {
   AjustesImagem,
   escolhaDeImagem,
@@ -254,7 +255,7 @@ function Miniatura({ tema }: { tema: TemaEfetivo }): React.JSX.Element {
 
 const NOMES_ANIMACAO: Record<ModoAnimacao, string> = {
   completa: t('telaAparencia.completa'),
-  leve: t('telaAparencia.leveMetadeDasParticulasMais'),
+  leve: t('telaAparencia.leveMenosParticulasMais'),
   desligada: t('telaAparencia.desligadaFundoParado')
 }
 
@@ -297,6 +298,7 @@ function EscolhaDoFundo({ aoMudar }: { aoMudar: () => void }): React.JSX.Element
   }
 
   const imagemAtual = atual.tipo === 'imagem' ? atual : null
+  const previa = fundoApp ?? atual
   return (
     <div
       data-testid="escolha-do-fundo"
@@ -309,7 +311,8 @@ function EscolhaDoFundo({ aoMudar }: { aoMudar: () => void }): React.JSX.Element
       )}
       <LinhaConfig largo rotulo={t('telaAparencia.previa')}>
         <div className="relative aspect-video w-full max-w-[32rem] overflow-hidden rounded-(--raio-item) border border-linha">
-          <CamadaFundo escolha={fundoApp ?? atual} />
+          {/* Passo 76: bioma com cena mostra a imagem parada (a camada viva fica só no fundo). */}
+          <CamadaFundo escolha={previa} parado={previa.tipo === 'bioma' && temCena(previa.bioma)} />
           <div className="placa-vidro absolute right-4 bottom-4 left-4 border border-borda px-4 py-3 text-meta">
             <b>{t('telaAparencia.assimFicaOVidro')}</b>
             <p className="text-muted">{t('telaAparencia.oTextoContinuaFacilDe')}</p>

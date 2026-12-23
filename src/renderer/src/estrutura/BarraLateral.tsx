@@ -18,6 +18,7 @@ import {
 } from '../icones'
 import { IconeServidor } from '../icones'
 import { t, tNome } from '../../../shared/i18n'
+import { EVENTO_CONTA } from './navegar'
 
 // Passo 54: barra lateral única, com grupos (docs/ui/ESPEC-UI.md, seções 2 e 5, e o mockup
 // "Componente barra lateral"). Aberta: 232 px, ícone de 22 px e rótulo. Recolhida: 72 px, só os
@@ -30,19 +31,11 @@ const ICONES: Record<PaginaApp, Desenho> = {
   Início: (p) => <Icone nome="inicio" {...p} />,
   Servidores: IconeServidor,
   Servidor: IconeServidor,
-  Jogar: (p) => <Icone nome="jogar" {...p} />,
   Instalações: IconeInstalacoes,
   Instalação: IconeInstalacoes,
   Explorar: IconeExplorar,
+  Visual: (p) => <Icone nome="visual" {...p} />,
   Configurações: IconeConfiguracoes
-}
-
-// Cor do ícone ativo: a do grupo (PlaySquare em --play, o resto em --destaque).
-const COR_ATIVA: Record<ItemDaBarra['grupo'], string> = {
-  geral: 'text-destaque',
-  serv: 'text-destaque',
-  play: 'text-play',
-  rodape: 'text-destaque'
 }
 
 export function BarraLateral({
@@ -85,35 +78,38 @@ export function BarraLateral({
       aria-label={t('barraLateral.navegacao')}
       data-testid="barra-lateral"
       data-recolhida={recolhida || undefined}
-      className={`relative z-20 flex h-screen shrink-0 flex-col border-r border-borda bg-(--barra) py-5 ${
+      // Passo 74 (Bancada 95): contorno escuro à direita com a luz de 1 px por dentro.
+      className={`relative z-20 flex h-screen shrink-0 flex-col border-r border-(--contorno) bg-(--barra) pt-4 pb-3 shadow-[inset_-1px_0_0_var(--luz)] ${
         recolhida ? 'w-(--barra-recolhida) px-3' : 'w-(--barra-aberta) px-3'
       }`}
     >
       {logoNaBarra && (
         <div
           data-marca-barra
-          className={`mb-4 flex h-11 shrink-0 items-center gap-2.5 ${recolhida ? 'justify-center' : 'px-3'}`}
+          className={`mb-4 flex h-9 shrink-0 items-center gap-2.5 ${recolhida ? 'justify-center' : 'px-1.5'}`}
         >
           <Logo tamanho={32} />
-          {!recolhida && <Wordmark className="text-cartao" />}
+          {!recolhida && <Wordmark className="text-[1.7333rem] leading-none" />}
         </div>
       )}
 
-      <ul className="flex flex-col gap-1">
+      <ul className="flex flex-col gap-0.5">
         {item(inicio)}
         {grupo('serv').length > 0 && (
-          <TituloGrupo nome="ServSquare" cor="bg-destaque" recolhida={recolhida} />
+          <TituloGrupo nome="ServSquare" cor="bg-(--prim)" recolhida={recolhida} />
         )}
         {grupo('serv').map(item)}
         <TituloGrupo nome="PlaySquare" cor="bg-play" recolhida={recolhida} />
         {grupo('play').map(item)}
-        <li aria-hidden="true" className={recolhida ? 'my-2 border-t border-borda' : 'h-4'} />
         {item(explorar)}
+        {/* Passo 75: o grupo Visual, logo depois do PlaySquare. */}
+        <TituloGrupo nome={tNome('Visual')} cor="bg-(--sel)" recolhida={recolhida} />
+        {grupo('visual').map(item)}
       </ul>
 
-      <div className="mt-auto flex flex-col gap-1">
+      <div className="mt-auto flex flex-col gap-0.5">
         <ul className="flex flex-col">{grupo('rodape').map(item)}</ul>
-        <div className="my-2 border-t border-borda" />
+        <div className="mt-2 border-t border-borda" />
         <RodapeConta conta={conta} recolhida={recolhida} aoAbrir={() => aoIr('Configurações')} />
         <BotaoRecolher recolhida={recolhida} aoRecolher={aoRecolher} />
       </div>
@@ -135,9 +131,9 @@ function TituloGrupo({
   return (
     <li
       aria-hidden="true"
-      className="mt-4 mb-1 flex items-center gap-2 px-3 text-sm font-semibold text-texto-suave"
+      className="flex items-center gap-2 px-2.5 pt-3.5 pb-1 text-meta font-bold text-texto-suave"
     >
-      <span className={`h-2 w-2 shrink-0 rounded-[2px] ${cor}`} />
+      <span className={`h-2 w-2 shrink-0 ${cor}`} />
       {nome}
     </li>
   )
@@ -169,7 +165,8 @@ function ItemNav({
   ponto?: string
 }): React.JSX.Element {
   const Desenho = ICONES[item.pagina]
-  const nome = tNome(item.pagina)
+  // Passo 75b: o grupo já se chama Visual; o item diz o que há nele.
+  const nome = tNome(item.pagina === 'Visual' ? 'Skins' : item.pagina)
   return (
     <li className="list-none">
       <button
@@ -178,22 +175,16 @@ function ItemNav({
         aria-current={ativo ? 'page' : undefined}
         aria-label={recolhida ? (ponto ? `${nome}, ${ponto}` : nome) : undefined}
         onClick={aoClicar}
-        className={`group relative flex h-(--item-barra) w-full items-center rounded-(--raio-item) text-corpo transition-colors duration-(--dur-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque ${
-          recolhida ? 'justify-center' : 'gap-3 px-3'
-        } ${
-          ativo
-            ? 'bg-(--superficie-2) font-bold text-texto'
-            : 'text-texto-suave passar:bg-superficie-2/60 passar:text-texto'
-        }`}
+        className={`group relative flex h-(--item-barra) w-full items-center text-corpo font-semibold ${
+          recolhida ? 'justify-center' : 'gap-3 px-2.5'
+        } ${ativo ? 'bg-(--sel) text-(--sel-texto)' : 'text-texto passar:bg-superficie-2'}`}
       >
-        <Desenho
-          className={`h-(--icone-barra) w-(--icone-barra) shrink-0 ${ativo ? COR_ATIVA[item.grupo] : ''}`}
-        />
+        <Desenho className="h-(--icone-barra) w-(--icone-barra) shrink-0" />
         {!recolhida && <span className="min-w-0 flex-1 truncate text-left">{nome}</span>}
         {ponto && (
           <span
             title={ponto}
-            className={`h-2 w-2 shrink-0 rounded-full bg-destaque ${recolhida ? 'absolute top-2.5 right-2.5' : ''}`}
+            className={`h-2 w-2 shrink-0 bg-sucesso ${recolhida ? 'absolute top-2.5 right-2.5' : ''}`}
           >
             {!recolhida && <span className="sr-only">{ponto}</span>}
           </span>
@@ -209,9 +200,13 @@ function useConta(rota: Rota): ContaTela | null {
   const [conta, setConta] = useState<ContaTela | null>(null)
   useEffect(() => {
     let vivo = true
-    window.api.contaEstado().then((r) => vivo && setConta(r.ok ? r.valor : null))
+    const ler = (): void =>
+      void window.api.contaEstado().then((r) => vivo && setConta(r.ok ? r.valor : null))
+    ler()
+    window.addEventListener(EVENTO_CONTA, ler)
     return () => {
       vivo = false
+      window.removeEventListener(EVENTO_CONTA, ler)
     }
   }, [rota.pagina, rota.secao])
   return conta
@@ -234,25 +229,24 @@ function RodapeConta({
       data-testid="barra-conta"
       onClick={aoAbrir}
       aria-label={recolhida ? nome : undefined}
-      className={`group relative flex min-h-(--item-barra) w-full items-center rounded-(--raio-item) py-1.5 text-left transition-colors duration-(--dur-fast) passar:bg-superficie-2/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque ${
-        recolhida ? 'justify-center' : 'gap-3 px-3'
+      className={`group relative flex min-h-(--item-barra) w-full items-center pt-2.5 pb-1.5 text-left passar:bg-superficie-2 ${
+        recolhida ? 'justify-center' : 'gap-2.5 px-2.5'
       }`}
     >
       {perfil?.cabeca ? (
-        <img
-          src={perfil.cabeca}
-          alt=""
-          className="h-8 w-8 [image-rendering:pixelated] shrink-0 rounded-(--raio-controle-pequeno)"
-        />
+        <img src={perfil.cabeca} alt="" className="h-8 w-8 [image-rendering:pixelated] shrink-0" />
       ) : (
         <span
           aria-hidden="true"
-          className="h-8 w-8 shrink-0 rounded-(--raio-controle-pequeno) border border-borda bg-(--superficie-2)"
+          className="h-8 w-8 shrink-0 bg-(--superficie-2) shadow-[inset_2px_2px_0_var(--luz),inset_-2px_-2px_0_var(--sombra)]"
         />
       )}
       {!recolhida && (
         <span className="min-w-0 flex-1">
-          <span title={nome} className="block truncate text-corpo font-bold text-texto">
+          <span
+            title={nome}
+            className="line-clamp-2 text-meta leading-tight font-semibold break-words text-texto"
+          >
             {nome}
           </span>
           {perfil && (
@@ -283,8 +277,8 @@ function BotaoRecolher({
       aria-expanded={!recolhida}
       aria-keyshortcuts="Control+B"
       aria-label={recolhida ? nome : undefined}
-      className={`group relative flex h-(--alvo) w-full items-center rounded-(--raio-item) text-sm text-texto-suave transition-colors duration-(--dur-fast) passar:text-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque ${
-        recolhida ? 'justify-center' : 'gap-3 px-3'
+      className={`group relative flex h-(--alvo) w-full items-center text-sm text-texto-suave passar:text-texto ${
+        recolhida ? 'justify-center' : 'gap-3 px-2.5'
       }`}
     >
       <IconeRecolher className={`h-4 w-4 shrink-0 ${recolhida ? 'rotate-180' : ''}`} />

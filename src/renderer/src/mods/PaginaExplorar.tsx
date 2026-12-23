@@ -22,11 +22,11 @@ import {
   pedirNovaInstalacao,
   recarregarEm
 } from '../estrutura/navegar'
-import { CabecalhoPagina } from '../estrutura/CabecalhoPagina'
+import { Janela } from '../componentes/Janela'
 import { MensagemErro } from '../componentes/MensagemErro'
 import { Esqueleto } from '../componentes/movimento'
 import { useIconeAtivo } from '../componentes/useIconeAtivo'
-import { Botao, EstadoVazio, PaginaAjustes, Selo } from '../componentes/ui'
+import { Botao, EstadoVazio, PaginaAjustes } from '../componentes/ui'
 import { IconeExplorar, IconeFechar } from '../icones'
 import { TelaDoJogo } from '../playsquare/ConteudoDoJogo'
 import { TelaMods } from './TelaMods'
@@ -309,42 +309,45 @@ export function PaginaExplorar({
 
   return (
     <>
-      <div className="coluna-pagina shrink-0">
-        <CabecalhoPagina
-          titulo={tNome('Explorar')}
-          voltar={
-            travado &&
-            instancia && (
-              <FaixaVoltar
-                i={instancia}
-                aoVoltar={() =>
-                  ir({
-                    pagina: instancia.destino === 'servidor' ? 'Servidor' : 'Instalação',
-                    aba: 'Conteúdo'
-                  })
-                }
-              />
-            )
-          }
-          detalhe={
-            travado &&
-            instancia && (
-              <>
-                <span className="text-secundario text-texto-suave">
-                  {t('destino.instalandoEmNome', { nome: instancia.nome })}
-                </span>
-                <Selo>{`${NOMES_TIPOS[instancia.tipo]} ${instancia.versao}`}</Selo>
-              </>
-            )
-          }
-        />
+      {/* Passo 74b (Bancada 95): o Explorar numa janela. Travado numa instância, o canto diz onde
+          instala e a faixa Voltar fica no topo do corpo. */}
+      <Janela
+        icone={<IconeExplorar />}
+        titulo={tNome('Explorar')}
+        canto={
+          travado &&
+          instancia && (
+            <>
+              <span className="truncate">
+                {t('destino.instalandoEmNome', { nome: instancia.nome })}
+              </span>
+              <span>· {`${NOMES_TIPOS[instancia.tipo]} ${instancia.versao}`}</span>
+            </>
+          )
+        }
+        corpo="flex min-h-0 flex-col"
+        rola={false}
+      >
+        {travado && instancia && (
+          <div className="shrink-0 px-3 pt-3">
+            <FaixaVoltar
+              i={instancia}
+              aoVoltar={() =>
+                ir({
+                  pagina: instancia.destino === 'servidor' ? 'Servidor' : 'Instalação',
+                  aba: 'Conteúdo'
+                })
+              }
+            />
+          </div>
+        )}
         {(erro ?? erroLista) && (
-          <div className="pt-4">
+          <div className="shrink-0 px-3 pt-3">
             <MensagemErro erro={(erro ?? erroLista)!} />
           </div>
         )}
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col">{corpo}</div>
+        <div className="flex min-h-0 flex-1 flex-col">{corpo}</div>
+      </Janela>
       {!travado && (
         <SeletorDeDestino
           ancora={ancora}

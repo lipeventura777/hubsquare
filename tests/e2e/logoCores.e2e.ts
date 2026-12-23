@@ -7,7 +7,7 @@ import { MC } from './simulado'
 import { BIOMAS } from '../../src/shared/tipos'
 
 // Logo: esconder da barra lateral e cores oficiais em todo fundo (Passo 53). Prints em
-// .teste/prints-logo-cores/: a barra lateral nos 12 biomas (claros e escuros), sobre uma imagem de
+// .teste/prints-logo-cores/: a barra lateral nos 13 biomas (claros e escuros), sobre uma imagem de
 // fundo e com a logo escondida.
 
 const PRINTS = join(__dirname, '..', '..', '.teste', 'prints-logo-cores')
@@ -76,14 +76,14 @@ test('logo: cores oficiais em todo fundo e tema, esconder da barra lateral (Sobr
   await j.getByRole('switch', { name: 'Mostrar logo na barra lateral' }).click()
   await expect(marca).toHaveCount(0)
   await expect(j.locator('[data-nav="Servidores"]')).toBeVisible()
-  await j.locator('[data-nav="Jogar"]').click()
-  await expect(j.locator('[data-nav="Jogar"]')).toHaveAttribute('aria-current', 'page')
+  await j.locator('[data-nav="Instalações"]').click()
+  await expect(j.locator('[data-nav="Instalações"]')).toHaveAttribute('aria-current', 'page')
   await j.locator('[data-nav="Servidores"]').click()
   await fotoDaBarra(j, 'escondida-cerejeira')
   await pagina(j, 'Registro de eventos', 'Ações do app')
   await j.locator('[data-grupo="Sobre"]').scrollIntoViewIfNeeded()
   // A seção Aparência (com as prévias) sai por cima por um instante; no fim, só a logo do Sobre.
-  const doSobre = j.locator('main [data-logo="completa"]')
+  const doSobre = j.locator('main [data-logo]')
   await expect(doSobre).toHaveCount(1)
   await expect(doSobre).toBeVisible()
 })

@@ -40,6 +40,17 @@ export function useEstadoServidor(): {
   return { estado, comErro, demorou }
 }
 
+// Passo 74b: quantas coisas estão salvando o mundo agora (backup ou save-all). Só o painel usa:
+// com o servidor ligado e este número acima de zero, ele mostra "salvando" (estadoDoPainel).
+export function useSalvando(): number {
+  const [salvando, setSalvando] = useState(0)
+  useEffect(() => {
+    void window.api.lerSalvando().then(setSalvando)
+    return window.api.aoMudarSalvando(setSalvando)
+  }, [])
+  return salvando
+}
+
 export function useJogadores(): string[] {
   const [nomes, setNomes] = useState<string[]>([])
   useEffect(() => {

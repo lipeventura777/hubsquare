@@ -14,8 +14,8 @@ const TELAS: [string, string][] = [
   ['Servidores', '[data-testid="abrir-servidor"]'],
   ['Instalações', '[data-testid="conteudo"] h1 ~ * button, [data-testid="conteudo"] ul button'],
   ['Explorar', '[data-testid="conteudo"] [aria-label="Instalando em"]'],
-  ['Configurações', '[data-testid="lista-de-secoes"] [role="tab"]'],
-  ['Jogar', '[data-testid="conteudo"] button']
+  ['Configurações', '[data-testid="lista-de-secoes"] [role="tab"]']
+  // Passo 74: o item Jogar saiu da barra; a Visão geral da instalação abre pela grade.
 ]
 
 async function armar(j: Page, nav: string, alvo: string): Promise<void> {

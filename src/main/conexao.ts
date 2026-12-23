@@ -14,7 +14,7 @@ import type {
 import { ehIpTailscale } from './celularRegras'
 import { gravarComSeguranca, lerTexto } from './config'
 import { ErroApp, detalhar } from './erros'
-import { garantirJava } from './java'
+import { garantirJava, reservarJava } from './java'
 import { urlDeVerdade } from './rede'
 import * as playit from './playit'
 import { eventos, javaDoServidor, lerEstado, portaDoServidor, servidorAtual } from './servidor'
@@ -157,7 +157,8 @@ export async function regraExiste(info: InfoServidor): Promise<boolean> {
 export async function liberarFirewall(): Promise<void> {
   const info = await servidorAtual()
   if (!info) throw new ErroApp(t('p.conexao.crieUmServidorPrimeiroNa'))
-  const java = await garantirJava(javaDoServidor(info), () => {})
+  const soltar = reservarJava(javaDoServidor(info))
+  const java = await garantirJava(javaDoServidor(info), () => {}).finally(soltar)
   const regra = nomeRegra(info)
   // Script do PowerShell elevado: apaga a regra antiga com o mesmo nome e cria de novo.
   // Vai codificado em base64, então caminhos com espaço ou aspas não quebram o comando.

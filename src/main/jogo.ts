@@ -3,7 +3,8 @@ import { connect } from 'net'
 import { promisify } from 'util'
 import type { EstadoJogo, InfoServidor } from '../shared/tipos'
 import { lerRespostaDeStatus, pedidoDeStatus, separarEndereco, type StatusLido } from './jogoRegras'
-import { listarTravamentos } from './logs'
+import { falaDeVideo } from '../shared/pcFracoRegras'
+import { lerTravamento, listarTravamentos } from './logs'
 
 // Tela Jogar (Fase P4): o status de um servidor (o mesmo "ping" da lista de Multijogador) e a
 // sessão do jogo. Aberto pelo launcher oficial, o app observa se o Java da pasta da instalação
@@ -80,6 +81,23 @@ async function javasAbertos(): Promise<string[]> {
   }
 }
 
+// O jogo desta pasta está entre os Java abertos (o --gameDir da instalação na linha de comando).
+const abertoNa = (pasta: string, linhas: string[]): boolean => {
+  const marca = `--gamedir ${pasta}`.toLowerCase()
+  return linhas.some((l) => {
+    const x = l.toLowerCase().replace(/"/g, '')
+    return x.includes(marca) || x.includes(marca.replace(/\\/g, '/'))
+  })
+}
+
+// Passo 77: o jogo desta instalação está aberto agora? Pela sessão que o app acompanha ou pelos
+// Java abertos (o jogo pode ter sido aberto pelo launcher oficial sem o app saber).
+export async function jogoAbertoNa(id: string, pasta: string): Promise<boolean> {
+  const fase = estados.get(id)?.fase
+  if (fase === 'jogando' || fase === 'abrindo') return true
+  return abertoNa(pasta, await javasAbertos())
+}
+
 const vigiando = new Set<string>()
 const ESPERA_MAXIMA = 15 * 60_000 // o jogador tem 15 min para clicar em JOGAR no launcher
 
@@ -87,12 +105,7 @@ const ESPERA_MAXIMA = 15 * 60_000 // o jogador tem 15 min para clicar em JOGAR n
 export function vigiarJogo(id: string, pasta: string): void {
   if (vigiando.has(id)) return
   vigiando.add(id)
-  const marca = `--gamedir ${pasta}`.toLowerCase()
-  const abriu = (linhas: string[]): boolean =>
-    linhas.some((l) => {
-      const x = l.toLowerCase().replace(/"/g, '')
-      return x.includes(marca) || x.includes(marca.replace(/\\/g, '/'))
-    })
+  const abriu = (linhas: string[]): boolean => abertoNa(pasta, linhas)
   const inicioEspera = Date.now()
   mudar(id, { fase: 'abrindo', desde: new Date().toISOString() })
   let jogandoDesde: number | null = null
@@ -119,12 +132,19 @@ export function vigiarJogo(id: string, pasta: string): void {
 // Travou se apareceu um relatório de travamento depois que o jogo abriu.
 async function fechou(id: string, pasta: string, desde: number): Promise<void> {
   const relatorios = await listarTravamentos({ pasta } as InfoServidor).catch(() => [])
-  const travou = relatorios.some((r) => Date.parse(r.data) >= desde - 5000)
+  const novo = relatorios.find((r) => Date.parse(r.data) >= desde - 5000)
+  const texto = novo
+    ? await lerTravamento({ pasta } as InfoServidor, novo.nome).then(
+        (r) => r.texto,
+        () => ''
+      )
+    : ''
   mudar(id, {
     fase: 'fechou',
     duracaoMs: Date.now() - desde,
-    travou,
-    quando: new Date().toISOString()
+    travou: !!novo,
+    quando: new Date().toISOString(),
+    video: falaDeVideo(texto)
   })
 }
 

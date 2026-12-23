@@ -11,7 +11,7 @@ import type {
   PreviaPassar,
   Progresso
 } from '../shared/tipos'
-import { compactarMundo, protegerBackup, tar as tarCriar } from './backup'
+import { compactarMundo, nomeNoTar, protegerBackup, tar as tarCriar } from './backup'
 import { gravarPropriedades, lerArquivoPropriedades } from './config'
 import { registrarPendencias } from './downloadsManuais'
 import { exigirOnlineMode } from './avisoOnline'
@@ -255,7 +255,7 @@ export async function passarServidor(
         '-C',
         montagem,
         ...soltos,
-        ...(daPasta.length ? ['-C', info.pasta, ...daPasta] : [])
+        ...(daPasta.length ? ['-C', info.pasta, ...daPasta.map(nomeNoTar)] : [])
       ])
       await copyFile(zip, destino)
     } catch (e) {

@@ -2,6 +2,7 @@ import { type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  abrirInstalacao,
   amigoAceita,
   criarServidorPelaTela,
   donoComConvite,
@@ -20,11 +21,7 @@ const resultado = (j: Page): ReturnType<Page['getByRole']> =>
 
 async function naoConsigoEntrar(amigo: AppDeTeste): Promise<ReturnType<Page['getByRole']>> {
   const j = amigo.janela
-  await pagina(j, 'Jogar')
-  await j
-    .getByTestId('cartao-jogar')
-    .filter({ hasText: /Servidor Amigos/ })
-    .click()
+  await abrirInstalacao(j, /Servidor Amigos/)
   await j.getByRole('button', { name: 'Não consigo entrar' }).click()
   return resultado(j)
 }

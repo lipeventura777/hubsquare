@@ -25,7 +25,7 @@ const TAR = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
 const sha = (alg: string, b: Buffer): string => createHash(alg).update(b).digest('hex')
 
 // Monta um .zip (tar.exe do Windows) a partir de { caminho: conteúdo }.
-function zip(nome: string, arquivos: Record<string, string | Buffer>): Buffer {
+export function zip(nome: string, arquivos: Record<string, string | Buffer>): Buffer {
   const pasta = join(RAIZ, 'e2e-arquivos', nome)
   rmSync(pasta, { recursive: true, force: true })
   for (const [caminho, conteudo] of Object.entries(arquivos)) {
@@ -119,7 +119,13 @@ export function arquivosFalsos(): Arquivos {
   return arquivos
 }
 
-export type Resposta = { status?: number; json?: unknown; bytes?: Buffer }
+// Passo 75: cabeçalhos da resposta (o 429 da Mojang traz o Retry-After).
+export type Resposta = {
+  status?: number
+  json?: unknown
+  bytes?: Buffer
+  cabecalhos?: Record<string, string>
+}
 
 function rotas(): Record<string, Resposta> {
   const a = arquivosFalsos()
@@ -282,13 +288,18 @@ export interface Simulado {
   url: string
   pedidos: string[]
   desconhecidos: string[]
-  // Passo 67: corpo de cada POST (o Discord falso dos avisos confere a mensagem).
-  postados: { alvo: string; corpo: string }[]
+  // Passo 67: corpo de cada POST (o Discord falso dos avisos confere a mensagem). Passo 75: também
+  // PUT e DELETE, com o método e os bytes (o envio da skin é multipart, com o PNG dentro).
+  postados: { alvo: string; corpo: string; metodo: string; bytes: Buffer }[]
   // Fase V9: o teste responde do seu jeito os caminhos que começam com o prefixo (vale antes
   // da tabela), pela consulta do pedido e com um atraso opcional em ms.
   responder: (
     prefixo: string,
-    gerar: (consulta: URLSearchParams, caminho: string) => Resposta & { atraso?: number }
+    gerar: (
+      consulta: URLSearchParams,
+      caminho: string,
+      metodo: string
+    ) => Resposta & { atraso?: number }
   ) => void
   fechar: () => Promise<void>
 }
@@ -300,21 +311,23 @@ export async function iniciarSimulado(modo: 'falso' | 'proxy' = 'falso'): Promis
   const tabela = modo === 'falso' ? rotas() : {}
   const proprias = new Map<
     string,
-    (consulta: URLSearchParams, caminho: string) => Resposta & { atraso?: number }
+    (consulta: URLSearchParams, caminho: string, metodo: string) => Resposta & { atraso?: number }
   >()
   const pedidos: string[] = []
   const desconhecidos: string[] = []
-  const postados: { alvo: string; corpo: string }[] = []
+  const postados: Simulado['postados'] = []
   const cache = join(RAIZ, 'cache')
   mkdirSync(cache, { recursive: true })
 
   const servidor: Server = createServer(async (req, res) => {
     const alvo = (req.url ?? '/').slice(1) // "<site>/<caminho>?<consulta>"
     pedidos.push(alvo)
-    if (req.method === 'POST' && modo === 'falso') {
+    const metodo = req.method ?? 'GET'
+    if (['POST', 'PUT', 'DELETE'].includes(metodo) && modo === 'falso') {
       const partes: Buffer[] = []
       for await (const parte of req) partes.push(parte as Buffer)
-      postados.push({ alvo, corpo: Buffer.concat(partes).toString('utf8') })
+      const bytes = Buffer.concat(partes)
+      postados.push({ alvo, corpo: bytes.toString('utf8'), metodo, bytes })
     }
     const semConsulta = alvo.split('?')[0]
     if (modo === 'proxy') {
@@ -335,7 +348,7 @@ export async function iniciarSimulado(modo: 'falso' | 'proxy' = 'falso'): Promis
       }
     }
     const proprio = [...proprias].find(([p]) => semConsulta.startsWith(p))
-    const gerado = proprio?.[1](new URLSearchParams(alvo.split('?')[1] ?? ''), semConsulta)
+    const gerado = proprio?.[1](new URLSearchParams(alvo.split('?')[1] ?? ''), semConsulta, metodo)
     if (gerado?.atraso) await new Promise((ok) => setTimeout(ok, gerado.atraso))
     const r = gerado ?? tabela[semConsulta]
     if (!r) {
@@ -344,6 +357,7 @@ export async function iniciarSimulado(modo: 'falso' | 'proxy' = 'falso'): Promis
       return res.end('{}')
     }
     res.statusCode = r.status ?? 200
+    for (const [nome, valor] of Object.entries(r.cabecalhos ?? {})) res.setHeader(nome, valor)
     if (r.bytes) {
       res.setHeader('content-length', r.bytes.length)
       return res.end(r.bytes)

@@ -47,13 +47,13 @@ test('tema: troca na hora, sem fundo animado no Escuro e no Claro, e fica depois
 
   await j.locator('[data-tema-opcao="escuro"]').click()
   await expect(html).toHaveAttribute('data-tema', 'escuro')
-  await expect.poll(() => corDoFundo(j)).toBe('#0e1014')
-  expect(minecraft).not.toBe('#0e1014')
+  await expect.poll(() => corDoFundo(j)).toBe('#16181a')
+  expect(minecraft).not.toBe('#16181a')
   await expect(fundoAnimado(j)).toHaveCount(0)
 
   await j.locator('[data-tema-opcao="claro"]').click()
   await expect(html).toHaveAttribute('data-tema', 'claro')
-  await expect.poll(() => corDoFundo(j)).toBe('#f3f4f6')
+  await expect.poll(() => corDoFundo(j)).toBe('#e8e6e0')
   await expect(fundoAnimado(j)).toHaveCount(0)
   await expect(j.locator('[data-tema-opcao="claro"]')).toHaveAttribute('aria-checked', 'true')
   expect(await j.evaluate(() => (window as unknown as { marca?: number }).marca)).toBe(53)
@@ -177,15 +177,15 @@ test('tema: Seguir o Windows acompanha a troca de tema com o app aberto', async 
   const janela = (): Promise<string> =>
     a.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBackgroundColor())
   const html = a.janela.locator('html')
-  await expect(a.janela.locator('[data-nav="Jogar"]')).toBeVisible()
+  await expect(a.janela.locator('[data-nav="Instalações"]')).toBeVisible()
   // O Playwright finge o tema claro na página; sem isso ela segue o nativeTheme, como fora do teste.
   await a.janela.emulateMedia({ colorScheme: null })
   // Começa no claro: o PC do teste pode estar no escuro, e o primeiro passo precisa ser uma troca.
   for (const [fonte, tema, cor] of [
-    ['light', 'claro', '#F3F4F6'],
-    ['dark', 'escuro', '#0E1014'],
-    ['light', 'claro', '#F3F4F6'],
-    ['dark', 'escuro', '#0E1014']
+    ['light', 'claro', '#E8E6E0'],
+    ['dark', 'escuro', '#16181A'],
+    ['light', 'claro', '#E8E6E0'],
+    ['dark', 'escuro', '#16181A']
   ] as const) {
     await windows(fonte)
     await expect(html).toHaveAttribute('data-tema', tema)

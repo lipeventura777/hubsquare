@@ -1,21 +1,24 @@
 // Página que o navegador mostra no fim do login da conta Microsoft (o servidor local do MSAL a
 // devolve sem cabeçalho de charset, então o <meta charset> vem logo no começo). O nome
-// HubSquare aparece em arte de texto: o cubo da logo e as letras em blocos, com as cores oficiais
+// HubSquare aparece em arte de texto: os dois quadrados da logo e as letras em blocos, com as cores
 // da marca (seção 1.1 do DESIGN.md), sobre o fundo escuro aprovado para ela.
 
 import { linhasDaArte, type CorArte } from './arteMarcaRegras'
 
-const VERDE = '#45A55A' // face do H (ServSquare)
-const AZUL = '#2F95C8' // face do S (PlaySquare)
-const TOPO = '#BFE3C9'
+// As mesmas da logo (marcaRegras.ts) e do nome no console (--arte-hub e --arte-square).
+const COR: Record<CorArte, string> = {
+  teal: '#1F8A94',
+  ambar: '#E2A93B',
+  miolo: '#0F3138',
+  hub: '#2FB3BE',
+  square: '#F5B53C'
+}
 
 const escapar = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 const pintar = (texto: string, cor: string, fundo?: string): string =>
   `<span style="color:${cor}${fundo ? `;background:${fundo}` : ''}">${escapar(texto)}</span>`
-
-const COR: Record<CorArte, string> = { topo: TOPO, hub: VERDE, square: AZUL }
 
 export function arteHubSquare(): string {
   return linhasDaArte()
@@ -29,7 +32,7 @@ export function paginaDoLogin(p: {
   texto: string
   certo: boolean
 }): string {
-  const cor = p.certo ? VERDE : '#E5484D'
+  const cor = p.certo ? '#45A55A' : '#E5484D' // o verde do "deu certo"
   return `<!doctype html>
 <html lang="${escapar(p.idioma)}">
 <head>

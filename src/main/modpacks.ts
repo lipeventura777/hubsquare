@@ -13,6 +13,7 @@ import {
   type EscolhaConflito,
   type InfoServidor,
   type ManualPorId,
+  type MundoParaServidor,
   type PacoteAmigos,
   type PlanoAtualizacaoModpack,
   type Progresso,
@@ -20,7 +21,7 @@ import {
   type TipoId
 } from '../shared/tipos'
 import { compararVersoes } from '../shared/versoes'
-import { compactarMundo, pastaBackups, tar as tarCriar } from './backup'
+import { compactarMundo, nomeNoTar, pastaBackups, tar as tarCriar } from './backup'
 import { gravarComSeguranca, gravarPropriedades, limitesRam } from './config'
 import { exigirOnlineMode } from './avisoOnline'
 import { ErroApp, detalhar } from './erros'
@@ -78,6 +79,9 @@ import { pedidosDaPagina, tamanhoValido } from '../shared/paginaRegras'
 import { exigirForgeSuportado } from './tipos/forge'
 import { t } from '../shared/i18n'
 import { registrarErro } from './registroErros'
+// Carregados na hora, como em servidor.ts: instalacoes e mundosJogo fecham um import circular.
+const mundosJogo = (): Promise<typeof import('./mundosJogo')> => import('./mundosJogo')
+const instalacoes = (): Promise<typeof import('./instalacoes')> => import('./instalacoes')
 import { registrarAcao } from './acoes'
 import { separarSoCliente, type Deixado } from './modSoCliente'
 import { lerQuarentena } from './quarentenaRegistro'
@@ -835,7 +839,7 @@ export async function criarDeModpack(
   aoProgredir: AoProgredir
 ): Promise<InfoServidor> {
   if (criando) throw new ErroApp(t('p.modpacks.jaTemUmServidorSendo'))
-  const { token, nome: nomeBruto, aceitouEula } = (pedido ?? {}) as Record<string, unknown>
+  const { token, nome: nomeBruto, aceitouEula, mundo } = (pedido ?? {}) as Record<string, unknown>
   const a = typeof token === 'string' ? analises.get(token) : undefined
   if (!a) throw new ErroApp(t('p.modpacks.escolhaOModpackDeNovo'))
   if (aceitouEula !== true) {
@@ -845,11 +849,19 @@ export async function criarDeModpack(
   const pasta = join(pastaServidores(), nome)
   if (existsSync(pasta)) throw new ErroApp(t('p.modpacks.jaExisteUmaPastaChamada', { nome }))
 
+  // Reservado antes do primeiro await: uma segunda criação não começa durante a cópia do mundo.
   criando = true
+  let mundoCopiado: string | null = null
   // Tudo acontece numa pasta provisória; só no fim ela vira a pasta do servidor. Cancelar ou
   // falhar apaga a provisória: nada fica pela metade (os downloads ficam no cache, já conferidos).
   const provisoria = join(pastaServidores(), `.modpack-${randomUUID()}`)
   try {
+    // Passo 77: o mundo do singleplayer é copiado antes de tudo (com o jogo fechado).
+    if (mundo) {
+      mundoCopiado = await (
+        await mundosJogo()
+      ).copiarMundoParaPreparo(mundo as MundoParaServidor, pastaServidores())
+    }
     return await comCancelar(async (sinal) => {
       const avisar = limitarProgresso(aoProgredir)
       // O pack só é extraído agora (a análise não extrai). Ao tentar de novo, reaproveita.
@@ -927,6 +939,8 @@ export async function criarDeModpack(
         modpack,
         ...(onlineModeLigadoAoImportar && { onlineModeLigadoAoImportar })
       }
+      // Passo 77: o mundo copiado vira o ativo, ainda dentro da provisória.
+      if (mundoCopiado) await (await mundosJogo()).colocarMundoNoServidor(mundoCopiado, provisoria)
       // Gravado por último: a pasta só conta como servidor quando tudo acima deu certo.
       // Daqui em diante não dá mais para cancelar.
       await writeFile(join(provisoria, ARQUIVO_INFO), JSON.stringify(info, null, 2))
@@ -960,7 +974,36 @@ export async function criarDeModpack(
     await apagarEmTrabalhador(provisoria).catch(
       registrarErro('modpacks.ts', 'apagar a pasta provisória do servidor de modpack')
     )
+    // A cópia do mundo que não chegou ao servidor (o original nunca mudou).
+    if (mundoCopiado && existsSync(mundoCopiado))
+      await rm(mundoCopiado, { recursive: true, force: true }).catch(() => {})
   }
+}
+
+// Passo 77: o modpack de uma instalação, na mesma versão que ela usa (Modrinth). Sumiu da fonte:
+// erro com o motivo (a tela oferece o caminho sem modpack).
+export async function analisarModpackDaInstalacao(
+  instalacaoId: unknown,
+  aoProgredir: AoProgredir
+): Promise<AnaliseModpack> {
+  const i = await (await instalacoes()).instalacaoPorId(instalacaoId)
+  if (i.origem.tipo !== 'modpack') throw new ErroApp(t('p.mundosJogo.essaInstalacaoNaoVemDe'))
+  const { projetoId, versaoId } = i.origem
+  const versao = await modrinth.versao(versaoId).catch(() => null)
+  if (!versao || versao.project_id !== projetoId) {
+    throw new ErroApp(t('p.mundosJogo.oModpackDaInstalacaoSumiu', { nome: i.origem.nomePack }))
+  }
+  return comCancelar(async (sinal) => {
+    const { arquivo, temporario } = await baixarPack(projetoId, versao, aoProgredir, sinal)
+    const icone =
+      (await modrinth.projetos([projetoId]).catch(() => new Map())).get(projetoId)?.icon_url ?? null
+    try {
+      return await analisar(arquivo, temporario, { projetoId, versaoId, fonte: 'modrinth' }, icone)
+    } catch (e) {
+      await rm(temporario, { recursive: true, force: true })
+      throw e
+    }
+  })
 }
 
 // O usuário saiu da tela sem criar: apaga o que a análise deixou na pasta temporária.
@@ -1253,7 +1296,7 @@ async function backupDoServidor(info: InfoServidor): Promise<void> {
     join(pasta, `${new Date().toISOString().replace(/[:.]/g, '-')}.zip`),
     '-C',
     info.pasta,
-    ...itens
+    ...itens.map(nomeNoTar)
   ])
   const antigos = (await readdir(pasta))
     .filter((n) => n.endsWith('.zip'))

@@ -1,6 +1,6 @@
 import { ehForgeAntigo } from '../../../shared/forgeAntigoRegras'
 import { DURACOES } from '../../../shared/animacaoRegras'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type {
   ContaTela,
   ErroTela,
@@ -11,13 +11,8 @@ import type {
   StatusServidorJogo,
   TravamentoMods
 } from '../../../shared/tipos'
-import {
-  comoOJogoAbre,
-  fraseDaInstalacao,
-  instalacoesRecentes,
-  oQueEInstalacao
-} from '../../../shared/instanciasRegras'
-import { FundoAnimado } from '../fundo/Fundo'
+import { fraseDaInstalacao, oQueEInstalacao } from '../../../shared/instanciasRegras'
+import { FundoDeBioma } from '../fundo/Fundo'
 import { CamadaFundo } from '../fundo/CamadaFundo'
 import { escolhaDeImagem, PainelFundo, useImagensFundo } from '../fundo/EscolherFundo'
 import { fundoEfetivo, type EscolhaFundo } from '../../../shared/fundoRegras'
@@ -26,23 +21,14 @@ import { useAparencia } from '../aparencia/useAparencia'
 import { BlocoVitrine, BotaoVitrine } from '../componentes/Vitrine'
 import { IconeDoServidor } from '../componentes/IconeDoServidor'
 import { classesBotao } from '../componentes/estilos'
-import { IconeAtencao, IconeInstalacoes, IconeOk } from '../icones'
+import { IconeAtencao, IconeOk } from '../icones'
 import { MensagemErro } from '../componentes/MensagemErro'
-import { BarraProgresso, BolinhaStatus, Esqueleto } from '../componentes/movimento'
+import { BarraProgresso, BolinhaStatus } from '../componentes/movimento'
 import { CabecaJogador } from '../componentes/paineis'
-import {
-  Aviso,
-  Botao,
-  CaixaSelecao,
-  EstadoVazio,
-  Menu,
-  Selo,
-  Slider,
-  Selecao
-} from '../componentes/ui'
+import { Aviso, Botao, CaixaSelecao, Menu, Selo, Slider, Selecao } from '../componentes/ui'
 import { abrirDownloads, useDownloads } from '../mods/DownloadsNecessarios'
-import { irPara, pedirNovaInstalacao } from '../estrutura/navegar'
-import { desatualizada, useJogar, type ModoJogar } from './useJogar'
+import { irPara } from '../estrutura/navegar'
+import { desatualizada, useJogar, useJogoEmAndamento, type ModoJogar } from './useJogar'
 import {
   AcoesDaInstalada,
   JogarEmBreve,
@@ -51,32 +37,16 @@ import {
   useAbrirLauncherLigado
 } from './Instalar'
 import { t } from '../../../shared/i18n'
+import { oferecerOpenGL, temOpenGL } from '../../../shared/pcFracoRegras'
 import { NOMES_LOADER } from '../../../shared/tipos'
+import { useComoAbre } from './useComoAbre'
 import { Capa } from '../componentes/CapaInstalacao'
 
-// Tela Jogar do PlaySquare (Passo 56, ESPEC-UI seção 7): o destaque com a capa da instalação
-// escolhida, o JOGAR e como ele vai abrir; embaixo, "Suas instalações" para trocar com um clique
-// e, por último, Memória, Servidor e Conta, uma linha cada. O JOGAR só abre o jogo: nunca liga nem
-// desliga o servidor. Só o dono tem o botão separado "Ligar servidor e jogar".
-
-const CHAVE = 'hubsquare:instalacaoEscolhida' // a mesma do Explorar e do Conteúdo
-const RECENTES = 3 // cartões da fileira, além do "Nova instalação"
-
-function lerEscolhida(): string | null {
-  try {
-    return localStorage.getItem(CHAVE)
-  } catch {
-    return null
-  }
-}
-
-function guardarEscolhida(id: string): void {
-  try {
-    localStorage.setItem(CHAVE, id)
-  } catch {
-    // sem armazenamento: só não lembra
-  }
-}
+// Visão geral da instalação (Passo 74: era a página Jogar do Passo 56, ESPEC-UI seção 7). O destaque
+// com a capa da instalação, o JOGAR e como ele vai abrir; embaixo, o andamento, a sessão, os mods
+// que faltam e Memória, Servidor e Conta, uma linha cada. O JOGAR só abre o jogo: nunca liga nem
+// desliga o servidor. Só o dono tem o botão separado "Ligar servidor e jogar". Trocar de instalação
+// é nas Instalações.
 
 function tempo(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000))
@@ -128,38 +98,22 @@ function useVelocidade(p: Progresso | null): { porSegundo: number; restante: num
   return r
 }
 
-// A conta e a opção "Abrir o jogo pelo launcher oficial": as mesmas entradas do jogar() do
-// processo principal, para a frase de como o JOGAR vai abrir.
-function useComoAbre(): { conta: ContaTela | null; abre: 'direto' | 'launcher' } {
-  const [conta, setConta] = useState<ContaTela | null>(null)
-  const [sempreLauncher, setSempreLauncher] = useState(false)
-  useEffect(() => {
-    window.api.contaEstado().then((r) => r.ok && setConta(r.valor))
-    window.api
-      .lerAjustesJogo()
-      .then((r) => r.ok && setSempreLauncher(r.valor.sempreLauncherOficial))
-  }, [])
-  return { conta, abre: comoOJogoAbre(conta?.estado ?? null, sempreLauncher) }
-}
-
-export function TelaJogar(): React.JSX.Element {
-  const [lista, setLista] = useState<Instalacao[] | null>(null)
-  const [erro, setErro] = useState<ErroTela | null>(null)
-  const [id, setId] = useState<string | null>(lerEscolhida)
+export function VisaoGeralDaInstalacao({
+  i,
+  lista,
+  aoMudar,
+  children
+}: {
+  i: Instalacao
+  lista: Instalacao[]
+  aoMudar: () => Promise<void>
+  children?: React.ReactNode // embaixo de tudo (os servidores para entrar)
+}): React.JSX.Element {
   const [estados, setEstados] = useState<Record<string, EstadoJogo>>({})
 
-  const carregar = useCallback(async (): Promise<void> => {
-    const r = await window.api.listarInstalacoes()
-    if (r.ok) setLista(r.valor)
-    else setErro(r.erro)
-  }, [])
-
   useEffect(() => {
-    const mostrar = (): Promise<void> =>
-      window.api.listarInstalacoes().then((r) => (r.ok ? setLista(r.valor) : setErro(r.erro)))
-    void mostrar()
-      .then(() => window.api.verificarConvites())
-      .then(mostrar)
+    // Convites com versão nova: confere ao abrir, como o Jogar fazia, e relê a instalação.
+    void window.api.verificarConvites().then(aoMudar)
     window.api.estadosDoJogo().then((r) => r.ok && setEstados(r.valor))
     return window.api.aoMudarJogo(({ id: qual, estado }) =>
       setEstados((e) => {
@@ -169,38 +123,13 @@ export function TelaJogar(): React.JSX.Element {
         return n
       })
     )
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao abrir a página
   }, [])
 
-  const escolhida = lista?.find((i) => i.id === id) ?? lista?.[0] ?? null
-
-  if (!lista) {
-    return (
-      <div className="p-10">{erro ? <MensagemErro erro={erro} /> : <Esqueleto linhas={6} />}</div>
-    )
-  }
-  if (!escolhida) {
-    return (
-      <div className="p-10">
-        <EstadoVazio
-          icone={<IconeInstalacoes />}
-          titulo={t('telaJogar.nenhumaInstalacaoAinda')}
-          texto={t('telaJogar.crieUmaInstalacaoOuEntre')}
-        />
-      </div>
-    )
-  }
-
   return (
-    <JogarCom
-      i={escolhida}
-      lista={lista}
-      estado={estados[escolhida.id] ?? null}
-      carregar={carregar}
-      aoEscolher={(novo) => {
-        setId(novo)
-        guardarEscolhida(novo)
-      }}
-    />
+    <JogarCom i={i} lista={lista} estado={estados[i.id] ?? null} carregar={aoMudar}>
+      {children}
+    </JogarCom>
   )
 }
 
@@ -209,13 +138,13 @@ function JogarCom({
   lista,
   estado,
   carregar,
-  aoEscolher
+  children
 }: {
   i: Instalacao
   lista: Instalacao[]
   estado: EstadoJogo | null
   carregar: () => Promise<void>
-  aoEscolher: (id: string) => void
+  children?: React.ReactNode
 }): React.JSX.Element {
   const fluxo = useJogar(carregar)
   // Fase V11: modo vitrine (só o bloco com o JOGAR; a tela não rola).
@@ -223,8 +152,11 @@ function JogarCom({
   const { conta, abre } = useComoAbre()
   const status = useStatus(i)
   const abrirLigado = useAbrirLauncherLigado()
-  const ocupado = fluxo.ocupado === i.id
-  const outroOcupado = !!fluxo.ocupado && !ocupado
+  // O JOGAR pode ter começado em outra Visão geral (trocar de instalação monta a página de novo).
+  const deOutraPagina = useJogoEmAndamento()
+  const emCurso = fluxo.ocupado ?? deOutraPagina
+  const ocupado = emCurso === i.id
+  const outroOcupado = !!emCurso && !ocupado
   const jogando = estado?.fase === 'jogando'
   const abrindo = estado?.fase === 'abrindo'
   const clicavel = !ocupado && !jogando && !outroOcupado
@@ -264,16 +196,15 @@ function JogarCom({
             abrirLigado && (abre === 'direto' ? t('jogar.abreDireto') : t('jogar.abrePeloLauncher'))
           }
         />
-        {fluxo.ocupado && (
+        {emCurso && (
           <AndamentoJogar
             progresso={fluxo.progresso}
-            de={outroOcupado ? lista.find((x) => x.id === fluxo.ocupado)?.nome : undefined}
+            de={outroOcupado ? lista.find((x) => x.id === emCurso)?.nome : undefined}
           />
         )}
         {fluxo.erro && <MensagemErro erro={fluxo.erro} />}
         <CardModsFaltando i={i} status={status} />
         <CardSessao i={i} estado={estado} aoJogarDeNovo={() => void fluxo.jogar(i)} />
-        <SuasInstalacoes lista={lista} escolhida={i.id} aoEscolher={aoEscolher} />
         {/* Memória e Conta lado a lado (mockup); o Servidor, com mais a dizer, na largura toda. */}
         <div className="grid grid-cols-2 gap-3">
           <LinhaMemoria key={i.id} i={i} />
@@ -287,6 +218,7 @@ function JogarCom({
             />
           </div>
         </div>
+        {children}
       </div>
       {vitrine && (
         <BlocoVitrine
@@ -417,14 +349,14 @@ function Destaque({
       }}
       onDrop={(e) => void soltar(e)}
       // 340 px em 1366 × 768; encolhe com a altura para o Jogar caber sem rolar em 1024 × 640.
-      className="relative isolate flex h-[clamp(14rem,calc(100vh-28.5rem),22.6667rem)] shrink-0 flex-col justify-between overflow-hidden rounded-[1.2rem] border border-borda text-on-dark"
+      className="relative isolate flex h-[clamp(14rem,calc(100vh-28.5rem),22.6667rem)] shrink-0 flex-col justify-between overflow-hidden shadow-[0_0_0_1px_var(--contorno)] text-on-dark"
     >
       {/* Fundo (Fase V4, seção 7.2): no tema Minecraft, o bioma vivo ou a imagem com os ajustes;
           nos outros, a imagem escolhida ou a capa da instalação (sem fundo animado). */}
       <div aria-hidden="true" className="absolute inset-0 -z-10">
         {efetivo.tipo === 'bioma' &&
           (minecraft ? (
-            <FundoAnimado bioma={efetivo.bioma} className="absolute inset-0 h-full w-full" />
+            <FundoDeBioma bioma={efetivo.bioma} className="absolute inset-0 h-full w-full" />
           ) : (
             <Capa i={i} />
           ))}
@@ -689,97 +621,6 @@ function AndamentoJogar({
         maximo={progresso?.total ?? 0}
       />
     </div>
-  )
-}
-
-// ---------- Suas instalações ----------
-
-// A fileira para trocar de instalação com um clique: as jogadas por último, a escolhida marcada
-// e o cartão de Nova instalação. "Ver todas" leva a Instalações.
-function SuasInstalacoes({
-  lista,
-  escolhida,
-  aoEscolher
-}: {
-  lista: Instalacao[]
-  escolhida: string
-  aoEscolher: (id: string) => void
-}): React.JSX.Element {
-  return (
-    <section aria-labelledby="suas-instalacoes" className="flex flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 id="suas-instalacoes" className="text-secao font-bold">
-          {t('jogar.suasInstalacoes')}
-        </h2>
-        <button
-          type="button"
-          onClick={() => irPara({ area: 'play', pagina: 'Instalações' })}
-          className="text-secundario font-semibold text-play underline underline-offset-4"
-        >
-          {t('jogar.verTodas')}
-        </button>
-      </div>
-      <ul className="grid grid-cols-4 gap-4">
-        {instalacoesRecentes(lista, escolhida, RECENTES).map((x) => (
-          <li key={x.id} className="anim-item">
-            <CartaoJogar i={x} escolhida={x.id === escolhida} aoEscolher={() => aoEscolher(x.id)} />
-          </li>
-        ))}
-        <li>
-          <button
-            type="button"
-            data-testid="jogar-nova-instalacao"
-            onClick={pedirNovaInstalacao}
-            className="flex h-full min-h-[8rem] w-full flex-col items-center justify-center gap-1 rounded-(--raio-item) border-2 border-dashed border-borda bg-(--superficie) text-texto-suave transition-colors duration-(--dur-fast) passar:border-borda-campo passar:text-texto"
-          >
-            <span aria-hidden="true" className="text-2xl leading-none">
-              +
-            </span>
-            <span className="text-corpo font-semibold">{t('jogar.novaInstalacao')}</span>
-          </button>
-        </li>
-      </ul>
-    </section>
-  )
-}
-
-function CartaoJogar({
-  i,
-  escolhida,
-  aoEscolher
-}: {
-  i: Instalacao
-  escolhida: boolean
-  aoEscolher: () => void
-}): React.JSX.Element {
-  return (
-    <button
-      type="button"
-      data-testid="cartao-jogar"
-      data-instalacao={i.nome}
-      aria-pressed={escolhida}
-      onClick={aoEscolher}
-      className={`flex h-full w-full flex-col overflow-hidden rounded-(--raio-item) border-2 bg-(--superficie) text-left transition-colors duration-(--dur-fast) ${
-        escolhida ? 'border-destaque' : 'border-borda passar:border-borda-campo'
-      }`}
-    >
-      <div className="relative aspect-[16/5] w-full overflow-hidden">
-        <Capa i={i} />
-        {escolhida && (
-          <span className="absolute top-2 left-2 inline-flex h-[1.6rem] items-center rounded-full bg-destaque px-2.5 text-selo font-bold text-texto-no-destaque">
-            {t('jogar.escolhida')}
-          </span>
-        )}
-      </div>
-      <span className="flex min-w-0 flex-col gap-0.5 px-3 py-2.5">
-        <span className="truncate text-corpo font-bold" title={i.nome}>
-          {i.nome}
-        </span>
-        <span className="truncate text-meta text-texto-suave">
-          {NOMES_LOADER[i.loader]} {i.versao} · {oQueEInstalacao(i.origem, i.mods)}
-        </span>
-      </span>
-    </button>
   )
 }
 
@@ -1139,6 +980,16 @@ function CardSessao({
   const [erro, setErro] = useState<ErroTela | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const fechou = estado?.fase === 'fechou' ? estado : null
+  // Passo 72 (B5): null enquanto não sabe; o app nunca liga o OpenGL sozinho.
+  const [openGL, setOpenGL] = useState<boolean | null>(null)
+  const [ligouEm, setLigouEm] = useState<string | null>(null) // o quando da sessão em que ligou
+  const ligouOpenGL = !!fechou && ligouEm === fechou.quando
+  const travouNoVideo = !!fechou?.travou && !!fechou.video && temOpenGL(i.versao)
+
+  useEffect(() => {
+    if (!travouNoVideo) return
+    void window.api.openGLLigado(i.id).then((r) => setOpenGL(r.ok ? r.valor : null))
+  }, [travouNoVideo, fechou?.quando, i.id])
 
   useEffect(() => {
     if (!fechou?.travou) return
@@ -1176,6 +1027,42 @@ function CardSessao({
           {t('telaJogar.fechar')}
         </Botao>
       </div>
+      {(ligouOpenGL ||
+        (openGL === false &&
+          oferecerOpenGL({
+            versao: i.versao,
+            openGL,
+            duracaoMs: fechou.duracaoMs,
+            travou: fechou.travou,
+            video: !!fechou.video
+          }))) && (
+        <div
+          data-testid="tentar-opengl"
+          className="flex flex-wrap items-center gap-3 border-t border-linha pt-3 text-meta"
+        >
+          {ligouOpenGL ? (
+            <p>{t('pcFraco.openGLLigado')}</p>
+          ) : (
+            <>
+              <p className="min-w-0 flex-1">{t('pcFraco.travouNoVideo')}</p>
+              <Botao
+                variante="primario"
+                disabled={ocupado}
+                onClick={async () => {
+                  setOcupado(true)
+                  const r = await window.api.usarOpenGL(i.id, true)
+                  setOcupado(false)
+                  if (!r.ok) return setErro(r.erro)
+                  setLigouEm(fechou.quando)
+                }}
+              >
+                {t('pcFraco.tentarComOpenGL')}
+              </Botao>
+            </>
+          )}
+          {erro && !travamento && <MensagemErro erro={erro} />}
+        </div>
+      )}
       {fechou.travou && travamento && (
         <div className="flex flex-col gap-2 border-t border-linha pt-3 text-meta">
           {travamento.causa && <p>{travamento.causa}</p>}

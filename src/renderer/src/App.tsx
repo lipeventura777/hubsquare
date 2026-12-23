@@ -7,14 +7,25 @@ import type {
   InfoServidor,
   Instalacao
 } from '../../shared/tipos'
-import { NOMES_TIPOS } from '../../shared/tipos'
+import { NOMES_LOADER, NOMES_TIPOS } from '../../shared/tipos'
+import { oQueEInstalacao, quandoJogou } from '../../shared/instanciasRegras'
 import { AparenciaProvider, useAparencia } from './aparencia/useAparencia'
 import { OfertaMinecraft } from './aparencia/OfertaMinecraft'
 import { CriarServidor } from './servidores/CriarServidor'
 import { Avisos } from './componentes/Avisos'
-import { IconeAtencao, IconeConfiguracoes, IconeMundos } from './icones'
+import {
+  IconeAtencao,
+  IconeConfiguracoes,
+  IconeInstalacoes,
+  IconeMundos,
+  IconeServidor
+} from './icones'
+import { PaginaJanela } from './componentes/PaginaJanela'
+import { useEnderecoAtivo } from './conexao/useEnderecoAtivo'
+import { estadoDoPainel } from '../../shared/painelServidorRegras'
+import type { NomeIcone } from './icones/formas'
 import { Esqueleto } from './componentes/movimento'
-import { Botao, Dialogo, EstadoVazio, PaginaAjustes, Selo } from './componentes/ui'
+import { Botao, Dialogo, EstadoVazio, PaginaAjustes } from './componentes/ui'
 import { MensagemErro } from './componentes/MensagemErro'
 import { IconeDoServidor } from './componentes/IconeDoServidor'
 import { useIconeAtivo } from './componentes/useIconeAtivo'
@@ -23,7 +34,7 @@ import { TelaConexao } from './conexao/TelaConexao'
 import { TelaConvites } from './conexao/TelaConvites'
 import { ConfiguracoesGerais, TelaConfiguracoes } from './configuracoes/TelaConfiguracoes'
 import { BarraLateral } from './estrutura/BarraLateral'
-import { CabecalhoPagina, Divisoes } from './estrutura/CabecalhoPagina'
+import { Divisoes } from './estrutura/CabecalhoPagina'
 import { TelaInicio } from './estrutura/TelaInicio'
 import { FundoDoApp } from './fundo/Fundo'
 import { Tour } from './estrutura/Tour'
@@ -60,10 +71,10 @@ import { DownloadsNecessarios } from './mods/DownloadsNecessarios'
 import { TelaMundos } from './mundos/TelaMundos'
 import { TelaRegistro } from './registro/TelaRegistro'
 import { AvisosDeEnergia } from './configuracoes/Energia'
-import { useEstadoServidor } from './servidor/comandos'
+import { useEstadoServidor, useSalvando } from './servidor/comandos'
 import { JavaTravado } from './servidor/JavaTravado'
 import { TelaServidor } from './servidor/TelaServidor'
-import { ConvidarAmigos } from './servidor/VisaoGeral'
+import { TelaSkins } from './visual/TelaSkins'
 import { CriarModpack } from './servidores/CriarModpack'
 import { IntegracaoCurseForge } from './configuracoes/IntegracaoCurseForge'
 import { SecaoDoApp } from './configuracoes/ConfiguracoesDoApp'
@@ -72,24 +83,23 @@ import { PaginaDeConfiguracoes } from './componentes/ListaConfiguracoes'
 import { TelaComandos } from './comandos/TelaComandos'
 import { TelaServidores } from './servidores/TelaServidores'
 import { TelaSoftware } from './software/TelaSoftware'
-import {
-  CapaDaInstalacao,
-  EtiquetasDaInstalacao,
-  JogarDaInstalacao,
-  TelaInstalacoes
-} from './playsquare/TelaInstalacoes'
-import { TelaJogar } from './playsquare/TelaJogar'
+import { CapaDaInstalacao, JogarDaInstalacao, TelaInstalacoes } from './playsquare/TelaInstalacoes'
+import { VisaoGeralDaInstalacao } from './playsquare/TelaJogar'
+import { DialogoDoJogar } from './playsquare/useJogar'
 import { TelaServidoresJogo } from './playsquare/TelaServidoresJogo'
 import { TelaCapturas } from './playsquare/TelaCapturas'
+import { TelaMundosJogo } from './playsquare/TelaMundosJogo'
 import { TelaDoJogo } from './playsquare/ConteudoDoJogo'
 import { PaginaExplorar } from './mods/PaginaExplorar'
 import { AvisoDeCriacao } from './estrutura/AvisoDeCriacao'
 import { PaginaCriarDeMod } from './mods/PaginaCriarDeMod'
 import {
   EVENTO_CRIACAO,
+  EVENTO_TRANSFORMAR_MUNDO,
   definirEscolha,
   escolhaEmAndamento,
   guardarRascunho,
+  limparMundoATransformar,
   type EventoDeCriacao,
   type PedidoDeEscolha
 } from './estrutura/criacao'
@@ -99,6 +109,7 @@ import {
   areaDaRota,
   barraRecolhida,
   completarRota,
+  rotaGuardada,
   deAntigo,
   lerEscolhaDaBarra,
   secoesDa,
@@ -127,7 +138,11 @@ function App(): React.JSX.Element {
           <Galeria />
         </Suspense>
       ) : (
-        <Janela />
+        <>
+          <Janela />
+          {/* O fim do JOGAR aparece em qualquer página (Passo 74b). */}
+          <DialogoDoJogar />
+        </>
       )}
     </AparenciaProvider>
   )
@@ -167,7 +182,7 @@ function rotaInicial(): Rota {
       return { pagina: 'Servidor' }
     }
     const salva = sessionStorage.getItem(CHAVE_ROTA)
-    if (salva) return JSON.parse(salva) as Rota
+    if (salva) return rotaGuardada(JSON.parse(salva))
   } catch {
     // sem armazenamento (ou rota ilegível): abre no Início
   }
@@ -221,9 +236,9 @@ function Janela(): React.JSX.Element {
   // "navegacao" remonta a tela, para ela ler a instalação escolhida de novo.
   const [navegacao, setNavegacao] = useState(0)
 
-  // Fase V11: modo vitrine, só no Jogar (o Passo 58 tirou da Visão geral). O título recolhe e a barra
-  // fica como estava (dá para recolher e abrir nela); Esc ou trocar de tela traz o painel de volta.
-  const emVitrine = vitrine && rota.pagina === 'Jogar'
+  // Fase V11: modo vitrine, só na Visão geral da instalação (era o Jogar até o Passo 74). O título
+  // recolhe e a barra fica como estava; Esc ou trocar de tela traz o painel de volta.
+  const emVitrine = vitrine && rota.pagina === 'Instalação' && rota.aba === 'Visão geral'
   // Passo 62: o tour. Enquanto ele roda a barra fica aberta sem gravar a escolha, então ela volta
   // como estava no fim. O tour termina no Início, que tem "Criar um servidor".
   const [tour, setTour] = useState<{ amigo: boolean; indice: number } | null>(null)
@@ -423,6 +438,13 @@ function Janela(): React.JSX.Element {
     }
   }, [escolha, rota])
 
+  // Passo 77: "Transformar em servidor" (aba Mundos da instalação) abre a página Criar servidor.
+  useEffect(() => {
+    const abrir = (): void => setCriando('zero')
+    window.addEventListener(EVENTO_TRANSFORMAR_MUNDO, abrir)
+    return () => window.removeEventListener(EVENTO_TRANSFORMAR_MUNDO, abrir)
+  }, [])
+
   useEffect(() => {
     const criar = (e: Event): void => {
       setPackInicial((e as CustomEvent<{ id: string; fonte: Fonte }>).detail)
@@ -527,8 +549,14 @@ function Janela(): React.JSX.Element {
         ) : (
           <CriarServidor
             // O servidor novo vira o ativo; recarregar faz todas as telas lerem ele.
-            aoConcluir={recarregarNoServidor}
-            aoCancelar={() => setCriando(false)}
+            aoConcluir={() => {
+              limparMundoATransformar()
+              recarregarNoServidor()
+            }}
+            aoCancelar={() => {
+              limparMundoATransformar()
+              setCriando(false)
+            }}
           />
         )}
         <OfertaMinecraft />
@@ -727,9 +755,6 @@ function Pagina(p: PropsPagina): React.JSX.Element {
       )
     case 'Servidores':
       return <TelaServidores aoCriar={acoes.aoCriar} aoAbrirPainel={acoes.aoAbrirPainel} />
-    case 'Jogar':
-      // O mockup do Jogar não tem título: o destaque da instalação abre a página.
-      return <TelaJogar />
     case 'Instalações':
       return <TelaInstalacoes />
     case 'Servidor':
@@ -750,23 +775,45 @@ function Pagina(p: PropsPagina): React.JSX.Element {
           amigo={p.amigo}
         />
       )
+    case 'Visual':
+      return <TelaSkins />
     case 'Configurações':
       return (
-        <>
-          <div className="coluna-pagina shrink-0">
-            <CabecalhoPagina titulo={tNome('Configurações')} />
-          </div>
-          <PaginaDeConfiguracoes
-            rotulo={tNome('Configurações')}
-            secoes={secoesDa(rota)}
-            ativa={rota.secao}
-            aoEscolher={(secao) => ir({ pagina: 'Configurações', secao })}
-          >
-            <SecaoDoApp key={rota.secao} secao={rota.secao ?? ''} grupo={rota.sub} />
-          </PaginaDeConfiguracoes>
-        </>
+        <PaginaDeConfiguracoes
+          rotulo={tNome('Configurações')}
+          secoes={secoesDa(rota)}
+          ativa={rota.secao}
+          aoEscolher={(secao) => ir({ pagina: 'Configurações', secao })}
+          janela={{
+            icone: <IconeConfiguracoes />,
+            titulo: tNome('Configurações'),
+            icones: ICONES_DAS_SECOES,
+            status: (
+              <span className="flex-1">
+                {subsDa(rota).length
+                  ? t('configuracoes.statusGrupos', {
+                      secao: tNome(rota.secao ?? ''),
+                      count: subsDa(rota).length
+                    })
+                  : tNome(rota.secao ?? '')}
+              </span>
+            )
+          }}
+        >
+          <SecaoDoApp key={rota.secao} secao={rota.secao ?? ''} grupo={rota.sub} />
+        </PaginaDeConfiguracoes>
       )
   }
+}
+
+// Ícones da lista de seções das Configurações do app (Passo 74, Bancada 95).
+const ICONES_DAS_SECOES: Partial<Record<string, NomeIcone>> = {
+  Aparência: 'olho',
+  Jogo: 'instalacoes',
+  'Pastas e downloads': 'arquivos',
+  'Conta Microsoft': 'jogadores',
+  Atualizações: 'recarregar',
+  'Ajuda e problemas': 'atencao'
 }
 
 // Corpo de uma rota: a tela de hoje que desenha aquele lugar.
@@ -784,68 +831,74 @@ function CorpoAntigo({ rota, acoes }: { rota: Rota; acoes: AcoesTela }): React.J
   return <Tela pagina={antiga.pagina} aba={antiga.aba ?? ''} {...acoes} />
 }
 
-// Cabeçalho, abas e divisões em volta do corpo.
-function Moldura({
-  cabecalho,
-  divisoes,
-  corpo
-}: {
-  cabecalho: React.ReactNode
-  divisoes?: React.ReactNode
-  corpo: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <>
-      <div className="coluna-pagina shrink-0">{cabecalho}</div>
-      {divisoes && <div className="coluna-pagina shrink-0 pt-5">{divisoes}</div>}
-      <div className="flex min-h-0 flex-1 flex-col">{corpo}</div>
-    </>
-  )
-}
-
 // ---------- Página do servidor ----------
 
 const ESTADO_SERVIDOR: Record<EstadoServidor | 'erro', string> = {
   desligado: t('barraLateral.desligado'),
   ligando: t('barraLateral.ligando'),
-  ligado: t('barraLateral.online'),
+  ligado: t('telaServidores.ligado'),
   desligando: t('barraLateral.desligando'),
   erro: t('barraLateral.erro')
+}
+
+// Barra de status da página do servidor: o estado em frase curta (Passo 74b).
+const STATUS_SERVIDOR: Record<ReturnType<typeof estadoDoPainel> | 'erro', string> = {
+  desligado: t('servidorJanela.statusDesligado'),
+  ligando: t('servidorJanela.statusLigando'),
+  ligado: t('servidorJanela.statusLigado'),
+  salvando: t('servidorJanela.statusSalvando'),
+  desligando: t('servidorJanela.statusDesligando'),
+  erro: t('servidorJanela.statusErro')
 }
 
 function PaginaServidor(p: PropsPagina): React.JSX.Element {
   const { rota, ir, info, estado, comErro, marcas, acoes } = p
   const icone = useIconeAtivo(info?.id)
+  const salvando = useSalvando()
+  const painel = estadoDoPainel(estado, salvando)
   const status = comErro && estado === 'desligado' ? 'erro' : estado
   const titulo = info?.nome ?? tNome('Servidor')
   const configuracoes = rota.aba === 'Configurações'
   const divisoes = secoesDa(rota)
-  const cabecalho = (
-    <CabecalhoPagina
-      titulo={titulo}
+  // No Console › Ao vivo, Ligar, Reiniciar e Desligar ficam no painel da TV (Passo 74b).
+  const naTv = rota.aba === 'Console' && (rota.secao ?? 'Ao vivo') === 'Ao vivo'
+  const pagina = (corpoDaAba: React.ReactNode): React.JSX.Element => (
+    <PaginaJanela
+      icone={<IconeServidor />}
       caminho={[{ nome: tNome('Servidores'), aoClicar: () => ir({ pagina: 'Servidores' }) }]}
-      icone={info && <IconeDoServidor icone={icone} nome={info.nome} tam={56} />}
+      titulo={titulo}
+      canto={info && `${NOMES_TIPOS[info.tipo]} ${info.versao}`}
+      capa={info && <IconeDoServidor icone={icone} nome={info.nome} tam={52} />}
       detalhe={
-        <>
-          <span className="flex items-center gap-1.5 font-semibold">
-            <span
-              aria-hidden="true"
-              className={`h-2 w-2 rounded-full ${
-                status === 'ligado'
-                  ? 'bg-destaque'
-                  : status === 'erro'
-                    ? 'bg-perigo'
-                    : status === 'desligado'
-                      ? 'bg-texto-suave'
-                      : 'bg-aviso'
-              }`}
-            />
-            {ESTADO_SERVIDOR[status]}
-          </span>
-          {info && <Selo>{`${NOMES_TIPOS[info.tipo]} ${info.versao}`}</Selo>}
-        </>
+        <span className="flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className={`h-2.5 w-2.5 ${
+              status === 'ligado'
+                ? painel === 'salvando'
+                  ? 'bg-(--luz-azul)'
+                  : 'bg-sucesso'
+                : status === 'erro'
+                  ? 'bg-perigo'
+                  : status === 'desligado'
+                    ? 'bg-texto-suave'
+                    : 'bg-aviso'
+            }`}
+          />
+          {painel === 'salvando' ? t('barraLateral.salvando') : ESTADO_SERVIDOR[status]}
+        </span>
       }
-      acoes={info && <LigarOuDesligar estado={estado} demorou={p.demorou} />}
+      acoes={
+        info && (
+          <>
+            <CopiarEndereco estado={estado} />
+            {/* Na TV o painel tem Desligar; o Forçar desligamento (60 s) continua aqui. */}
+            {(!naTv || (estado === 'desligando' && p.demorou)) && (
+              <LigarOuDesligar estado={estado} demorou={p.demorou} />
+            )}
+          </>
+        )
+      }
       abas={abasDaPagina('Servidor').map((id) => ({
         id,
         nome: tNome(id),
@@ -853,17 +906,18 @@ function PaginaServidor(p: PropsPagina): React.JSX.Element {
       }))}
       aba={rota.aba}
       aoEscolherAba={(aba) => ir({ pagina: 'Servidor', aba })}
-    />
-  )
-  const corpo = <CorpoAntigo rota={rota} acoes={acoes} />
-  // Passo 63 (B3): na bateria com o servidor no ar, o aviso fica embaixo do cabeçalho.
-  const cabecalhoComAviso = (
-    <>
-      {cabecalho}
+      status={
+        <span className="flex-1" data-testid="status-servidor">
+          {STATUS_SERVIDOR[status === 'ligado' ? painel : status]}
+        </span>
+      }
+    >
       <AvisosDeEnergia />
       <AvisoDeCriacao />
-    </>
+      {corpoDaAba}
+    </PaginaJanela>
   )
+  const corpo = <CorpoAntigo rota={rota} acoes={acoes} />
   if (configuracoes) {
     // Geral e Automação são listas de opções; o resto (Versão e loader, Conexão, Integrações,
     // Proibidos) são fluxos e mostram a tela de antes, com as divisões em abas.
@@ -875,57 +929,72 @@ function PaginaServidor(p: PropsPagina): React.JSX.Element {
       ) : (
         corpo
       )
-    return (
-      <Moldura
-        cabecalho={cabecalhoComAviso}
-        corpo={
-          <PaginaDeConfiguracoes
-            rotulo={tNome('Configurações')}
-            secoes={divisoes}
-            ativa={rota.secao}
-            aoEscolher={(secao) => ir({ ...rota, secao, sub: undefined })}
-            marcas={marcas.secoes}
-            divisoes={
-              subsDa(rota).length > 1 && (
-                <Divisoes
-                  rotulo={tNome(rota.secao ?? '')}
-                  divisoes={subsDa(rota)}
-                  ativa={rota.sub}
-                  aoEscolher={(sub) => ir({ ...rota, sub })}
-                />
-              )
-            }
-          >
-            {lista}
-          </PaginaDeConfiguracoes>
-        }
-      />
-    )
-  }
-  return (
-    <Moldura
-      cabecalho={cabecalhoComAviso}
-      divisoes={
-        divisoes.length > 1 || subsDa(rota).length > 1 ? (
-          <div className="flex flex-col gap-3">
-            <Divisoes
-              rotulo={tNome(rota.aba ?? '')}
-              divisoes={divisoes}
-              ativa={rota.secao}
-              aoEscolher={(secao) => ir({ ...rota, secao, sub: undefined })}
-              marcas={marcas.secoes}
-            />
+    return pagina(
+      <PaginaDeConfiguracoes
+        rotulo={tNome('Configurações')}
+        secoes={divisoes}
+        ativa={rota.secao}
+        aoEscolher={(secao) => ir({ ...rota, secao, sub: undefined })}
+        marcas={marcas.secoes}
+        divisoes={
+          subsDa(rota).length > 1 && (
             <Divisoes
               rotulo={tNome(rota.secao ?? '')}
               divisoes={subsDa(rota)}
               ativa={rota.sub}
               aoEscolher={(sub) => ir({ ...rota, sub })}
             />
-          </div>
-        ) : undefined
-      }
-      corpo={corpo}
-    />
+          )
+        }
+      >
+        {lista}
+      </PaginaDeConfiguracoes>
+    )
+  }
+  return pagina(
+    <>
+      {/* Passo 75: na TV, os botões de canal do painel fazem as vezes dos chips. */}
+      {!naTv && (divisoes.length > 1 || subsDa(rota).length > 1) && (
+        <div className="flex shrink-0 flex-col gap-3 px-2.5 pt-2.5">
+          <Divisoes
+            rotulo={tNome(rota.aba ?? '')}
+            divisoes={divisoes}
+            ativa={rota.secao}
+            aoEscolher={(secao) => ir({ ...rota, secao, sub: undefined })}
+            marcas={marcas.secoes}
+          />
+          <Divisoes
+            rotulo={tNome(rota.secao ?? '')}
+            divisoes={subsDa(rota)}
+            ativa={rota.sub}
+            aoEscolher={(sub) => ir({ ...rota, sub })}
+          />
+        </div>
+      )}
+      <div className="flex min-h-0 flex-1 flex-col">{corpo}</div>
+    </>
+  )
+}
+
+// Copiar endereço (Passo 74b): copia o endereço da conexão ativa. Desligado, não há endereço.
+function CopiarEndereco({ estado }: { estado: EstadoServidor }): React.JSX.Element {
+  const { endereco, aviso } = useEnderecoAtivo(estado === 'ligado')
+  const [copiado, setCopiado] = useState(false)
+  const pronto = estado === 'ligado' && !!endereco
+  return (
+    <Botao
+      data-testid="copiar-endereco"
+      disabled={!pronto}
+      title={pronto ? endereco! : aviso || t('servidorJanela.semEndereco')}
+      onClick={async () => {
+        if (!endereco) return
+        await window.api.copiar(endereco)
+        setCopiado(true)
+        setTimeout(() => setCopiado(false), 2000)
+      }}
+    >
+      {copiado ? t('servidorJanela.copiado') : t('servidorJanela.copiarEndereco')}
+    </Botao>
   )
 }
 
@@ -966,7 +1035,6 @@ function LigarOuDesligar({
         {/* Passo 58: o nome da ação, como no mockup (antes ficava na barra de ação da Visão geral). */}
         {ROTULO_LIGAR[estado]}
       </Botao>
-      {estado === 'ligado' && <ConvidarAmigos estado={estado} />}
       <Dialogo
         aberto={!!erro}
         titulo={t('barraLateral.naoDeuCerto')}
@@ -1011,6 +1079,9 @@ function ForcarDesligamento({ aoErrar }: { aoErrar: (erro: ErroTela) => void }):
 
 // ---------- Página da instalação ----------
 
+// "Jogada há 3 dias" contado de agora.
+const jogadaHa = (iso: string | null): string => quandoJogou(iso, Date.now())
+
 function lerInstalacaoEscolhida(): string | null {
   return lerArmazenado(CHAVE_INSTALACAO)
 }
@@ -1047,47 +1118,72 @@ function useInstalacoes(): {
 
 function PaginaInstalacao({ rota, ir }: { rota: Rota; ir: (r: Rota) => void }): React.JSX.Element {
   const { lista, escolhida, recarregar } = useInstalacoes()
+  // Passo 74b (Bancada 95): a página numa janela, como a do servidor. No cabeçalho, a capa, o nome,
+  // a memória e quando foi jogada, Abrir a pasta e o JOGAR. Na Visão geral o JOGAR fica no
+  // destaque (um só por tela, com o andamento).
   return (
-    <Moldura
-      cabecalho={
-        <CabecalhoPagina
-          titulo={escolhida?.nome ?? tNome('Instalação')}
-          caminho={[{ nome: tNome('Instalações'), aoClicar: () => ir({ pagina: 'Instalações' }) }]}
-          icone={escolhida && <CapaDaInstalacao i={escolhida} />}
-          detalhe={escolhida && <EtiquetasDaInstalacao i={escolhida} />}
-          acoes={
-            escolhida && <JogarDaInstalacao key={escolhida.id} i={escolhida} aoMudar={recarregar} />
-          }
-          abas={abasDaPagina('Instalação').map((id) => ({ id, nome: tNome(id) }))}
-          aba={rota.aba}
-          aoEscolherAba={(aba) => ir({ pagina: 'Instalação', aba })}
-        />
+    <PaginaJanela
+      icone={<IconeInstalacoes />}
+      caminho={[{ nome: tNome('Instalações'), aoClicar: () => ir({ pagina: 'Instalações' }) }]}
+      titulo={escolhida?.nome ?? tNome('Instalação')}
+      canto={escolhida && `${NOMES_LOADER[escolhida.loader]} ${escolhida.versao}`}
+      capa={escolhida && <CapaDaInstalacao i={escolhida} />}
+      detalhe={
+        escolhida &&
+        t('paginaInstalacao.detalhe', {
+          gb: escolhida.ram,
+          quando: jogadaHa(escolhida.ultimoUso)
+        })
       }
-      corpo={
-        lista === null ? (
-          <Carregando />
-        ) : (
-          <CorpoInstalacao
-            key={escolhida?.id ?? ''}
-            rota={rota}
-            instalacao={escolhida}
-            ir={ir}
-            aoMudar={recarregar}
-          />
+      acoes={
+        escolhida && (
+          <>
+            <Botao onClick={() => void window.api.abrirPastaInstalacao(escolhida.id)}>
+              {t('paginaInstalacao.abrirAPasta')}
+            </Botao>
+            {rota.aba !== 'Visão geral' && (
+              <JogarDaInstalacao key={escolhida.id} i={escolhida} aoMudar={recarregar} />
+            )}
+          </>
         )
       }
-    />
+      abas={abasDaPagina('Instalação').map((id) => ({ id, nome: tNome(id) }))}
+      aba={rota.aba}
+      aoEscolherAba={(aba) => ir({ pagina: 'Instalação', aba })}
+      status={
+        escolhida && (
+          <span className="flex-1" data-testid="status-instalacao">
+            {oQueEInstalacao(escolhida.origem, escolhida.mods)}
+          </span>
+        )
+      }
+    >
+      {lista === null ? (
+        <Carregando />
+      ) : (
+        <CorpoInstalacao
+          key={escolhida?.id ?? ''}
+          rota={rota}
+          instalacao={escolhida}
+          lista={lista}
+          ir={ir}
+          aoMudar={recarregar}
+        />
+      )}
+    </PaginaJanela>
   )
 }
 
 function CorpoInstalacao({
   rota,
   instalacao,
+  lista,
   ir,
   aoMudar
 }: {
   rota: Rota
   instalacao: Instalacao | null
+  lista: Instalacao[]
   ir: (r: Rota) => void
   aoMudar: () => Promise<void>
 }): React.JSX.Element {
@@ -1104,12 +1200,21 @@ function CorpoInstalacao({
       </PaginaDeConfiguracoes>
     )
   }
+  // Passo 77: os mundos do singleplayer da instalação.
+  if (rota.aba === 'Mundos' && instalacao) return <TelaMundosJogo instalacao={instalacao} />
   const antiga = telaAntiga(rota)
   switch (antiga && 'pagina' in antiga ? antiga.pagina : null) {
     case 'Conteúdo':
       return <TelaDoJogo tela="Conteúdo" instalacaoId={instalacaoId} />
     case 'Servidores':
-      return <TelaServidoresJogo instalacaoId={instalacaoId} />
+      // Visão geral (Passo 74): o que era a página Jogar e, embaixo, os servidores para entrar.
+      return instalacao ? (
+        <VisaoGeralDaInstalacao i={instalacao} lista={lista} aoMudar={aoMudar}>
+          <TelaServidoresJogo instalacaoId={instalacaoId} embutida />
+        </VisaoGeralDaInstalacao>
+      ) : (
+        <TelaServidoresJogo instalacaoId={instalacaoId} />
+      )
     case 'Capturas de tela':
       return <TelaCapturas instalacaoId={instalacaoId} />
   }
@@ -1147,15 +1252,11 @@ function EmBreve({
 // Telas antigas do PlaySquare que viraram abas da página da instalação.
 function TelaPlay({ pagina }: { pagina: string }): React.JSX.Element {
   switch (pagina) {
-    case 'Jogar':
-      return <TelaJogar />
-    case 'Instalações':
-      return <TelaInstalacoes />
     case 'Conteúdo':
     case 'Explorar':
       return <TelaDoJogo key={pagina} tela={pagina} />
     default:
-      return <TelaJogar />
+      return <TelaInstalacoes />
   }
 }
 

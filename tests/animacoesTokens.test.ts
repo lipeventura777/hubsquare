@@ -33,7 +33,8 @@ const PROPRIEDADES = new Set([
 // Loops (infinite) têm o próprio ritmo.
 // 300 ms: a cor da logo e do nome acompanha a troca de fundo (pedido explícito, DESIGN.md 1.1).
 // 250 ms: o fade do modo vitrine (pedido explícito, DESIGN.md 6.22.10).
-const TEMPOS_PERMITIDOS = new Set(['5s', '0ms', '300ms', '250ms'])
+// 600 ms: a troca entre um fundo com cena e outro, igual à do motor dos biomas (pedido explícito, Passo 76).
+const TEMPOS_PERMITIDOS = new Set(['5s', '0ms', '300ms', '250ms', '600ms'])
 
 // Declarações `animation:` e `transition:` do main.css (podem ocupar várias linhas).
 const declaracoes = (nome: string): string[] =>

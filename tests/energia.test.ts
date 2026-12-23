@@ -265,3 +265,29 @@ test('Passo 67: sem troca aplicada, acompanhar não chama o powercfg', async () 
   await criarTampa(pc.executar, arquivoTemp()).acompanhar()
   assert.deepEqual(pc.chamadas, [])
 })
+
+// Passo 72 (A3): o powercfg falha ao pôr o "não fazer nada" no plano novo. O valor de antes já
+// está no arquivo e fica lá; a próxima conferência tenta de novo sem regravar, e devolver volta
+// o valor certo. Vale para a falha na primeira escrita (tomada) e na segunda (bateria).
+for (const escrita of ['/setacvalueindex', '/setdcvalueindex']) {
+  test(`Passo 72: plano novo que falhou em ${escrita} é tentado de novo e devolve o valor certo`, async () => {
+    const pc = powercfgSimulado({ ac: 1, dc: 2 })
+    const arquivo = arquivoTemp()
+    const tampa = criarTampa(pc.executar, arquivo)
+    await tampa.trocar()
+    pc.valores.set(OUTRO, { ac: 3, dc: 2 })
+    pc.mudarAtivo(OUTRO)
+    pc.falhar(escrita)
+    await assert.rejects(tampa.acompanhar())
+    pc.falhar(null)
+    const outros = (): unknown => JSON.parse(readFileSync(arquivo, 'utf8')).outros
+    assert.deepEqual(outros(), [{ esquema: OUTRO, ac: 3, dc: 2 }])
+    await tampa.acompanhar()
+    assert.deepEqual(pc.valores.get(OUTRO), { ac: 0, dc: 0 })
+    assert.deepEqual(outros(), [{ esquema: OUTRO, ac: 3, dc: 2 }])
+    await tampa.devolver()
+    assert.deepEqual(pc.valores.get(OUTRO), { ac: 3, dc: 2 })
+    assert.deepEqual(pc.valores.get(PLANO), { ac: 1, dc: 2 })
+    assert.equal(existsSync(arquivo), false)
+  })
+}

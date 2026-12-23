@@ -262,6 +262,7 @@ export interface PedidoParaEntrar {
 export const BIOMAS = [
   'diaClaro',
   'dia',
+  'porDoSol',
   'noite',
   'mar',
   'nether',
@@ -277,6 +278,7 @@ export type Bioma = (typeof BIOMAS)[number]
 export const NOMES_BIOMAS: Record<Bioma, string> = {
   diaClaro: t('s.tipos.diaClaro'),
   dia: t('s.tipos.dia'),
+  porDoSol: t('s.tipos.porDoSol'),
   noite: t('s.tipos.noite'),
   mar: t('s.tipos.mar'),
   nether: t('s.tipos.nether'),
@@ -336,6 +338,22 @@ export interface PedidoCriacao {
   versao: string
   nome: string
   aceitouEula: boolean
+  // Passo 77: "Transformar em servidor". O mundo é copiado (nunca movido) e vira o ativo; os mods
+  // escolhidos vão da pasta mods/ da instalação.
+  mundo?: MundoParaServidor
+  mods?: string[]
+}
+
+// Passo 77: um mundo do singleplayer que vai virar servidor (id da instalação e pasta em saves/).
+export interface MundoParaServidor {
+  instalacaoId: string
+  pasta: string
+}
+
+// Passo 77: um .jar de mods/ da instalação e de que lado ele precisa estar.
+export interface ModDaInstalacao {
+  arquivo: string
+  lado: 'servidor' | 'jogador' | 'incerto'
 }
 
 export interface ErroTela {
@@ -407,6 +425,7 @@ export interface ItemServidor {
   extras: number // .jar ativos em mods/ ou plugins/ (0 quando o tipo não aceita)
   ultimoBackup: string | null // ISO do backup mais novo
   jogadores: { online: number; max: number } | null // só do servidor ligado
+  usadoEm: string | null // Passo 75: ISO do logs/latest.log (a última vez que rodou)
 }
 
 // Resultado da análise de um .zip para importar.
@@ -681,7 +700,8 @@ export interface AtualizacaoMod {
 
 // Passo 67 (A): "Atualizar tudo". `itens` já vem na ordem em que atualiza.
 export interface LoteAtualizacao {
-  itens: AtualizacaoMod[]
+  // projetoId e precisa: a tela avisa quem fica de fora ao desmarcar uma dependência (Passo 72).
+  itens: (AtualizacaoMod & { projetoId: string; precisa: string[] })[]
   fora: (AtualizacaoMod & { motivo: 'travado' | 'modpack' | 'manual' })[]
 }
 
@@ -689,6 +709,10 @@ export interface ResultadoLote {
   // `arquivo` é o arquivo novo, que o Desfazer usa para voltar à versão guardada.
   atualizados: { arquivo: string; titulo: string; de: string; para: string }[]
   falhas: { titulo: string; motivo: string }[]
+  // Passo 72 (A2): a troca ficou na fila (o .jar antigo estava travado ou o servidor ligou).
+  // `arquivo` é o novo, que espera; `antigo` fica na pasta até a troca entrar.
+  pendentes: { arquivo: string; antigo: string; titulo: string; de: string; para: string }[]
+  quandoEntram?: string
 }
 
 // ---------- Explorar (Fase 23) ----------
@@ -1066,6 +1090,7 @@ export interface PedidoModpack {
   token: string
   nome: string
   aceitouEula: boolean
+  mundo?: MundoParaServidor // Passo 77: o mundo copiado entra como ativo
 }
 
 export interface AtualizacaoModpack {
@@ -1418,7 +1443,37 @@ export interface EstadoConviteInstalacao {
 export type EstadoJogo =
   | { fase: 'abrindo'; desde: string } // launcher aberto, esperando o jogador clicar em JOGAR lá
   | { fase: 'jogando'; desde: string }
-  | { fase: 'fechou'; duracaoMs: number; travou: boolean; quando: string }
+  // video: o relatório de travamento fala de vídeo (Passo 72, B5: oferece Tentar com OpenGL).
+  | { fase: 'fechou'; duracaoMs: number; travou: boolean; quando: string; video?: boolean }
+
+// Passo 72: o grupo PC fraco da aba Configurações da instalação.
+export interface EstadoPcFraco {
+  tabela: boolean // a versão tem a tabela completa (senão só as duas distâncias)
+  mudancas: { chave: string; antes: string | null; depois: string }[] // null: a linha não existe
+  aplicado: boolean // há o que voltar
+  jogoAberto: boolean
+  perguntarOpcoes: boolean // falta responder se copia o options.txt da .minecraft
+  modpack: boolean
+  sodium:
+    | { situacao: 'instalar'; itens: { titulo: string; versao: string }[] }
+    | { situacao: 'jaTem'; titulo: string }
+    | { situacao: 'naoDa'; motivo: string }
+  openGL: { disponivel: boolean; ligado: boolean }
+}
+
+export interface ResultadoPcFraco {
+  opcoes: number // quantas opções mudaram
+  sodium: 'instalado' | 'pulado' | 'falhou'
+  erroSodium?: string
+}
+
+// Passo 73: um Java baixado pelo app. novaVersao só vem quando há uma mais nova.
+export interface EstadoJava {
+  familia: number
+  versao: string | null
+  novaVersao: string | null
+  situacao: 'parado' | 'baixando' | 'esperando'
+}
 
 export interface StatusServidorJogo {
   dono: boolean // o servidor é deste PC (instalação do ServSquare)
@@ -1560,3 +1615,23 @@ export interface SalvarDiscord {
   eventos: EstadoDiscord['eventos']
   incluirEndereco: boolean
 }
+
+// Passo 75: área Visual › Skins. A biblioteca com a imagem de cada skin (data URL), a skin em uso
+// na conta conectada e a conta (sem token: ele nunca sai do processo principal).
+export interface VisualTela {
+  skins: (import('./skinsRegras').Skin & { imagem: string })[]
+  emUso: string | null
+  conta: { nome: string; uuid: string } | null
+  // Passo 75b: a skin que a conta usa quando não é uma da biblioteca (imagem só na memória).
+  // padrao: a conta não tem skin própria (o app não leva Steve nem Alex). null: sem conta, ou
+  // não deu para saber (perfil antigo sem releitura, imagem que não baixou).
+  daConta: { imagem: string | null; modelo: 'normal' | 'fino'; padrao: boolean } | null
+}
+export interface CapaTela {
+  id: string
+  nome: string
+  ativa: boolean
+  imagem: string | null // data URL, só na memória; null quando não deu para baixar
+}
+// Chamada à Mojang: deu certo, ou a Mojang pediu para esperar (segundos, quando disse).
+export type ResultadoMojang<T> = { ok: true; valor: T } | { ok: false; limite: number | null }

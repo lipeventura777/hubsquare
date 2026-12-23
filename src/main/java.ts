@@ -1,27 +1,65 @@
 import { app } from 'electron'
 import { spawn } from 'child_process'
-import { existsSync } from 'fs'
+import { existsSync, renameSync } from 'fs'
 import { mkdir, readdir, rename, rm } from 'fs/promises'
 import { join } from 'path'
 import { ErroApp } from './erros'
 import { baixar, buscarJson, type AoProgredir } from './rede'
 import { t } from '../shared/i18n'
 
-interface PacoteAdoptium {
+export interface PacoteAdoptium {
   binary: { package: { link: string; checksum: string } }
+  version?: { openjdk_version?: string }
+}
+
+export const pastaDosJavas = (): string => join(app.getPath('userData'), 'java')
+
+export function buscarPacotes(versao: number): Promise<PacoteAdoptium[]> {
+  const arquitetura = process.arch === 'arm64' ? 'aarch64' : 'x64'
+  return buscarJson<PacoteAdoptium[]>(
+    `https://api.adoptium.net/v3/assets/latest/${versao}/hotspot?architecture=${arquitetura}&image_type=jre&os=windows&vendor=eclipse`
+  )
+}
+
+// Passo 73: quem usa um Java reserva a versão até terminar. Com reserva, a pasta não é trocada.
+const reservas = new Map<number, number>()
+let aoSoltar: (versao: number) => void = () => {}
+
+export function aoLiberarJava(f: (versao: number) => void): void {
+  aoSoltar = f
+}
+
+export const javaReservado = (versao: number): boolean => reservas.has(versao)
+
+export function reservarJava(versao: number): () => void {
+  reservas.set(versao, (reservas.get(versao) ?? 0) + 1)
+  let solto = false
+  return () => {
+    if (solto) return
+    solto = true
+    const resto = (reservas.get(versao) ?? 1) - 1
+    if (resto > 0) reservas.set(versao, resto)
+    else {
+      reservas.delete(versao)
+      aoSoltar(versao)
+    }
+  }
 }
 
 // Devolve o caminho do java.exe da versão pedida, baixando o Temurin JRE se faltar.
 export async function garantirJava(versao: number, aoProgredir: AoProgredir): Promise<string> {
-  const base = join(app.getPath('userData'), 'java')
+  const base = pastaDosJavas()
   const pasta = join(base, String(versao))
   const exe = join(pasta, 'bin', 'java.exe')
   if (existsSync(exe)) return exe
+  // Uma troca de versão interrompida entre os dois renames: volta a anterior.
+  const antiga = `${pasta}.antiga`
+  if (existsSync(join(antiga, 'bin', 'java.exe')) && !existsSync(pasta)) {
+    renameSync(antiga, pasta)
+    return exe
+  }
 
-  const arquitetura = process.arch === 'arm64' ? 'aarch64' : 'x64'
-  const pacotes = await buscarJson<PacoteAdoptium[]>(
-    `https://api.adoptium.net/v3/assets/latest/${versao}/hotspot?architecture=${arquitetura}&image_type=jre&os=windows&vendor=eclipse`
-  )
+  const pacotes = await buscarPacotes(versao)
   const pacote = pacotes[0]?.binary.package
   if (!pacote) {
     throw new ErroApp(t('p.java.naoEncontreiOJavaPara', { versao }))
@@ -55,7 +93,7 @@ export async function garantirJava(versao: number, aoProgredir: AoProgredir): Pr
 }
 
 // Usa o tar que vem no Windows 10/11, que também abre .zip.
-function extrair(zip: string, destino: string): Promise<void> {
+export function extrair(zip: string, destino: string): Promise<void> {
   const tar = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
   return new Promise((resolver, falhar) => {
     const processo = spawn(tar, ['-xf', zip, '-C', destino], { windowsHide: true })

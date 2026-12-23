@@ -10,7 +10,7 @@ import type { NoComando } from '../shared/comandos'
 import { tar as tarSemSaida } from './backup'
 import { ErroApp, detalhar } from './erros'
 import { tar } from './importarZip'
-import { garantirJava } from './java'
+import { garantirJava, reservarJava } from './java'
 import { detalhesVersao, javaDaVersao } from './mojang'
 import { baixar, buscarJson, type AoProgredir } from './rede'
 import { t } from '../shared/i18n'
@@ -93,11 +93,17 @@ async function preparar(versao: string, aoProgredir: AoProgredir): Promise<void>
       aoProgredir
     )
     aoProgredir({ etapa: t('p.dadosComandos.lendoOsComandosDestaVersao'), recebido: 0, total: 0 })
-    const java = await garantirJava(await javaDaVersao(versao), aoProgredir)
+    const familia = await javaDaVersao(versao)
+    const soltar = reservarJava(familia)
     try {
-      await gerarRelatorios(java, jar, join(temp, 'saida'), temp)
-    } catch (e) {
-      throw new ErroApp(t('p.dadosComandos.naoConseguiLerOsComandos'), detalhar(e))
+      const java = await garantirJava(familia, aoProgredir)
+      try {
+        await gerarRelatorios(java, jar, join(temp, 'saida'), temp)
+      } catch (e) {
+        throw new ErroApp(t('p.dadosComandos.naoConseguiLerOsComandos'), detalhar(e))
+      }
+    } finally {
+      soltar()
     }
     const relatorios = join(temp, 'saida', 'reports')
     const arvore = JSON.parse(

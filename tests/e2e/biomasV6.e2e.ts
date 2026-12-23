@@ -9,8 +9,12 @@ import { MC } from './simulado'
 
 const PRINTS = join(__dirname, '..', '..', '.teste', 'prints-v6')
 const NOVOS = ['cerejeira', 'caverna', 'deepDark', 'deserto', 'aurora', 'ametista', 'pantano']
+// Passo 76: nos biomas com cena, o fundo que se mexe é o canvas da camada viva.
+const FUNDO = 'canvas.fixed, [data-cena].fixed canvas'
 const fundoDoApp = (): string =>
-  (document.querySelector('canvas.fixed') as HTMLCanvasElement).toDataURL()
+  (
+    document.querySelector('canvas.fixed, [data-cena].fixed canvas') as HTMLCanvasElement
+  ).toDataURL()
 
 function preparar(prefs: object) {
   return (p: string): void => {
@@ -29,11 +33,13 @@ for (const bioma of NOVOS) {
     const quadros: string[] = []
     for (let i = 0; i < 8; i++) {
       // O canvas do fundo pode ainda não estar montado logo depois do tour aparecer.
-      await j.locator('canvas.fixed').waitFor({ state: 'attached' })
+      await j.locator(FUNDO).waitFor({ state: 'attached' })
       quadros.push(await j.evaluate(fundoDoApp))
       await j.waitForTimeout(1000)
     }
-    expect(new Set(quadros).size, 'o fundo deveria estar se mexendo').toBeGreaterThan(1)
+    // A Ametista não tem partículas: a cena dela é uma imagem parada (Passo 78b).
+    if (bioma === 'ametista') expect(new Set(quadros).size).toBe(1)
+    else expect(new Set(quadros).size, 'o fundo deveria estar se mexendo').toBeGreaterThan(1)
     // A folha: os 8 quadros em 4 × 2, ampliados 2× sem suavizar.
     const folha = await j.evaluate(async (lista) => {
       const [w, h] = [640, 360]

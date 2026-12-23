@@ -17,7 +17,14 @@ import { t } from '../../../shared/i18n'
 
 const INTERVALO = 30_000
 
-export function TelaServidoresJogo({ instalacaoId }: { instalacaoId?: string }): React.JSX.Element {
+// embutida (Passo 74): dentro da Visão geral, sem rolagem nem coluna próprias.
+export function TelaServidoresJogo({
+  instalacaoId,
+  embutida = false
+}: {
+  instalacaoId?: string
+  embutida?: boolean
+}): React.JSX.Element {
   const [lista, setLista] = useState<Instalacao[] | null>(null)
   const [status, setStatus] = useState<Record<string, StatusServidorJogo | null>>({})
   const [erro, setErro] = useState<ErroTela | null>(null)
@@ -57,8 +64,8 @@ export function TelaServidoresJogo({ instalacaoId }: { instalacaoId?: string }):
   const fluxo = useJogar(ler)
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto">
-      <div className="coluna-pagina flex flex-col gap-4 py-8">
+    <div className={embutida ? '' : 'min-h-0 flex-1 overflow-auto'}>
+      <div className={embutida ? 'flex flex-col gap-4' : 'coluna-pagina flex flex-col gap-4 py-8'}>
         <p className="text-secundario text-texto-suave">
           {t('telaServidoresJogo.osServidoresDasSuasInstalacoes')}
         </p>
@@ -87,6 +94,7 @@ export function TelaServidoresJogo({ instalacaoId }: { instalacaoId?: string }):
                 i={i}
                 status={status[i.id]}
                 ocupado={!!fluxo.ocupado}
+                semRepetir={embutida}
                 aoJogar={() => void fluxo.jogar(i)}
                 aoInstalar={() => void fluxo.jogar(i, undefined, 'instalar')}
               />
@@ -103,12 +111,15 @@ function LinhaServidor({
   i,
   status,
   ocupado,
+  semRepetir = false,
   aoJogar,
   aoInstalar
 }: {
   i: Instalacao
   status: StatusServidorJogo | null | undefined
   ocupado: boolean
+  // Na Visão geral o destaque já tem o JOGAR e o "Não consigo entrar": a linha não repete.
+  semRepetir?: boolean
   aoJogar: () => void
   aoInstalar: () => void
 }): React.JSX.Element {
@@ -139,7 +150,10 @@ function LinhaServidor({
   }
 
   return (
-    <li className="anim-item flex list-none flex-wrap items-center gap-4 border border-linha bg-panel p-4">
+    <li
+      data-testid="linha-servidor-jogo"
+      className="anim-item flex list-none flex-wrap items-center gap-4 border border-linha bg-panel p-4"
+    >
       {i.imagem ? (
         <img src={i.imagem} alt="" className="h-12 w-12 shrink-0 [image-rendering:pixelated]" />
       ) : (
@@ -191,7 +205,7 @@ function LinhaServidor({
             {t('telaServidoresJogo.gerenciarNoServsquare')}
           </Botao>
         )}
-        {!meu && (
+        {!meu && !semRepetir && (
           <BotaoDiagnostico
             rotulo={t('telaServidoresJogo.naoConsigoEntrar')}
             titulo={t('telaServidoresJogo.naoConsigoEntrarEm', { nome: i.nome })}
@@ -205,17 +219,21 @@ function LinhaServidor({
           />
         )}
         {abrirLigado ? (
-          <Botao variante="primario" disabled={ocupado} onClick={aoJogar}>
-            {desatualizada(i)
-              ? t('telaServidoresJogo.atualizarEJogar')
-              : t('telaServidoresJogo.jogar')}
-          </Botao>
+          !semRepetir && (
+            <Botao variante="primario" disabled={ocupado} onClick={aoJogar}>
+              {desatualizada(i)
+                ? t('telaServidoresJogo.atualizarEJogar')
+                : t('telaServidoresJogo.jogar')}
+            </Botao>
+          )
         ) : (
           <>
             {precisaInstalar(i) ? (
-              <Botao variante="primario" disabled={ocupado} onClick={aoInstalar}>
-                {rotuloInstalar(i, false)}
-              </Botao>
+              !semRepetir && (
+                <Botao variante="primario" disabled={ocupado} onClick={aoInstalar}>
+                  {rotuloInstalar(i, false)}
+                </Botao>
+              )
             ) : (
               <Botao
                 onClick={() =>

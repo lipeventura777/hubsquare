@@ -177,6 +177,9 @@ export function GrupoFiltro({
 // Colunas pela largura da área dos resultados (container), não da janela.
 const GRADE = 'grid grid-cols-1 gap-3 @min-[34rem]:grid-cols-2 @min-[52rem]:grid-cols-3'
 
+// Colunas da lista: nome com a descrição, downloads e o que fica à direita (fonte e Instalar).
+const COLUNAS_LISTA = 'minmax(0,1fr) 7rem 17rem'
+
 export function ListaDeCards({
   vista,
   children
@@ -184,16 +187,16 @@ export function ListaDeCards({
   vista: string
   children: React.ReactNode
 }): React.JSX.Element {
+  if (vista === 'grade') return <ul className={GRADE}>{children}</ul>
   return (
-    <ul
-      className={
-        vista === 'grade'
-          ? GRADE
-          : 'flex flex-col divide-y divide-linha border border-linha bg-panel'
-      }
-    >
-      {children}
-    </ul>
+    <div className="poco flex flex-col">
+      <div className="cab-95" style={{ gridTemplateColumns: COLUNAS_LISTA }}>
+        <span>{t('partesExplorar.colunaNome')}</span>
+        <span>{t('partesExplorar.colunaDownloads')}</span>
+        <span aria-hidden="true" />
+      </div>
+      <ul>{children}</ul>
+    </div>
   )
 }
 
@@ -226,6 +229,7 @@ export function CardProjeto({
   selecao,
   acoes,
   pe,
+  coluna,
   marcado = false
 }: {
   icone: string | null
@@ -239,8 +243,52 @@ export function CardProjeto({
   acoes?: React.ReactNode
   marcado?: boolean // Passo 71b: o card escolhido para criar (borda e texto, não só cor)
   pe?: React.ReactNode // Passo 56: onde roda e Instalar (embaixo na grade, à direita na lista)
+  coluna?: React.ReactNode // Passo 74b: na lista, o valor da coluna do meio (os downloads)
 }): React.JSX.Element {
   const grade = vista === 'grade'
+  // Passo 74b (Bancada 95): na lista, uma linha da tabela com cabeçalho (CabecalhoDaLista).
+  if (!grade) {
+    return (
+      <li
+        className={`linha-95 anim-item ${marcado ? 'font-semibold' : ''}`}
+        data-escolhida={marcado || undefined}
+        style={{ gridTemplateColumns: COLUNAS_LISTA }}
+      >
+        <div className="flex min-w-0 items-center gap-3 py-1.5">
+          {selecao && (
+            <CaixaSelecao marcada={selecao.marcada} aoMudar={selecao.aoMudar}>
+              <span className="sr-only">{t('partesExplorar.selecionar', { titulo })}</span>
+            </CaixaSelecao>
+          )}
+          <button
+            type="button"
+            onClick={aoAbrir}
+            className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque"
+          >
+            <IconeProjeto url={icone} titulo={titulo} tam={36} />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-corpo font-bold" title={titulo}>
+                {titulo}
+              </span>
+              {/* A linha (autor, downloads, seguidores) segue no nome do botão. */}
+              {descricao !== undefined && <span className="sr-only"> {linha}</span>}
+              <span className="truncate text-meta opacity-85" title={descricao ?? linha}>
+                {descricao ?? linha}
+              </span>
+            </span>
+          </button>
+        </div>
+        <span className="truncate text-corpo tabular-nums" title={linha}>
+          {coluna}
+        </span>
+        <div className="flex min-w-0 items-center justify-end gap-2">
+          {etiquetas}
+          {acoes}
+          {pe}
+        </div>
+      </li>
+    )
+  }
   return (
     <li className="anim-item">
       <div

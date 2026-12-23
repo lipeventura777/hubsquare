@@ -26,6 +26,10 @@ export function criarTampa(
   // Passo 65: o "não fazer nada" está mesmo aplicado. O arquivo sozinho não diz isso: ele também
   // sobra de uma devolução que falhou no meio (com parte do valor antigo já devolvido).
   let aplicada = false
+  // Passo 72 (A3): os planos em que o "não fazer nada" foi mesmo aplicado. Plano que está no
+  // arquivo mas não aqui (o powercfg falhou) é tentado de novo, sem regravar o valor de antes.
+  const aplicados = new Set<string>()
+  const chave = (esquema: string): string => esquema.toLowerCase()
   // Uma coisa por vez: ligar e desligar rápido nunca cruza uma troca com uma devolução.
   const emFila = (tarefa: () => Promise<void>): Promise<void> => {
     const r = fila.then(tarefa)
@@ -61,6 +65,7 @@ export function criarTampa(
   const devolverAgora = async (): Promise<void> => {
     if (!existsSync(arquivo)) return
     aplicada = false
+    aplicados.clear()
     let originais: TampaOriginal[] | null = null
     let problema: unknown = new Error('tampa-original.json fora do formato')
     // Falha ao ler (arquivo preso por outro programa) sobe sem apagar: a próxima vez tenta de novo.
@@ -93,7 +98,10 @@ export function criarTampa(
           // que continua com o valor de antes da primeira troca.
           const guardado = await lerGuardado()
           if (guardado) {
-            for (const g of guardado) await gravarValores(g.esquema, 0, 0)
+            for (const g of guardado) {
+              await gravarValores(g.esquema, 0, 0)
+              aplicados.add(chave(g.esquema))
+            }
             aplicada = true
             return
           }
@@ -104,6 +112,7 @@ export function criarTampa(
         await guardar([original])
         try {
           await gravarValores(original.esquema, 0, 0)
+          aplicados.add(chave(original.esquema))
           aplicada = true
         } catch (e) {
           await devolverAgora().catch(() => {})
@@ -118,12 +127,18 @@ export function criarTampa(
         if (!aplicada) return
         const ativo = lerEsquemaAtivo(await powercfg(['/getactivescheme']))
         const lista = await lerGuardado()
-        if (!ativo || !lista || lista.some((o) => o.esquema.toLowerCase() === ativo.toLowerCase()))
+        if (!ativo || !lista || aplicados.has(chave(ativo))) return
+        if (lista.some((o) => chave(o.esquema) === chave(ativo))) {
+          // Já guardado, mas a escrita falhou: só tenta de novo. O valor de antes fica no arquivo.
+          await gravarValores(ativo, 0, 0)
+          aplicados.add(chave(ativo))
           return
+        }
         const original = lerSaidaTampa(await powercfg(['/qh', 'SCHEME_CURRENT', ...TAMPA]))
         if (original?.esquema.toLowerCase() !== ativo.toLowerCase()) return // trocou de novo agora
         await guardar([...lista, original])
         await gravarValores(original.esquema, 0, 0)
+        aplicados.add(chave(original.esquema))
       }),
     trocada: () => existsSync(arquivo)
   }

@@ -1,4 +1,6 @@
-import { useRef } from 'react'
+import { Fragment, useRef } from 'react'
+import { Icone } from '../icones'
+import type { NomeIcone } from '../icones/formas'
 import { Abas, escolherComFoco } from '../componentes/ui'
 import { tNome } from '../../../shared/i18n'
 
@@ -129,7 +131,7 @@ export function Divisoes({
   )
 }
 
-// Lista de seções à esquerda (Configurações): 220 px, a ativa com fundo --superficie-2. Com o
+// Lista de seções à esquerda (Configurações): 230 px num poço, a ativa em --sel (Passo 74). Com o
 // contêiner /config estreito (janela pequena), vira uma linha de abas no topo; as setas valem
 // nos dois sentidos.
 export function ListaDeSecoes({
@@ -137,13 +139,16 @@ export function ListaDeSecoes({
   secoes,
   ativa,
   aoEscolher,
-  marcas = {}
+  marcas = {},
+  icones
 }: {
   rotulo: string
   secoes: readonly string[]
   ativa: string | undefined
   aoEscolher: (s: string) => void
   marcas?: Partial<Record<string, React.ReactNode>>
+  // Ícone de cada seção (Configurações do app). Com ícones, a última seção fica depois de um sulco.
+  icones?: Partial<Record<string, NomeIcone>>
 }): React.JSX.Element {
   const lista = useRef<HTMLDivElement>(null)
   return (
@@ -153,28 +158,36 @@ export function ListaDeSecoes({
       aria-label={rotulo}
       data-testid="lista-de-secoes"
       onKeyDown={(e) => setas(e, secoes, ativa, aoEscolher, lista.current, 'ambas')}
-      className="flex shrink-0 flex-row flex-wrap gap-1 @min-[56rem]/config:w-(--largura-secoes) @min-[56rem]/config:flex-col @min-[56rem]/config:flex-nowrap"
+      className="poco flex shrink-0 flex-row flex-wrap gap-0.5 self-start p-1.5 @min-[56rem]/config:w-(--largura-secoes) @min-[56rem]/config:flex-col @min-[56rem]/config:flex-nowrap"
     >
-      {secoes.map((s) => {
+      {secoes.map((s, n) => {
         const ativo = s === ativa
+        const nome = icones?.[s]
         return (
-          <button
-            key={s}
-            type="button"
-            role="tab"
-            data-secao={s}
-            aria-selected={ativo}
-            tabIndex={ativo ? 0 : -1}
-            onClick={() => aoEscolher(s)}
-            className={`flex min-h-(--alvo) items-center gap-2 rounded-(--raio-item) px-3 text-left text-corpo transition-colors duration-(--dur-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque ${
-              ativo
-                ? 'bg-(--superficie-2) font-bold text-texto'
-                : 'text-texto-suave passar:bg-superficie-2/60 passar:text-texto'
-            }`}
-          >
-            <span className="min-w-0 flex-1 truncate">{tNome(s)}</span>
-            {marcas[s]}
-          </button>
+          <Fragment key={s}>
+            {icones && n > 0 && n === secoes.length - 1 && (
+              <span
+                aria-hidden="true"
+                className="sulco-95 mx-1 my-1.5 hidden @min-[56rem]/config:block"
+              />
+            )}
+            <button
+              key={s}
+              type="button"
+              role="tab"
+              data-secao={s}
+              aria-selected={ativo}
+              tabIndex={ativo ? 0 : -1}
+              onClick={() => aoEscolher(s)}
+              className={`flex min-h-(--alvo) items-center gap-2.5 px-2.5 text-left text-secundario font-semibold ${
+                ativo ? 'bg-(--sel) text-(--sel-texto)' : 'text-texto passar:bg-superficie-2'
+              }`}
+            >
+              {nome && <Icone nome={nome} className="h-[1.2rem] w-[1.2rem] shrink-0" />}
+              <span className="min-w-0 flex-1 truncate">{tNome(s)}</span>
+              {marcas[s]}
+            </button>
+          </Fragment>
         )
       })}
     </div>

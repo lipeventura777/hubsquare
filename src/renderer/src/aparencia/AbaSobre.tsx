@@ -9,13 +9,25 @@ import { ApoiarProjeto } from './ApoiarProjeto'
 // Os links aparecem como texto com "Copiar": o PlaySquare não abre links externos.
 const REPOSITORIO = 'https://github.com/lipeventura777/hubsquare'
 const LINKS: {
-  chave: 'sobre.repositorio' | 'sobre.licenca' | 'sobre.privacidade' | 'sobre.terceiros'
+  chave:
+    | 'sobre.repositorio'
+    | 'sobre.licenca'
+    | 'sobre.privacidade'
+    | 'sobre.terceiros'
+    | 'sobre.texturas'
   url: string
+  texto?: 'sobre.creditoTexturas'
 }[] = [
   { chave: 'sobre.repositorio', url: REPOSITORIO },
   { chave: 'sobre.licenca', url: `${REPOSITORIO}/blob/main/LICENSE` },
   { chave: 'sobre.privacidade', url: `${REPOSITORIO}/blob/main/PRIVACY.md` },
-  { chave: 'sobre.terceiros', url: `${REPOSITORIO}/blob/main/THIRD_PARTY_NOTICES.md` }
+  { chave: 'sobre.terceiros', url: `${REPOSITORIO}/blob/main/THIRD_PARTY_NOTICES.md` },
+  // Passo 76: crédito das texturas das cenas (CC BY-SA 4.0 pede autor, nome, licença e link).
+  {
+    chave: 'sobre.texturas',
+    url: 'https://modrinth.com/resourcepack/pixel-perfection-legacy',
+    texto: 'sobre.creditoTexturas'
+  }
 ]
 
 // Configurações › Ajuda e problemas › Sobre (Passo 57): versão, apoiar, links e o aviso da marca.
@@ -42,7 +54,12 @@ export function GrupoSobre(): React.JSX.Element {
         <LinhaConfig
           key={l.url}
           rotulo={t(l.chave)}
-          explicacao={<span className="break-all">{l.url}</span>}
+          explicacao={
+            <>
+              {l.texto && <span className="block">{t(l.texto)}</span>}
+              <span className="break-all">{l.url}</span>
+            </>
+          }
         >
           <Botao
             tamanho="pequeno"

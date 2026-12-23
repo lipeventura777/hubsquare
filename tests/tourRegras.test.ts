@@ -2,16 +2,17 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { outraParada, paradasDoTour } from '../src/shared/tourRegras'
 
-test('tour completo: as 6 paradas na ordem da barra lateral', () => {
+// Passo 74: a página Jogar saiu; o JOGAR fica nas Instalações.
+test('tour completo: as 5 paradas na ordem da barra lateral', () => {
   assert.deepEqual(
     paradasDoTour(false).map((p) => p.pagina),
-    ['Início', 'Servidores', 'Jogar', 'Instalações', 'Explorar', 'Configurações']
+    ['Início', 'Servidores', 'Instalações', 'Explorar', 'Configurações']
   )
 })
 
-test('modo só de jogo: sem Servidores, 5 paradas', () => {
+test('modo só de jogo: sem Servidores, 4 paradas', () => {
   const p = paradasDoTour(true)
-  assert.equal(p.length, 5)
+  assert.equal(p.length, 4)
   assert.ok(!p.some((x) => x.pagina === 'Servidores'))
 })
 

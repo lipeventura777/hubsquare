@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   criarServidorPelaTela,
@@ -181,4 +181,99 @@ test('painel do mod: trocando de versão, o Atualizar do rodapé trava', async (
   await painel.getByRole('tab', { name: 'Visão geral' }).click()
   await painel.getByRole('tab', { name: 'Versões' }).click()
   await expect(painel.getByRole('button', { name: 'Usar esta versão' }).first()).toBeDisabled()
+})
+
+// Passo 72 (A4): achado 3 da revisão do Passo 67. Um servidor Paper com 2 plugins para
+// atualizar; o lote sai pela etiqueta Atualizações. Na etiqueta Tudo, a lista de Instalados tem
+// que mostrar as duas versões novas, sem nenhuma velha.
+test('atualizações: depois do Atualizar tudo, a lista de Instalados mostra as duas versões novas', async ({
+  abrir,
+  simulado
+}) => {
+  test.setTimeout(4 * 60_000)
+  const base = readFileSync(arquivosFalsos().caminhoPlugin)
+  const plugins = ['Q', 'R'].map((l) => ({
+    id: l.repeat(8),
+    titulo: `Plugin ${l}`,
+    velho: Buffer.concat([base, Buffer.from(`${l} 1.0.0`)]),
+    novo: Buffer.concat([base, Buffer.from(`${l} 2.0.0`)])
+  }))
+  const ver = (p: (typeof plugins)[number], numero: '1.0.0' | '2.0.0'): object => {
+    const jar = numero === '1.0.0' ? p.velho : p.novo
+    const nome = `${p.titulo.replace(' ', '')}-${numero}.jar`
+    return {
+      id: `${p.id}${numero}`,
+      project_id: p.id,
+      version_number: numero,
+      name: numero,
+      version_type: 'release',
+      status: 'listed',
+      date_published: numero === '1.0.0' ? '2026-01-01T00:00:00Z' : '2026-11-01T00:00:00Z',
+      game_versions: [MC],
+      loaders: ['paper', 'spigot', 'bukkit'],
+      files: [
+        {
+          hashes: { sha1: sha('sha1', jar), sha512: sha('sha512', jar) },
+          url: `https://cdn.modrinth.com/data/${p.id}/versions/${p.id}${numero}/${nome}`,
+          filename: nome,
+          primary: true,
+          size: jar.length
+        }
+      ],
+      dependencies: []
+    }
+  }
+  const s = simulado!
+  s.responder('api.modrinth.com/v2/version_files', (_q, caminho) => ({
+    json: Object.fromEntries(
+      plugins.flatMap((p) => [
+        [sha('sha1', p.velho), caminho.endsWith('/update') ? ver(p, '2.0.0') : ver(p, '1.0.0')],
+        [sha('sha1', p.novo), ver(p, '2.0.0')]
+      ])
+    )
+  }))
+  s.responder('api.modrinth.com/v2/projects', () => ({
+    json: plugins.map((p) => ({
+      id: p.id,
+      title: p.titulo,
+      icon_url: null,
+      environment: ['server'],
+      categories: ['utility']
+    }))
+  }))
+  for (const p of plugins) s.responder(`cdn.modrinth.com/data/${p.id}/`, () => ({ bytes: p.novo }))
+
+  const a = await abrir()
+  const j = a.janela
+  await criarServidorPelaTela(j, 'Servidor Lote', MC)
+  const servidor = pastaServidor(a.pasta, 'Servidor Lote')
+  mkdirSync(join(servidor, 'plugins'), { recursive: true })
+  for (const p of plugins)
+    writeFileSync(join(servidor, 'plugins', `${p.titulo.replace(' ', '')}-1.0.0.jar`), p.velho)
+
+  await pagina(j, 'Mods')
+  // Antes do lote, a etiqueta Tudo já carregou a lista com as versões velhas.
+  await filtrarConteudo(j, /^Tudo/)
+  for (const p of plugins)
+    await expect(
+      j.getByRole('button', { name: new RegExp(`^${p.titulo} 1\\.0\\.0`) })
+    ).toBeVisible()
+  await filtrarConteudo(j, /^Atualizações/)
+  await j.getByTestId('atualizar-tudo').click({ timeout: 30_000 })
+  await j.getByRole('button', { name: 'Atualizar 2' }).click()
+  await expect(j.getByTestId('resumo-lote')).toContainText('2 de 2 atualizados.', {
+    timeout: 120_000
+  })
+  await j.getByRole('button', { name: 'Fechar' }).click()
+  await filtrarConteudo(j, /^Tudo/)
+  // Prazo curto de propósito: a lista tem que se reler pelo fim do lote. A releitura de 3 s depois
+  // de o estado do servidor mudar chegava por acaso e escondia o problema.
+  for (const p of plugins) {
+    await expect(j.getByRole('button', { name: new RegExp(`^${p.titulo} 2\\.0\\.0`) })).toBeVisible(
+      { timeout: 1500 }
+    )
+    await expect(j.getByRole('button', { name: new RegExp(`^${p.titulo} 1\\.0\\.0`) })).toHaveCount(
+      0
+    )
+  }
 })

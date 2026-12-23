@@ -66,3 +66,12 @@ coverage/
 
 # Prints das telas (npm run ui:prints): só no disco
 docs/ui/prints/
+
+# Pacote de texturas das cenas do fundo e o trabalho do Blender (Passo 76): ficam fora do repositório
+/HubSquare-texturas/
+/texturas/
+pixel-perfection*/
+*.blend
+*.blend1
+*.exr
+__pycache__/

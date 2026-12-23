@@ -1,53 +1,34 @@
-import completaSvg from '../../../../build/logo/hubsquare-logo.svg?raw'
-import pequenaSvg from '../../../../build/logo/hubsquare-logo-pequena.svg?raw'
-import { versaoDaLogo } from '../../../shared/marcaRegras'
-import { OFICIAIS, VARIAVEIS, type PaletaLogo } from '../../../shared/logoCoresRegras'
+import { svgDaLogo } from '../../../shared/marcaRegras'
 
-// Marca do HubSquare (DESIGN.md, seção Marca): os dois SVGs de build/logo/, nunca redesenhados.
-// Abaixo de 56 px vai a versão PEQUENA; de 56 px para cima, a COMPLETA. Dentro do app as cores
-// vêm das variáveis --logo-* (logoCoresRegras.ts): as oficiais por padrão, ou as que acompanham o
-// fundo. Só a cor muda; desenho, proporções e contorno são os do arquivo.
-
-const CHAVES = Object.keys(OFICIAIS) as (keyof PaletaLogo)[]
-
-// Troca cada cor oficial do arquivo pela variável dela (com a oficial de reserva). O branco só
-// aparece nas letras da pequena: o primeiro é o H (face esquerda), o segundo o S (face direita).
-function comVariaveis(svg: string): string {
-  let brancos = 0
-  return svg
-    .replace(/width="512" height="512"/, 'width="100%" height="100%"')
-    .replace(/(fill|stroke)="(#[0-9A-Fa-f]{6})"/g, (texto, propriedade: string, cor: string) => {
-      const c = cor.toLowerCase()
-      const chave =
-        c === '#ffffff'
-          ? brancos++ === 0
-            ? 'esquerdaLetraPequena'
-            : 'direitaLetraPequena'
-          : CHAVES.find((k) => OFICIAIS[k] === c)
-      return chave ? `style="${propriedade}:var(${VARIAVEIS[chave]},${c})"` : texto
-    })
-}
-const SVG = { completa: comVariaveis(completaSvg), pequena: comVariaveis(pequenaSvg) }
+// Marca do HubSquare (DESIGN.md 1.1): os dois quadrados, desenhados pela regra de
+// src/shared/marcaRegras.ts no tamanho exato (cada borda num pixel inteiro). O contorno do quadrado
+// âmbar vem do tema (--logo-contorno-ambar): escuro no Claro, onde o âmbar sozinho não chega a 3:1
+// sobre a barra, e da cor do próprio âmbar (invisível) no Escuro e no Minecraft.
+const svg = (tamanho: number): string =>
+  svgDaLogo('clara', tamanho, { contorno: 'CONTORNO' }).replace(
+    'fill="CONTORNO"',
+    'style="fill:var(--logo-contorno-ambar)"'
+  )
 
 export function Logo({ tamanho }: { tamanho: number }): React.JSX.Element {
   return (
     <span
       aria-hidden="true"
-      data-logo={versaoDaLogo(tamanho)}
-      className="logo-cores inline-block shrink-0 select-none"
+      data-logo="dois-quadrados"
+      className="inline-block shrink-0 select-none"
       style={{ width: tamanho, height: tamanho }}
-      // O SVG é um arquivo do próprio app (build/logo/), não vem de fora.
-      dangerouslySetInnerHTML={{ __html: SVG[versaoDaLogo(tamanho)] }}
+      // O SVG sai da regra do próprio app, não vem de fora.
+      dangerouslySetInnerHTML={{ __html: svg(tamanho) }}
     />
   )
 }
 
-// "HubSquare" em Inter ExtraBold. Com a paleta da cena do fundo, "Hub" fica no tom da face do H e
-// "Square" no da face do S, na claridade que dá 4,5:1 (--logo-nome-hub e --logo-nome-square); sem
-// ela, as cores oficiais do nome (--marca-hub e --marca-square, claras ou escuras pelo bioma).
+// "HubSquare" em Jersey 15: "Hub" no --marca-hub e "Square" no --marca-square do tema.
 export function Wordmark({ className = '' }: { className?: string }): React.JSX.Element {
   return (
-    <span className={`wordmark font-extrabold tracking-[-0.02em] whitespace-nowrap ${className}`}>
+    <span
+      className={`wordmark font-(family-name:--fonte-titulo) tracking-[0.01em] whitespace-nowrap ${className}`}
+    >
       <span className="text-(--logo-nome-hub,var(--marca-hub))">Hub</span>
       <span className="text-(--logo-nome-square,var(--marca-square))">Square</span>
     </span>

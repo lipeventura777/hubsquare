@@ -1,16 +1,19 @@
 // Passo 54: o mapa de navegação novo (docs/ui/ESPEC-UI.md, seção 2) e a tradução das telas
 // antigas para ele. Os nomes das telas antigas continuam valendo em abrirTela, irPara, no atalho
-// --jogar=<id> e nos convites: tudo passa por deAntigo.
+// --jogar=<id> e nos convites: tudo passa por deAntigo. Passo 74: a página Jogar saiu; o que ela
+// fazia está em Instalação › Visão geral, e "Jogar" antigo abre lá.
 
-export type PaginaApp =
-  | 'Início'
-  | 'Servidores'
-  | 'Servidor'
-  | 'Jogar'
-  | 'Instalações'
-  | 'Instalação'
-  | 'Explorar'
-  | 'Configurações'
+const PAGINAS = [
+  'Início',
+  'Servidores',
+  'Servidor',
+  'Instalações',
+  'Instalação',
+  'Explorar',
+  'Visual',
+  'Configurações'
+] as const
+export type PaginaApp = (typeof PAGINAS)[number]
 
 // pagina › aba (linha de abas da página) › secao (etiquetas ou lista de seções) › sub.
 // Explorar usa a aba para o destino: 'servidor' ou 'jogo'. Passo 71b: secao 'criar' é a escolha de
@@ -75,6 +78,9 @@ export const ABAS_INSTALACAO: Readonly<Record<string, Divisoes>> = {
   Configurações: { Geral: [] }
 }
 
+// Passo 75: área Visual. Skins é a primeira divisão (Capas fica dentro dela, na conta).
+export const ABAS_VISUAL: Readonly<Record<string, Divisoes>> = { Skins: {} }
+
 // Configurações do app: seções na lista da esquerda e, em cada uma, os grupos que um endereço
 // antigo pode pedir (Aparência › Idioma rola até o grupo Idioma). Desde o Passo 57 não são abas.
 export const SECOES_CONFIGURACOES: Divisoes = {
@@ -94,14 +100,14 @@ const SECAO_INICIAL: Readonly<Record<string, string>> = { Jogadores: 'Online' }
 // com a barra recolhida).
 export interface ItemDaBarra {
   pagina: PaginaApp
-  grupo: 'geral' | 'serv' | 'play' | 'rodape'
+  grupo: 'geral' | 'serv' | 'play' | 'visual' | 'rodape'
 }
 export const ITENS_DA_BARRA: readonly ItemDaBarra[] = [
   { pagina: 'Início', grupo: 'geral' },
   { pagina: 'Servidores', grupo: 'serv' },
-  { pagina: 'Jogar', grupo: 'play' },
   { pagina: 'Instalações', grupo: 'play' },
   { pagina: 'Explorar', grupo: 'geral' },
+  { pagina: 'Visual', grupo: 'visual' },
   { pagina: 'Configurações', grupo: 'rodape' }
 ]
 
@@ -121,6 +127,7 @@ export function itemAtivo(r: Rota): PaginaApp {
 function abasDa(pagina: PaginaApp): Readonly<Record<string, Divisoes>> | null {
   if (pagina === 'Servidor') return ABAS_SERVIDOR
   if (pagina === 'Instalação') return ABAS_INSTALACAO
+  if (pagina === 'Visual') return ABAS_VISUAL
   return null
 }
 
@@ -234,7 +241,7 @@ function deAntigoServ(pagina: string, aba?: string): Rota | null {
 function deAntigoPlay(pagina: string, aba?: string): Rota | null {
   switch (pagina) {
     case 'Jogar':
-      return { pagina: 'Jogar' }
+      return instalacao('Visão geral')
     case 'Instalações':
       return { pagina: 'Instalações' }
     case 'Explorar':
@@ -271,7 +278,6 @@ export function areaDaRota(r: Rota, anterior: AreaDaRota): AreaDaRota {
     case 'Servidores':
     case 'Servidor':
       return 'serv'
-    case 'Jogar':
     case 'Instalações':
     case 'Instalação':
       return 'play'
@@ -339,7 +345,6 @@ export function telaAntiga(rota: Rota): TelaAntiga {
       return antiga('serv', 'Servidores')
     case 'Servidor':
       return telaDoServidor(r.aba, r.secao, r.sub)
-    case 'Jogar':
     case 'Instalações':
       return antiga('play', r.pagina)
     case 'Explorar':
@@ -367,6 +372,16 @@ export function barraRecolhida(escolha: boolean | null, largura: number): boolea
 // Lê a escolha guardada ('1' recolhida, '0' aberta; o mesmo formato de antes do Passo 54).
 export function lerEscolhaDaBarra(valor: string | null): boolean | null {
   return valor === '1' ? true : valor === '0' ? false : null
+}
+
+// A rota guardada para o recarregar (sessionStorage). Uma de antes do Passo 74 pode ainda ser a
+// página Jogar: vira a Visão geral da instalação. Qualquer outra coisa que não seja uma rota volta
+// ao Início.
+export function rotaGuardada(valor: unknown): Rota {
+  if (typeof valor !== 'object' || valor === null) return { pagina: 'Início' }
+  const r = valor as Rota
+  if ((r.pagina as string) === 'Jogar') return instalacao('Visão geral')
+  return PAGINAS.includes(r.pagina) ? r : { pagina: 'Início' }
 }
 
 // Mesma rota (para aria-current e para não remontar a tela à toa).

@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Locator, type Page } from '@playwright/test'
 import {
+  abrirInstalacao,
   area,
   biomaPadrao,
   criarServidorPelaTela,
@@ -106,13 +107,8 @@ test('fundo do servidor: imagem, bioma, trocar de servidor, igual à instalaçã
   await expect.poll(() => infoDe(a.pasta, 'Servidor Bioma').fundo).toEqual({ tipo: 'instalacao' })
   await expect(html).toHaveAttribute('data-bioma', await biomaPadrao(a)) // a instalação está igual ao app
   await area(j, 'PlaySquare')
-  await pagina(j, 'Jogar')
-  // A instalação deste servidor, no cartão de "Suas instalações" do Jogar (Passo 56).
-  await j
-    .getByTestId('cartao-jogar')
-    .filter({ hasText: /Servidor Bioma/ })
-    .first()
-    .click()
+  // A instalação deste servidor, pelo cartão em Instalações (Passo 74).
+  await abrirInstalacao(j, /Servidor Bioma/)
   await expect(j.getByRole('region', { name: /^Instalação Servidor Bioma/ })).toBeVisible()
   await j.getByRole('button', { name: 'Trocar o fundo' }).click()
   const doJogo = j.getByRole('dialog', { name: 'Trocar o fundo' })

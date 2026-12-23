@@ -30,7 +30,7 @@ test('modo amigo: primeira abertura, só o PlaySquare, nada escutando e fechar s
   await virarAmigo(j)
 
   // Só o PlaySquare: sem o grupo ServSquare na barra e sem o assistente de servidor.
-  await expect(j.locator('[data-nav="Jogar"]')).toBeVisible()
+  await expect(j.locator('[data-nav="Instalações"]')).toBeVisible()
   await expect(j.locator('[data-nav="Servidores"]')).toHaveCount(0)
   await expect(j.getByTestId('criar-servidor')).toHaveCount(0)
   expect(modoSalvo(a.pasta)).toBe('amigo')

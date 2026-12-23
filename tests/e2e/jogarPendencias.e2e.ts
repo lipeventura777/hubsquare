@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  abrirInstalacao,
   criarServidorPelaTela,
   expect,
   instalacaoSalva,
@@ -18,11 +19,8 @@ const duas = (p: string): void =>
     p,
     ['Primeira', 'Segunda'].map((nome, i) => instalacaoSalva(p, String(i + 1).repeat(32), nome))
   )
-const outraNoJogar = (a: AppDeTeste, nome: string): Promise<void> =>
-  a.janela
-    .locator('section[aria-labelledby="suas-instalacoes"]')
-    .getByRole('button', { name: new RegExp(nome) })
-    .click()
+// Passo 74: trocar de instalação é abrir outra pela grade de Instalações.
+const outraNoJogar = (a: AppDeTeste, nome: string): Promise<void> => abrirInstalacao(a.janela, nome)
 
 test('jogar: o erro ao gravar a memória continua depois de fechar o ajuste', async ({ abrir }) => {
   const a = await abrir('app', duas)

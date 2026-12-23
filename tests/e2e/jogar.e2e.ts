@@ -1,14 +1,14 @@
 import { expect, instalacaoSalva, pagina, perfisDoLauncher, prepararPlay, test } from './apoio'
 
-// Passo 56: a tela Jogar mostra a instalação escolhida em destaque e troca com um clique na
-// fileira "Suas instalações" (sem menu escondido). O JOGAR usa a escolhida: o launcher simulado
-// recebe o perfil dela e de nenhuma outra.
+// Passo 56: o JOGAR mostra a instalação escolhida em destaque e usa só ela: o launcher simulado
+// recebe o perfil dela e de nenhuma outra. Passo 74: a página Jogar saiu; o destaque fica na Visão
+// geral da instalação e a troca é pelo cartão em Instalações.
 
 const A = 'a'.repeat(32)
 const B = 'b'.repeat(32)
 const C = 'c'.repeat(32)
 
-test('Jogar: trocar na fileira muda o destaque e o JOGAR usa a instalação escolhida', async ({
+test('Jogar: trocar pela grade muda o destaque e o JOGAR usa a instalação escolhida', async ({
   abrir
 }) => {
   const a = await abrir('app', (p) =>
@@ -22,27 +22,29 @@ test('Jogar: trocar na fileira muda o destaque e o JOGAR usa a instalação esco
   await pagina(j, 'Jogar')
   const destaque = j.getByTestId('destaque-jogar')
   const nome = destaque.getByRole('heading', { level: 2 })
-  const escolhida = j.locator('[data-testid="cartao-jogar"][aria-pressed="true"]')
   await expect(nome).toHaveText('Primeira')
+  await expect(j.locator('[data-nav="Instalações"]')).toHaveAttribute('aria-current', 'page')
 
-  // A fileira mostra as instalações e o cartão de nova; a escolhida tem o selo.
-  await expect(j.getByTestId('cartao-jogar')).toHaveCount(3)
-  await expect(escolhida).toHaveAttribute('data-instalacao', 'Primeira')
-  await expect(escolhida.getByText('Escolhida')).toBeVisible()
+  // A Visão geral tem um JOGAR só (o do cabeçalho some) e nenhum seletor de instalação.
+  await expect(j.getByRole('button', { name: /^(JOGAR|ATUALIZAR E JOGAR)$/ })).toHaveCount(1)
   await expect(j.getByRole('combobox', { name: 'Instalação' })).toHaveCount(0)
   // Sem conta, o JOGAR diz que abre pelo launcher oficial (embaixo dele e na linha Conta).
   await expect(j.getByTestId('como-abre')).toHaveText('Abre pelo launcher oficial')
   await expect(j.getByText('Memória', { exact: true })).toBeVisible()
   await expect(j.getByText('Conta', { exact: true })).toBeVisible()
 
-  // Trocar com um clique: o destaque e a marca mudam juntos.
-  await j.locator('[data-testid="cartao-jogar"][data-instalacao="Segunda"]').click()
+  // Trocar: a grade de Instalações mostra as três e o cartão de nova; abrir a Segunda.
+  await j.locator('[data-nav="Instalações"]').click()
+  await expect(j.getByTestId('cartao-instalacao')).toHaveCount(3)
+  await j
+    .locator('[data-testid="cartao-instalacao"][data-instalacao="Segunda"]')
+    .getByTestId('abrir-item')
+    .click()
   await expect(nome).toHaveText('Segunda')
-  await expect(escolhida).toHaveAttribute('data-instalacao', 'Segunda')
-  await expect(j.getByText('Escolhida')).toHaveCount(1)
 
-  // "Nova instalação" abre Instalações com o diálogo de criar; voltar mantém a escolhida.
-  await j.getByTestId('jogar-nova-instalacao').click()
+  // "Nova instalação" abre o diálogo de criar; voltar ao Jogar mantém a escolhida.
+  await j.locator('[data-nav="Instalações"]').click()
+  await j.getByTestId('cartao-nova-instalacao').click()
   await expect(j.getByRole('dialog')).toBeVisible()
   await j.keyboard.press('Escape')
   await pagina(j, 'Jogar')

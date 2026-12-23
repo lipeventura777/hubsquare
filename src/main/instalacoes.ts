@@ -138,6 +138,16 @@ type Salva = Omit<
   arquivoFundo?: string | null // antes da V4: imagem do banner na pasta da instalação
   instaladaEm?: string // ISO: a pasta foi montada pelo INSTALAR (Correção P1)
   assinaturaInstalada?: string // o que estava no servidor/instalação quando montou
+  pcFraco?: PcFracoSalvo // Passo 72: o que o botão Deixar o jogo mais leve mudou, para voltar
+}
+
+// Passo 72 (B4): antes/postos do options.txt e os .jar do Sodium que o app pôs. openGL: o valor de
+// preferredGraphicsBackend de antes de a chave Usar OpenGL ligar.
+export interface PcFracoSalvo {
+  antes: Record<string, string | null>
+  postos: Record<string, string>
+  sodium: string[]
+  openGL?: { antes: string | null }
 }
 
 interface IndiceInstalacoes {
@@ -196,6 +206,9 @@ async function mudar(id: string, mudancas: Partial<Salva>): Promise<Salva> {
   })
   return nova
 }
+
+// Passo 77: os mundos da instalação usam a mesma busca.
+export const instalacaoPorId = (id: unknown): Promise<Salva> => exigir(id)
 
 async function exigir(id: unknown): Promise<Salva> {
   const i = (await lerIndice()).instalacoes.find((x) => x.id === id)
@@ -1271,6 +1284,35 @@ export interface OpcoesJogar {
   launcherOficial?: boolean // passo 51: "Abrir pelo launcher oficial" depois de o direto falhar
 }
 
+const perguntarOpcoes = (i: Salva): boolean =>
+  !i.perguntouOpcoes &&
+  !existsSync(join(i.pasta, 'options.txt')) &&
+  existsSync(join(MINECRAFT(), 'options.txt'))
+
+async function responderOpcoes(i: Salva, copiar: boolean): Promise<Salva> {
+  if (copiar) await copyFile(join(MINECRAFT(), 'options.txt'), join(i.pasta, 'options.txt'))
+  return mudar(i.id, { perguntouOpcoes: true })
+}
+
+// Passo 72: o botão Deixar o jogo mais leve usa a mesma pergunta da primeira vez do JOGAR.
+export async function dadosPcFraco(id: unknown): Promise<{
+  i: Pick<Salva, 'id' | 'pasta' | 'versao' | 'loader' | 'origem' | 'pcFraco'>
+  perguntar: boolean
+}> {
+  const i = await exigir(id)
+  return { i, perguntar: perguntarOpcoes(i) }
+}
+
+export async function responderOpcoesPcFraco(id: unknown, copiar: unknown): Promise<void> {
+  const i = await exigir(id)
+  if (typeof copiar !== 'boolean') throw new ErroApp(t('p.pcFraco.respostaInvalida'))
+  if (perguntarOpcoes(i)) await responderOpcoes(i, copiar)
+}
+
+export async function guardarPcFraco(id: string, pcFraco: PcFracoSalvo | undefined): Promise<void> {
+  await mudar(id, { pcFraco })
+}
+
 // Jogar: prepara o que falta, grava o perfil no launcher oficial e abre o launcher.
 // Quem faz login e abre o jogo é sempre o launcher oficial.
 // Monta a pasta da instalação (mods, packs, shaders, configs e servers.dat), sem tocar no launcher
@@ -1283,16 +1325,10 @@ async function prepararPasta(
   await mkdir(i.pasta, { recursive: true })
 
   // Primeira vez: pergunta se copia teclas, vídeo e som da .minecraft normal (só lê de lá).
-  const opcoesNormais = join(MINECRAFT(), 'options.txt')
-  if (
-    !i.perguntouOpcoes &&
-    !existsSync(join(i.pasta, 'options.txt')) &&
-    existsSync(opcoesNormais)
-  ) {
+  if (perguntarOpcoes(i)) {
     if (typeof o.copiarOpcoes !== 'boolean')
       return { i, avisos: [], parar: { situacao: 'copiarOpcoes' } }
-    if (o.copiarOpcoes) await copyFile(opcoesNormais, join(i.pasta, 'options.txt'))
-    i = await mudar(i.id, { perguntouOpcoes: true })
+    i = await responderOpcoes(i, o.copiarOpcoes)
   }
 
   const convite = await prepararConvite(i, o.atualizar === true, aoProgredir)

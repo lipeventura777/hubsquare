@@ -3,6 +3,7 @@ import type { ModoApp } from '../../../shared/modoRegras'
 import { SecaoAparencia } from '../aparencia/TelaAparencia'
 import { GrupoSobre } from '../aparencia/AbaSobre'
 import { BotaoRelatar } from '../componentes/RelatarProblema'
+import { GrupoJava } from '../componentes/Javas'
 import { BotaoRelatorio } from '../componentes/RelatorioErro'
 import { CorpoDeConfiguracoes, GrupoConfig, LinhaConfig } from '../componentes/ListaConfiguracoes'
 import { useIrAoGrupo } from '../componentes/contextosConfiguracoes'
@@ -44,6 +45,7 @@ function SecaoAtualizacoes(): React.JSX.Element {
         <AjusteVersaoApp />
         {modo === 'completo' && <AjusteAtualizacoes />}
       </GrupoConfig>
+      <GrupoJava />
     </CorpoDeConfiguracoes>
   )
 }

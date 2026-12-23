@@ -190,10 +190,25 @@ async function aplicar(info: InfoServidor): Promise<void> {
   const lista = await lerLista(info)
   if (!lista.pendentes.length) return
   const sobraram: Pendente[] = []
+  // Passo 72 (A2): a troca de versão entra inteira. Se o arquivo antigo não saiu (o jogo segura o
+  // .jar aberto), o novo espera com ele, em vez de os dois ficarem na pasta.
+  const anteriores = (await lerOrganizacao(info).catch(() => null))?.anteriores ?? {}
+  const naoSaiu = new Set<string>()
+  const esperando = new Set<string>()
   for (const p of lista.pendentes) {
+    if (p.acao === 'instalar' && p.registro) {
+      const id = idDoMod(p.registro.fonte ?? 'modrinth', p.registro.projetoId, p.arquivo)
+      const antigo = anteriores[id]?.arquivo
+      if (antigo && antigo !== p.arquivo && naoSaiu.has(antigo)) esperando.add(p.arquivo)
+    }
+    if (esperando.has(p.arquivo)) {
+      sobraram.push(p)
+      continue
+    }
     try {
       await aplicarUma(info, lista, p)
     } catch (e) {
+      if (p.acao === 'remover') naoSaiu.add(p.arquivo)
       registrarNoConsole(
         t('p.mods.servsquareNaoConseguiMudar', { arquivo: p.arquivo, detalhar: detalhar(e) })
       )
@@ -746,6 +761,44 @@ export async function cancelarRemocaoMod(info: InfoServidor, arquivo: string): P
     await gravarLista(info, lista)
     return true
   })
+}
+
+// Passo 72 (A2): a troca de versão ainda está na fila (o novo não entrou ou o antigo não saiu)?
+export async function trocaNaFila(
+  info: InfoServidor,
+  antigo: string,
+  novo: string
+): Promise<boolean> {
+  return (await lerLista(info)).pendentes.some(
+    (p) =>
+      (p.acao === 'instalar' && p.arquivo === novo) ||
+      (p.acao === 'remover' && p.arquivo === antigo)
+  )
+}
+
+// Desfazer de uma troca que ainda espera: tira da fila o novo e a saída do antigo, e apaga o
+// arquivo que esperava. A versão de hoje fica. Devolve false se a troca já entrou.
+export function cancelarTroca(info: InfoServidor, antigo: string, novo: string): Promise<boolean> {
+  return enfileirar(async () => {
+    const lista = await lerLista(info)
+    if (!lista.pendentes.some((p) => p.acao === 'instalar' && p.arquivo === novo)) return false
+    lista.pendentes = lista.pendentes.filter(
+      (p) =>
+        !(p.arquivo === novo && p.acao !== 'remover') &&
+        !(p.acao === 'remover' && !p.lixeira && p.arquivo === antigo)
+    )
+    await rm(join(info.pasta, ESPERA, novo), { force: true })
+    if (!lista.pendentes.some((p) => p.acao === 'instalar')) {
+      await rm(join(info.pasta, ESPERA), { recursive: true, force: true })
+    }
+    await gravarLista(info, lista)
+    return true
+  })
+}
+
+// Instalação do jogador: o jogo fechou e soltou os .jar, então o que esperava entra agora.
+export function aplicarPendentes(info: InfoServidor): Promise<void> {
+  return enfileirar(() => aplicar(info))
 }
 
 // ---------- Atualizações ----------

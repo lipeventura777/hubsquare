@@ -44,6 +44,7 @@ import {
 import { lerLista, lerUsercache } from './whitelist'
 import { lerNbt, limparNaRaiz } from './zipSeguro'
 import { t } from '../shared/i18n'
+import { salvandoDurante } from './salvando'
 
 // Quem está online, descoberto pelas linhas do console.
 let online: string[] = []
@@ -134,8 +135,13 @@ export async function listarTodos(info: InfoServidor): Promise<JogadorResumo[]> 
 
 const UUID = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i
 
-// "save-all" grava os jogadores no disco; espera o "Saved the game" (ou 5 s, no máximo).
+// "save-all" grava os jogadores no disco; espera o "Saved the game" (ou 5 s, no máximo). Enquanto
+// isso, o painel mostra "salvando" (Passo 74b).
 function salvarEEsperar(): Promise<void> {
+  return salvandoDurante(esperarSalvar)
+}
+
+function esperarSalvar(): Promise<void> {
   return new Promise((resolve) => {
     const fim = (): void => {
       clearTimeout(timer)

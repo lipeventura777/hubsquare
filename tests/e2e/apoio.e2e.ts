@@ -100,7 +100,7 @@ async function menorContraste(a: AppDeTeste, texto: Locator): Promise<number> {
 test('apoio (1) en-US com Sponsors desligado: nenhum item de doação', async ({ abrir }) => {
   const a = await abrirSobre(abrir, 'en-US')
   const j = a.janela
-  await expect(j.getByText(/Support the project|Pix|Donat/i)).toHaveCount(0)
+  await expect(j.getByText(/Support the project|\bPix\b|Donat/i)).toHaveCount(0)
   await expect(botaoApoiar(j, 'en-US')).toHaveCount(0)
   expect((await a.aberturas()).filter((x) => x.startsWith('openExternal'))).toEqual([])
 })

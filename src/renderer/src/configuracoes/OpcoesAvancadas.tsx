@@ -4,10 +4,14 @@ import { MensagemErro } from '../componentes/MensagemErro'
 import { CabecaJogador } from '../componentes/paineis'
 import { Aviso, Botao } from '../componentes/ui'
 import { CorpoDeConfiguracoes, GrupoConfig, LinhaConfig } from '../componentes/ListaConfiguracoes'
+import { classesBotao } from '../componentes/estilos'
 import { useAvisarSalvo } from '../componentes/contextosConfiguracoes'
 import { t } from '../../../shared/i18n'
 
 // Configurações › Conta Microsoft (antes em Opções › Avançado e em Ajustes do jogo).
+
+// A página da Microsoft onde a pessoa vê e tira os apps com acesso à conta.
+const APPS_DA_CONTA = 'https://account.microsoft.com/privacy/app-access'
 
 // Login opcional: mostra a conta (nome e skin) e deixa o JOGAR abrir o jogo direto (passo 51).
 export function ContaMicrosoft(): React.JSX.Element {
@@ -68,6 +72,12 @@ export function ContaMicrosoft(): React.JSX.Element {
             )
           )}
         </LinhaConfig>
+        {/* Passo 73: o aviso do golpe fica logo abaixo do Entrar, à vista antes e durante o login. */}
+        <div className="py-4">
+          <Aviso tipo="atencao">
+            <p className="flex-1 font-semibold">{t('conta.seguranca.golpe')}</p>
+          </Aviso>
+        </div>
         {(conta?.problema || erro) && (
           <div className="py-4">
             {conta?.problema && (
@@ -94,6 +104,13 @@ export function ContaMicrosoft(): React.JSX.Element {
         {conta && !conta.guardaNoDisco && (
           <LinhaConfig rotulo={t('conta.ondeFicaTitulo')} explicacao={t('conta.semCifra')} />
         )}
+      </GrupoConfig>
+      <GrupoConfig titulo={t('conta.seguranca.titulo')} id="Seguranca">
+        <LinhaConfig testid="opcao-apps-da-conta" rotulo={t('conta.seguranca.pergunta')}>
+          <a href={APPS_DA_CONTA} target="_blank" rel="noreferrer" className={classesBotao()}>
+            {t('conta.seguranca.verApps')}
+          </a>
+        </LinhaConfig>
       </GrupoConfig>
     </CorpoDeConfiguracoes>
   )

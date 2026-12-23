@@ -137,6 +137,8 @@ body {
   font-family: var(--fonte-texto);
   font-size: 1rem;
   font-variant-numeric: tabular-nums;
+  /* Jersey 15 só tem o peso normal: nada de negrito inventado pelo navegador. */
+  font-synthesis: none;
 }
 [data-tema='escuro'] body,
 [data-tema='claro'] body {
@@ -235,12 +237,9 @@ dialog::backdrop {
   box-shadow: 0 0 8px var(--sucesso);
 }
 
-/* JOGAR e os outros botões grandes de destaque: bloco com sombra por dentro embaixo. */
-.botao-grande.bg-accent {
-  border-bottom-width: 0;
-  box-shadow:
-    inset 0 -5px 0 var(--destaque-sombra),
-    inset 0 1px 0 var(--relevo-brilho);
+/* JOGAR e LIGAR: o botão âmbar grande, em caixa alta e espaçado (Bancada 95). */
+.botao-grande {
+  letter-spacing: 0.16em;
 }
 
 /* Foco visível em tudo: anel de 2 px em --foco, 2 px para fora. */
@@ -279,7 +278,7 @@ dialog::backdrop {
   cursor: not-allowed;
 }
 
-/* Título: Pixelify com sombra dura no Minecraft, Inter sem sombra no Escuro e no Claro. */
+/* Título: Jersey 15 nos três temas (Passo 74), sem sombra. */
 .texto-pixel {
   font-family: var(--fonte-titulo);
   text-shadow: var(--brilho-titulo);
@@ -665,17 +664,23 @@ dialog[open]::backdrop {
   animation: aparecer var(--dur-base) var(--ease-entrada) backwards;
 }
 
-/* Logo e nome que acompanham o fundo: quando o fundo troca, as cores (--logo-*) mudam junto, em
-   --dur-modal, só por pintura. Com "Reduzir animações" (ou o Windows pedindo menos movimento), na hora. */
-.logo-cores * {
-  transition:
-    fill var(--dur-modal) var(--ease-entrada),
-    stroke var(--dur-modal) var(--ease-entrada);
+/* Passo 76: trocar de bioma quando um dos dois é cena renderizada. O fundo de antes some por
+   cima do novo em 0,6 s, linear como a transição do motor dos biomas desenhados. Só opacidade.
+   A imagem da cena aparece por cima da cor de base quando termina de carregar. */
+.fundo-saindo {
+  animation: sumir 600ms linear forwards;
+  pointer-events: none;
 }
+.cena-imagem {
+  transition: opacity var(--dur-base) linear;
+}
+
+/* O nome na barra lateral: quando o tema troca, a cor muda junto, em --dur-modal, só por pintura.
+   Com "Reduzir animações" (ou o Windows pedindo menos movimento), na hora. */
 .wordmark > span {
   transition: color var(--dur-modal) var(--ease-entrada);
 }
-[data-reduzir-animacoes] :is(.logo-cores *, .wordmark > span) {
+[data-reduzir-animacoes] .wordmark > span {
   transition: none !important;
 }
 
@@ -694,9 +699,10 @@ dialog[open]::backdrop {
 .grade-de-secoes:has(> .estado-vazio) {
   max-width: none;
 }
-/* Texto corrido: no máximo uns 75 caracteres por linha; o espaço a mais vira colunas. */
+/* Texto corrido: no máximo uns 75 caracteres por linha; o espaço a mais vira colunas. Passo 74: o
+   "0" da Chakra Petch é largo, então 55ch dá as mesmas ~75 letras que 65ch davam na Inter. */
 main p {
-  max-width: 65ch;
+  max-width: 55ch;
 }
 /* ---------- Modo vitrine (Fase V11) ----------
    Jogar e Painel com o fundo do app à mostra: o fundo (FundoDoApp) nunca é trocado, pausado nem
@@ -807,4 +813,519 @@ main.vidro-painel {
 /* O balão recebe o foco para o leitor de tela ler a parada; o anel fica nos botões dele. */
 .tour-balao:focus-visible {
   outline: none;
+}
+
+/* ---------- Bancada 95 (Passo 74): as peças com relevo de 1 px ----------
+   Fonte: j95.css do canvas "A2 · Bancada 95". Sem canto redondo nem cortado. Nada aqui anima: o
+   botão afunda na hora (sem transição), então "Reduzir animações" não tem o que parar. */
+.relevo {
+  box-shadow: var(--relevo);
+}
+.afundado {
+  box-shadow: var(--afundado);
+}
+/* Poço: campos, listas e a lista de seções, afundados na superfície. */
+.poco {
+  background: var(--poco);
+  box-shadow: var(--afundado);
+}
+
+/* Botão: levantado; apertado (ou aria-pressed), afunda. O primário é âmbar com o relevo dele. */
+.botao-95 {
+  box-shadow: var(--relevo);
+}
+.botao-95:enabled:hover,
+.botao-95[data-estado='hover'] {
+  filter: brightness(1.08);
+}
+.botao-95:enabled:active,
+.botao-95[data-estado='pressionado'],
+.botao-95[aria-pressed='true'] {
+  box-shadow: var(--afundado);
+}
+.botao-95.primario {
+  background: var(--prim);
+  color: var(--sobre-prim);
+  box-shadow:
+    inset 1px 1px 0 var(--prim-luz),
+    inset -1px -1px 0 var(--prim-sombra),
+    0 0 0 1px var(--contorno);
+}
+.botao-95.primario:enabled:active,
+.botao-95.primario[data-estado='pressionado'] {
+  box-shadow:
+    inset 1px 1px 0 var(--prim-sombra),
+    inset -1px -1px 0 var(--prim-luz),
+    0 0 0 1px var(--contorno);
+}
+.botao-95.fantasma {
+  box-shadow: none;
+}
+.botao-95.fantasma:enabled:hover,
+.botao-95.fantasma[data-estado='hover'] {
+  filter: none;
+  box-shadow: var(--relevo);
+}
+.botao-95:disabled {
+  filter: saturate(0.3);
+}
+/* Botão só com ícone: transparente; com o mouse em cima, ganha o relevo. */
+.icone-95:enabled:hover {
+  box-shadow:
+    inset 1px 1px 0 var(--luz),
+    inset -1px -1px 0 var(--sombra);
+}
+
+/* Campo de texto e lista de seleção: afundados, fundo do poço. */
+/* Borda de verdade em --borda-campo (3:1 sobre o poço); com erro, ela fica em --perigo. */
+.campo-95 {
+  border: 1px solid var(--borda-campo);
+  background: var(--poco);
+  box-shadow:
+    inset 1px 1px 0 var(--sombra),
+    inset -1px -1px 0 var(--luz);
+}
+.campo-95[aria-invalid='true'] {
+  border-color: var(--perigo);
+}
+
+/* Caixa de seleção (quadrada) e rádio (redondo): afundados, a marca em --texto. */
+.caixa-95,
+.radio-95 {
+  background: var(--poco);
+  box-shadow: var(--afundado);
+  color: var(--texto);
+}
+.radio-95 {
+  border-radius: 9999px;
+}
+
+/* Janela: barra de título em --sel, corpo e barra de status com as caixinhas afundadas. */
+.janela {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: 3px;
+  background: var(--superficie);
+  box-shadow: var(--relevo);
+}
+.janela > .janela-titulo {
+  display: flex;
+  height: 2.4rem;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.6667rem;
+  padding: 0 0.8rem;
+  background: var(--sel);
+  color: var(--sel-texto);
+  font-weight: 700;
+}
+/* Botão só com ícone na barra de título (o Fechar do painel lateral): na cor da barra. */
+.janela-titulo .icone-95 {
+  color: inherit;
+}
+.janela > .janela-ferramentas {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5333rem;
+  padding: 0.6667rem;
+  border-bottom: 1px solid var(--sombra);
+  box-shadow: 0 1px 0 var(--luz);
+}
+.janela > .janela-status {
+  display: flex;
+  flex-shrink: 0;
+  gap: 3px;
+  padding-top: 3px;
+}
+.janela > .janela-status > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.2667rem 0.6667rem;
+  font-size: var(--text-meta);
+  color: var(--texto-suave);
+  box-shadow:
+    inset 1px 1px 0 var(--sombra),
+    inset -1px -1px 0 var(--luz);
+}
+/* Separador vertical da barra de ferramentas e o sulco horizontal entre grupos. */
+.sepv-95 {
+  width: 2px;
+  align-self: stretch;
+  margin: 2px 4px;
+  box-shadow:
+    inset 1px 0 0 var(--sombra),
+    inset -1px 0 0 var(--luz);
+}
+.sulco-95 {
+  height: 2px;
+  flex-shrink: 0;
+  box-shadow:
+    inset 0 1px 0 var(--sombra),
+    inset 0 -1px 0 var(--luz);
+}
+
+/* Abas em ficha: a aberta sobe e cola na folha embaixo. */
+.fichas {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  padding: 0 4px;
+}
+.fichas > [role='tab'] {
+  margin-top: 3px;
+  padding: 0.4667rem 1.0667rem;
+  background: var(--superficie);
+  color: var(--texto);
+  font-weight: 600;
+  box-shadow:
+    inset 1px 1px 0 var(--luz),
+    inset -1px 0 0 var(--sombra),
+    0 -1px 0 var(--contorno),
+    1px 0 0 var(--contorno),
+    -1px 0 0 var(--contorno);
+}
+.fichas > [role='tab'][aria-selected='true'] {
+  position: relative;
+  z-index: 2;
+  margin-top: 0;
+  margin-bottom: -2px;
+  padding-bottom: calc(0.4667rem + 5px);
+  background: var(--superficie-2);
+}
+.folha {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  background: var(--superficie-2);
+  box-shadow: var(--relevo);
+}
+
+/* Lista com cabeçalho: o cabeçalho em botõezinhos levantados; a linha escolhida em --sel. */
+.cab-95 {
+  display: grid;
+  font-size: var(--text-selo);
+  font-weight: 700;
+}
+.cab-95 > * {
+  padding: 0.3333rem 0.6667rem;
+  background: var(--superficie-2);
+  box-shadow:
+    inset 1px 1px 0 var(--luz),
+    inset -1px -1px 0 var(--sombra);
+}
+.linha-95 {
+  display: grid;
+  min-height: 3.4667rem;
+  align-items: center;
+}
+.linha-95 > * {
+  min-width: 0;
+  padding: 0 0.6667rem;
+}
+.linha-95 + .linha-95 {
+  border-top: 1px solid color-mix(in srgb, var(--borda) 60%, transparent);
+}
+.linha-95[aria-selected='true'],
+.linha-95[data-escolhida] {
+  background: var(--sel);
+  color: var(--sel-texto);
+}
+/* Na linha escolhida, o botão só com ícone usa a cor do texto da seleção. */
+.linha-95[data-escolhida] .icone-95 {
+  color: inherit;
+}
+/* Telas com janela (Passo 74): no Minecraft, a moldura de 14 px em volta mostra a cena. */
+main.vidro-painel:has(> * > .janela-pagina) {
+  background-color: transparent;
+}
+/* Seleção de texto na cor da seleção da Bancada (a mesma do item aberto). */
+::selection {
+  background: var(--sel);
+  color: var(--sel-texto);
+}
+
+/* ---------- Console de TV (Passo 74b; DESIGN.md 6.3.1) ----------
+   Fonte: A2_Servidor do canvas "A2 · Bancada 95". O gabinete com relevo grosso, a moldura afundada,
+   a tela escura de canto arredondado com linhas de varredura e um brilho leve, e o painel à
+   direita (visor, três luzes, canais e teclas). As luzes que piscam e o cursor param com
+   "Reduzir animações": o estado continua na cor da luz e no texto do visor. */
+.gabinete {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  padding: 14px;
+  background: var(--superficie-2);
+  box-shadow:
+    inset 2px 2px 0 var(--luz),
+    inset -2px -2px 0 var(--sombra),
+    0 0 0 1px var(--borda);
+}
+.moldura-tv {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  padding: 16px;
+  background: color-mix(in srgb, var(--superficie-2) 70%, #000);
+  box-shadow:
+    inset 2px 2px 0 var(--sombra),
+    inset -2px -2px 0 var(--luz);
+}
+.crt {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px / 18px;
+  padding: 18px 22px 14px;
+  background: radial-gradient(ellipse at 50% 45%, #0f2224 0%, var(--tv-tela) 60%, #050909 100%);
+  box-shadow:
+    inset 0 0 40px rgba(0, 0, 0, 0.85),
+    inset 0 0 0 2px #000,
+    0 0 0 3px color-mix(in srgb, var(--superficie-2) 55%, #000);
+  line-height: 1.55;
+  color: var(--tv-texto);
+  text-shadow: 0 0 6px rgba(127, 212, 217, 0.45);
+}
+/* Linhas de varredura e o brilho do vidro, por cima de tudo e sem pegar o mouse. */
+.crt::before,
+.crt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.crt::before {
+  background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px);
+}
+.crt::after {
+  background: radial-gradient(ellipse at 30% 15%, rgba(255, 255, 255, 0.07), transparent 45%);
+}
+.crt-abertura {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 10px;
+  margin-bottom: 8px;
+  border-bottom: 1px dashed var(--tv-linha);
+}
+.crt-abertura [data-logo] {
+  filter: drop-shadow(0 0 6px rgba(127, 212, 217, 0.55));
+}
+.crt-nome {
+  font: 400 2.6667rem/1 var(--fonte-titulo);
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 10px rgba(127, 212, 217, 0.6);
+}
+.crt-nome > span,
+.crt-ambar {
+  color: var(--tv-ambar);
+  text-shadow: 0 0 6px rgba(245, 181, 60, 0.5);
+}
+.crt-suave {
+  color: var(--tv-suave);
+  text-shadow: none;
+}
+.crt-claro {
+  color: var(--tv-claro);
+}
+.crt-log {
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tv-linha) transparent;
+}
+.crt-prompt {
+  position: relative;
+  flex-shrink: 0;
+  min-height: 2.2em;
+  padding-top: 8px;
+  border-top: 1px dashed var(--tv-linha);
+  color: var(--tv-claro);
+}
+.crt-campo {
+  color: var(--tv-claro);
+  caret-color: var(--tv-texto);
+}
+/* Campo vazio: o texto de exemplo começa depois do cursor de bloco. */
+.crt-campo:placeholder-shown {
+  text-indent: 1em;
+}
+.crt-prompt:focus-within {
+  outline: 2px solid var(--tv-ambar);
+  outline-offset: 2px;
+}
+/* O cursor de bloco do terminal, logo depois do texto; com o campo em foco, vale o cursor de verdade. */
+.crt-cursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.15em;
+  vertical-align: text-bottom;
+  background: var(--tv-texto);
+  box-shadow: 0 0 6px rgba(127, 212, 217, 0.7);
+  animation: piscar-tv 1.1s steps(1) infinite;
+}
+.crt-prompt:focus-within .crt-cursor {
+  visibility: hidden;
+}
+@keyframes piscar-tv {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* Painel à direita, como o de uma TV antiga. */
+.painel-tv {
+  display: flex;
+  width: 206px;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  margin-left: 14px;
+}
+.visor {
+  padding: 8px 10px;
+  background: var(--tv-tela);
+  box-shadow:
+    inset 1px 1px 0 var(--sombra),
+    inset -1px -1px 0 var(--luz),
+    0 0 0 1px var(--borda);
+  font: 12px/1.35 var(--fonte-mono, 'Cascadia Mono', Consolas, monospace);
+  color: var(--tv-texto);
+  text-shadow: 0 0 5px rgba(127, 212, 217, 0.5);
+}
+.visor-palavra {
+  display: block;
+  font: 400 1.4667rem/1 var(--fonte-titulo);
+  letter-spacing: 0.06em;
+}
+.visor-palavra[data-cor='vermelha'] {
+  color: var(--visor-vermelha);
+  text-shadow: 0 0 8px rgba(255, 90, 79, 0.6);
+}
+.visor-palavra[data-cor='laranja'] {
+  color: var(--visor-laranja);
+  text-shadow: 0 0 8px rgba(255, 157, 46, 0.6);
+}
+.visor-palavra[data-cor='verde'] {
+  color: var(--visor-verde);
+  text-shadow: 0 0 8px rgba(127, 240, 160, 0.6);
+}
+.visor-palavra[data-cor='azul'] {
+  color: var(--visor-azul);
+  text-shadow: 0 0 8px rgba(143, 230, 255, 0.6);
+}
+.rotulo-tv {
+  font-size: var(--text-selo);
+  font-weight: 700;
+  color: var(--texto-suave);
+}
+.tira-luzes {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 10px 8px;
+  background: color-mix(in srgb, var(--superficie-2) 70%, #000);
+  box-shadow:
+    inset 1px 1px 0 var(--sombra),
+    inset -1px -1px 0 var(--luz);
+}
+.lampada {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--luz-apagada);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.12),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.4),
+    0 0 0 1px var(--borda);
+}
+.lampada[data-luz='vermelha'] {
+  background: var(--luz-vermelha);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.45),
+    0 0 0 1px var(--borda),
+    0 0 10px var(--luz-vermelha);
+}
+.lampada[data-luz='laranja'] {
+  background: var(--luz-laranja);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.45),
+    0 0 0 1px var(--borda),
+    0 0 10px var(--luz-laranja);
+}
+.lampada[data-luz='verde'] {
+  background: var(--luz-verde);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.45),
+    0 0 0 1px var(--borda),
+    0 0 10px var(--luz-verde);
+}
+.lampada[data-luz='azul'] {
+  background: var(--luz-azul);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.5),
+    0 0 0 1px var(--borda),
+    0 0 10px var(--luz-azul);
+}
+/* Piscar: liga e desliga de verdade (steps), sem fade, como uma lâmpada. */
+.pisca-tv {
+  animation: piscar-tv 1s steps(1) infinite;
+}
+.canais-tv {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.canais-tv > button {
+  height: 22px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--texto);
+  background: var(--superficie);
+  box-shadow:
+    inset 1px 1px 0 var(--luz),
+    inset -1px -1px 0 var(--sombra),
+    0 0 0 1px var(--borda);
+}
+.canais-tv > button[aria-current='true'] {
+  background: var(--sel);
+  color: var(--sel-texto);
+  box-shadow:
+    inset 1px 1px 0 var(--sombra),
+    inset -1px -1px 0 var(--luz),
+    0 0 0 1px var(--borda);
+}
+.canais-tv > button:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 1px;
+}
+.grade-som {
+  flex: 1;
+  min-height: 20px;
+  background: repeating-linear-gradient(180deg, var(--sombra) 0 2px, transparent 2px 6px);
+  opacity: 0.7;
+}
+.botao-95.perigo-tv {
+  background: #b8463b;
+  color: #fff;
+  box-shadow:
+    inset 1px 1px 0 #e0897f,
+    inset -1px -1px 0 #6e231c,
+    0 0 0 1px var(--borda);
+}
+.botao-95.perigo-tv:enabled:active {
+  box-shadow:
+    inset 1px 1px 0 #6e231c,
+    inset -1px -1px 0 #e0897f,
+    0 0 0 1px var(--borda);
+}
+/* Reduzir animações: nada pisca. A luz fica acesa fixa na cor do estado e o visor diz o estado. */
+[data-reduzir-animacoes] :is(.pisca-tv, .crt-cursor) {
+  animation: none !important;
 }

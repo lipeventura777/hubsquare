@@ -195,6 +195,8 @@ SPONSORS-EN-FIM -->
 
 [GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0-or-later`). Third-party components and fonts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+The backgrounds use textures from [Pixel Perfection Legacy](https://modrinth.com/resourcepack/pixel-perfection-legacy) by Nova Wostra, continuing Pixel Perfection by XSSheep, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The images are shared under the same license. Details in [src/renderer/src/fundo/cenas/LICENCA.md](src/renderer/src/fundo/cenas/LICENCA.md).
+
 The HubSquare name and logo are not covered by the license (trademark registration pending at INPI, Brazil). You may copy and change the code under the GPL, but a modified version must use a different name and logo. Details in [TRADEMARK.md](TRADEMARK.md).
 
 ---

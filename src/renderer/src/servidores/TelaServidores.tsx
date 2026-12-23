@@ -1,19 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  EXTRAS_TIPOS,
   NOMES_TIPOS,
   type ErroTela,
   type EstadoServidor,
   type ItemServidor
 } from '../../../shared/tipos'
-import { backupAtrasado, oQueEServidor, quandoFoi } from '../../../shared/instanciasRegras'
+import { progressoDoMundo, resumoDoServidor } from '../../../shared/linhaServidorRegras'
+import { useEnderecoAtivo } from '../conexao/useEnderecoAtivo'
 import { MensagemErro } from '../componentes/MensagemErro'
-import { IconeMaisAcoes, IconeSeta, IconeServidor } from '../icones'
+import { IconeExplorar, IconeMaisAcoes, IconeSeta, IconeServidor } from '../icones'
 import { Esqueleto } from '../componentes/movimento'
-import { CabecalhoPagina } from '../estrutura/CabecalhoPagina'
+import { Janela } from '../componentes/Janela'
 import { Botao, Campo, Dialogo, EstadoVazio, Menu, Selo, type ItemMenu } from '../componentes/ui'
 import { botaoIcone, classesBotao } from '../componentes/estilos'
-import { tamanho } from '../componentes/formato'
 import { IconeDoServidor } from '../componentes/IconeDoServidor'
 import { DialogoRenomear } from '../estrutura/RenomearServidor'
 import { DialogoDuplicar } from './DuplicarServidor'
@@ -40,7 +39,6 @@ export function TelaServidores({
   aoAbrirPainel: () => void
 }): React.JSX.Element {
   const [lista, setLista] = useState<ItemServidor[] | null>(null)
-  const [tamanhos, setTamanhos] = useState<Record<string, number> | null>(null)
   // A hora em que a lista chegou: "Hoje", "Ontem" e o backup atrasado contam a partir dela.
   const [agora, setAgora] = useState(0)
   const [troca, setTroca] = useState<Troca | null>(null)
@@ -50,6 +48,7 @@ export function TelaServidores({
   const [passar, setPassar] = useState<ItemServidor | null>(null)
   const [duplicar, setDuplicar] = useState<ItemServidor | null>(null)
   const [confirmacao, setConfirmacao] = useState('')
+  const [termo, setTermo] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<ErroTela | null>(null)
   const zip = useImportarZip()
@@ -62,6 +61,14 @@ export function TelaServidores({
       else setErro(r.erro)
     })
   }, [])
+
+  // Com um servidor ligado, o "Ligado há" anda sozinho (a lista só recarrega com algum evento).
+  const algumLigado = !!lista?.some((s) => s.estado === 'ligado')
+  useEffect(() => {
+    if (!algumLigado) return
+    const relogio = setInterval(() => setAgora(Date.now()), 30_000)
+    return () => clearInterval(relogio)
+  }, [algumLigado])
 
   useEffect(() => {
     carregar()
@@ -76,17 +83,8 @@ export function TelaServidores({
     }
   }, [carregar])
 
-  // O tamanho vem depois da lista (somar uma pasta grande demora), uma vez por abertura. Espera a
-  // tela ficar aberta um instante: quem só passa pela lista não paga a soma no processo principal.
-  useEffect(() => {
-    const espera = setTimeout(() => {
-      // Na falha, "—" em todas as linhas (sem ficar em "…").
-      window.api.tamanhosDosServidores().then((r) => setTamanhos(r.ok ? r.valor : {}))
-    }, 600)
-    return () => clearTimeout(espera)
-  }, [])
-
   const ligado = lista?.find((s) => s.estado !== 'desligado') ?? null
+  const aoVivo = useAoVivo(ligado?.estado ?? 'desligado')
 
   // Ações que trocam o servidor ativo recarregam a janela, para todas as telas lerem o novo.
   async function executar(
@@ -119,6 +117,36 @@ export function TelaServidores({
     void executar(() => window.api.trocarServidor(s.id, true), true)
   }
 
+  const menuDe = (s: ItemServidor): ItemMenu[] => [
+    { rotulo: t('telaServidores.renomear'), aoClicar: () => setRenomear(s) },
+    {
+      rotulo:
+        s.estado === 'desligado' ? t('duplicar.duplicar') : t('duplicar.duplicarDesligueAntes'),
+      desabilitado: s.estado !== 'desligado',
+      aoClicar: () => setDuplicar(s)
+    },
+    { rotulo: t('telaServidores.recadoParaOsAmigos'), aoClicar: () => setRecado(s) },
+    {
+      rotulo:
+        s.estado === 'desligado'
+          ? t('telaServidores.passarParaOutroAmigo')
+          : t('telaServidores.passarParaOutroAmigoDesligue'),
+      desabilitado: s.estado !== 'desligado',
+      aoClicar: () => setPassar(s)
+    },
+    {
+      rotulo:
+        s.estado === 'desligado'
+          ? t('telaServidores.apagarServidor')
+          : t('telaServidores.apagarDesligueAntes'),
+      desabilitado: s.estado !== 'desligado' || !!ligado,
+      aoClicar: () => {
+        setConfirmacao('')
+        setApagar(s)
+      }
+    }
+  ]
+
   const motivoBloqueio = ligado ? t('importarZip.desligueOServidorParaImportar') : undefined
   const importar = (
     <span title={motivoBloqueio}>
@@ -141,112 +169,126 @@ export function TelaServidores({
     </span>
   )
 
+  const termoBusca = termo.trim().toLowerCase()
+  const visiveis = lista?.filter((s) => !termoBusca || s.nome.toLowerCase().includes(termoBusca))
+  const quantosLigados = lista?.filter((s) => s.estado === 'ligado').length ?? 0
+  const quantosLigando = lista?.filter((s) => s.estado === 'ligando').length ?? 0
+
   return (
-    <div className="min-h-0 flex-1 overflow-auto">
-      <div className="coluna-pagina flex flex-col pb-8">
-        <CabecalhoPagina
-          titulo={t('telaServidores.servidores')}
-          detalhe={
-            lista?.length ? (
-              <span className="text-secundario text-texto-suave">
-                {t('telaServidores.frase', { count: lista.length })}
-              </span>
-            ) : undefined
-          }
-          acoes={
-            lista?.length ? (
-              <>
-                {importar}
-                <span title={ligado ? t('telaServidores.desligueOServidorParaCriar') : undefined}>
-                  <Botao variante="primario" disabled={!!ligado} onClick={() => aoCriar('zero')}>
-                    {t('telaServidores.criarServidor')}
-                  </Botao>
-                </span>
-              </>
-            ) : undefined
-          }
-        />
-
-        <div className="mt-6 flex flex-col gap-4">
-          {erro && <MensagemErro erro={erro} />}
-          {zip.elementos}
-          {receber.elementos}
-
-          {lista === null ? (
-            <Esqueleto linhas={3} forma="lista" />
-          ) : lista.length === 0 ? (
-            <EstadoVazio
-              icone={<IconeServidor />}
-              titulo={t('telaServidores.nenhumServidorAinda')}
-              texto={t('telaServidores.vazioTexto')}
-            >
-              <div className="flex flex-wrap justify-center gap-3">
-                <Botao variante="primario" onClick={() => aoCriar('zero')}>
+    <>
+      <Janela
+        icone={<IconeServidor />}
+        titulo={t('telaServidores.servidores')}
+        canto="ServSquare"
+        // Lista vazia: os botões ficam só no estado vazio (sem repetir na barra).
+        ferramentas={
+          !!lista?.length && (
+            <>
+              <span title={ligado ? t('telaServidores.desligueOServidorParaCriar') : undefined}>
+                <Botao variante="primario" disabled={!!ligado} onClick={() => aoCriar('zero')}>
                   {t('telaServidores.criarServidor')}
                 </Botao>
-                <Botao carregando={zip.abrindo} onClick={() => void zip.escolher()}>
-                  {t('importarZip.importarDeArquivoZip')}
-                </Botao>
-                <Botao carregando={receber.abrindo} onClick={() => void receber.escolher()}>
-                  {t('passarServidor.receberServidorHubserver')}
-                </Botao>
-              </div>
-            </EstadoVazio>
-          ) : (
-            <ul
-              className="@container flex flex-col gap-4"
-              aria-label={t('telaServidores.servidores')}
-            >
-              {lista.map((s) => (
+              </span>
+              {importar}
+              <label className="relative ml-auto flex w-60 items-center">
+                <IconeExplorar
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-2.5 h-4 w-4 text-texto-suave"
+                />
+                <Campo
+                  type="search"
+                  aria-label={t('telaServidores.procurarServidor')}
+                  placeholder={t('telaServidores.procurarServidor')}
+                  value={termo}
+                  maxLength={100}
+                  onChange={(e) => setTermo(e.target.value)}
+                  className="w-full pl-8"
+                />
+              </label>
+            </>
+          )
+        }
+        status={
+          <>
+            <span className="min-w-0 flex-1 truncate" data-testid="status-servidores">
+              {lista
+                ? [
+                    t('telaServidores.statusQuantos', { count: lista.length }),
+                    quantosLigados
+                      ? t('telaServidores.statusLigados', { count: quantosLigados })
+                      : '',
+                    quantosLigando
+                      ? t('telaServidores.statusLigando', { count: quantosLigando })
+                      : ''
+                  ]
+                    .filter(Boolean)
+                    .join(' ')
+                : ''}
+            </span>
+            <span className="shrink-0">{t('telaServidores.soUmPorVez')}</span>
+          </>
+        }
+        corpo="flex flex-col gap-3 px-3 py-3.5"
+      >
+        {erro && <MensagemErro erro={erro} />}
+        {zip.elementos}
+        {receber.elementos}
+
+        {lista === null || visiveis === undefined ? (
+          <Esqueleto linhas={3} forma="lista" />
+        ) : lista.length === 0 ? (
+          <EstadoVazio
+            icone={<IconeServidor />}
+            titulo={t('telaServidores.nenhumServidorAinda')}
+            texto={t('telaServidores.vazioTexto')}
+          >
+            <div className="flex flex-wrap justify-center gap-3">
+              <Botao variante="primario" onClick={() => aoCriar('zero')}>
+                {t('telaServidores.criarServidor')}
+              </Botao>
+              <Botao carregando={zip.abrindo} onClick={() => void zip.escolher()}>
+                {t('importarZip.importarDeArquivoZip')}
+              </Botao>
+              <Botao carregando={receber.abrindo} onClick={() => void receber.escolher()}>
+                {t('passarServidor.receberServidorHubserver')}
+              </Botao>
+            </div>
+          </EstadoVazio>
+        ) : (
+          // Lista com cabeçalho (Bancada 95): quadradinho do estado, ícone, nome com o resumo, tipo,
+          // jogadores e as ações. A linha do servidor ativo fica na cor da seleção.
+          <div className="poco flex min-h-0 flex-1 flex-col overflow-auto">
+            <div className="cab-95 sticky top-0 z-20" style={{ gridTemplateColumns: COLUNAS }}>
+              <span aria-hidden="true" />
+              <span aria-hidden="true" />
+              <span>{t('telaServidores.colunaNome')}</span>
+              <span>{t('telaServidores.colunaTipo')}</span>
+              <span>{t('telaServidores.colunaJogadores')}</span>
+              <span aria-hidden="true" />
+            </div>
+            <ul aria-label={t('telaServidores.servidores')}>
+              {visiveis.map((s) => (
                 <LinhaServidor
                   key={s.id}
                   s={s}
                   agora={agora}
-                  tamanho={tamanhos ? (tamanhos[s.id] ?? null) : undefined}
+                  aoVivo={s.estado !== 'desligado' ? aoVivo : SEM_AO_VIVO}
                   ocupado={ocupado}
                   outroLigado={!!ligado && ligado.id !== s.id}
                   aoAbrir={() => abrir(s)}
                   aoLigar={() => ligarOuDesligar(s)}
-                  menu={[
-                    { rotulo: t('telaServidores.renomear'), aoClicar: () => setRenomear(s) },
-                    {
-                      rotulo:
-                        s.estado === 'desligado'
-                          ? t('duplicar.duplicar')
-                          : t('duplicar.duplicarDesligueAntes'),
-                      desabilitado: s.estado !== 'desligado',
-                      aoClicar: () => setDuplicar(s)
-                    },
-                    {
-                      rotulo: t('telaServidores.recadoParaOsAmigos'),
-                      aoClicar: () => setRecado(s)
-                    },
-                    {
-                      rotulo:
-                        s.estado === 'desligado'
-                          ? t('telaServidores.passarParaOutroAmigo')
-                          : t('telaServidores.passarParaOutroAmigoDesligue'),
-                      desabilitado: s.estado !== 'desligado',
-                      aoClicar: () => setPassar(s)
-                    },
-                    {
-                      rotulo:
-                        s.estado === 'desligado'
-                          ? t('telaServidores.apagarServidor')
-                          : t('telaServidores.apagarDesligueAntes'),
-                      desabilitado: s.estado !== 'desligado' || !!ligado,
-                      aoClicar: () => {
-                        setConfirmacao('')
-                        setApagar(s)
-                      }
-                    }
-                  ]}
+                  menu={menuDe(s)}
                 />
               ))}
             </ul>
-          )}
-        </div>
-      </div>
+            {visiveis.length === 0 && (
+              <p className="px-3 py-4 text-meta text-texto-suave">
+                {t('telaServidores.nenhumComEsseNome')}
+              </p>
+            )}
+          </div>
+        )}
+      </Janela>
 
       <Dialogo
         aberto={troca !== null}
@@ -299,10 +341,7 @@ export function TelaServidores({
       <DialogoDuplicar
         servidor={duplicar}
         aoFechar={() => setDuplicar(null)}
-        aoDuplicar={() => {
-          carregar()
-          window.api.tamanhosDosServidores().then((r) => r.ok && setTamanhos(r.valor))
-        }}
+        aoDuplicar={carregar}
       />
       {passar && (
         <DialogoPassar
@@ -317,7 +356,7 @@ export function TelaServidores({
       {recado && (
         <DialogoRecado key={recado.id} servidor={recado} aoFechar={() => setRecado(null)} />
       )}
-    </div>
+    </>
   )
 }
 
@@ -368,37 +407,59 @@ function DialogoRecado({
   )
 }
 
-const TEXTO_ESTADO: Record<EstadoServidor, string> = {
-  desligado: t('telaServidores.desligado'),
-  ligando: t('telaServidores.ligando'),
-  ligado: t('telaServidores.ligado'),
-  desligando: t('telaServidores.desligando')
+// Passo 75 (B3): o que a linha do servidor ligado mostra além do estado. O tempo ligado e o
+// progresso do mundo vêm do console; o endereço, do mesmo lugar que a Visão geral lê.
+interface AoVivo {
+  ligadoDesde: number | null
+  progresso: number | null
+  endereco: string | null
+}
+const SEM_AO_VIVO: AoVivo = { ligadoDesde: null, progresso: null, endereco: null }
+
+function useAoVivo(estado: EstadoServidor): AoVivo {
+  const { endereco } = useEnderecoAtivo(estado === 'ligado')
+  const [ligadoDesde, setDesde] = useState<number | null>(null)
+  const [progresso, setProgresso] = useState<number | null>(null)
+  useEffect(() => {
+    if (estado === 'desligado') return
+    const ler = (textos: string[]): void => {
+      for (let i = textos.length - 1; i >= 0; i--) {
+        const p = progressoDoMundo(textos[i])
+        if (p !== null) return setProgresso(p)
+      }
+    }
+    void window.api.lerConsole().then((c) => {
+      setDesde(c.ligadoDesde)
+      if (estado === 'ligando') ler(c.historico.map((l) => l.texto))
+    })
+    const parar =
+      estado === 'ligando' ? window.api.aoReceberConsole((ls) => ler(ls.map((l) => l.texto))) : null
+    return () => {
+      parar?.()
+      setDesde(null)
+      setProgresso(null)
+    }
+  }, [estado])
+  return { ligadoDesde, progresso, endereco: estado === 'ligado' ? endereco : null }
 }
 
-// Uma coluna de dados da linha: rótulo em cima, valor embaixo.
-function Coluna({
-  rotulo,
-  children,
-  className = ''
-}: {
-  rotulo: string
-  children: React.ReactNode
-  className?: string
-}): React.JSX.Element {
-  return (
-    <div className={`flex min-w-0 flex-col gap-1 ${className}`}>
-      <span className="text-secundario text-texto-suave">{rotulo}</span>
-      <span className="truncate text-corpo font-semibold tabular-nums">{children}</span>
-    </div>
-  )
+// Colunas da lista: estado, ícone, nome com o resumo, tipo, jogadores e ações.
+const COLUNAS = '2rem 3.2rem minmax(0,1fr) 10rem 7rem 11.5rem'
+
+// Quadradinho do estado: verde ligado, âmbar abrindo ou fechando, cinza desligado.
+const COR_ESTADO: Record<EstadoServidor, string> = {
+  ligado: 'bg-sucesso',
+  ligando: 'bg-aviso',
+  desligando: 'bg-aviso',
+  desligado: 'bg-texto-suave'
 }
 
-// Item de lista rico (ESPEC-UI seção 6): ícone de 72 px, nome com etiquetas, colunas alinhadas e
-// ações à direita. O servidor ativo tem a borda em --destaque.
+// Uma linha da lista (Bancada 95). O botão Abrir cobre a linha inteira (o clique em qualquer
+// lugar abre a página do servidor); Ligar ou Desligar e o menu ficam por cima.
 function LinhaServidor({
   s,
   agora,
-  tamanho: bytes,
+  aoVivo,
   ocupado,
   outroLigado,
   aoAbrir,
@@ -407,88 +468,58 @@ function LinhaServidor({
 }: {
   s: ItemServidor
   agora: number
-  tamanho: number | null | undefined // undefined: ainda somando
+  aoVivo: AoVivo
   ocupado: boolean
   outroLigado: boolean
   aoAbrir: () => void
   aoLigar: () => void
   menu: ItemMenu[]
 }): React.JSX.Element {
-  const atrasado = backupAtrasado(s.ultimoBackup, agora)
   const ligadoOuSaindo = s.estado === 'ligado' || s.estado === 'desligando'
   const transicao = s.estado === 'ligando' || s.estado === 'desligando'
-  const estado =
-    s.estado === 'ligado' && s.jogadores
-      ? t('telaServidores.ligadoJogadores', { online: s.jogadores.online, max: s.jogadores.max })
-      : TEXTO_ESTADO[s.estado]
   return (
     <li
       data-testid="linha-servidor"
       data-servidor={s.nome}
-      className={`anim-item relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-4 rounded-(--raio-item) border bg-(--superficie) p-5 transition-colors duration-(--dur-fast) passar:bg-superficie-2 @min-[56rem]:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,2fr)_auto] ${
-        s.ativo ? 'border-destaque' : 'border-borda'
-      }`}
+      data-escolhida={s.ativo || undefined}
+      className="linha-95 relative"
+      style={{ gridTemplateColumns: COLUNAS }}
     >
-      <span className="overflow-hidden rounded-(--raio-item)">
-        <IconeDoServidor icone={s.icone} nome={s.nome} tam={72} />
+      <span className="flex justify-center">
+        <span
+          aria-hidden="true"
+          className={`h-2.5 w-2.5 shadow-[0_0_0_1px_var(--contorno)] ${COR_ESTADO[s.estado]}`}
+        />
       </span>
-      <div className="min-w-0">
-        {/* A linha inteira abre a página do servidor (o botão cobre a linha; ações ficam por cima). */}
-        <button
-          type="button"
-          onClick={aoAbrir}
-          data-testid="abrir-servidor"
-          data-ativo={s.ativo || undefined}
-          disabled={ocupado}
-          title={s.nome}
-          className="block max-w-full truncate text-left text-cartao font-bold after:absolute after:inset-0 after:rounded-(--raio-item) focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-destaque"
-        >
-          {s.nome}
-        </button>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <Selo>
-            {oQueEServidor({
-              modpack: s.modpack,
-              extras: EXTRAS_TIPOS[s.tipo] ?? null,
-              quantos: s.extras
-            })}
-          </Selo>
-          <Selo className="bg-transparent text-texto-suave ring-1 ring-borda">
-            {NOMES_TIPOS[s.tipo]} {s.versao}
-          </Selo>
+      <span className="flex">
+        <IconeDoServidor icone={s.icone} nome={s.nome} tam={36} />
+      </span>
+      <div className="min-w-0 py-1.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-corpo font-bold" title={s.nome}>
+            {s.nome}
+          </span>
           {s.emprestado && <Selo tom="aviso">{s.emprestado}</Selo>}
         </div>
+        <div data-coluna="estado" className="truncate text-meta opacity-85">
+          {resumoDoServidor({ estado: s.estado, usadoEm: s.usadoEm, agora, ...aoVivo })}
+        </div>
       </div>
-      <div className="col-span-3 row-start-2 grid grid-cols-3 gap-6 @min-[56rem]:col-span-1 @min-[56rem]:row-start-auto">
-        <Coluna rotulo={t('telaServidores.estado')}>
-          <span className="inline-flex items-center gap-2" data-coluna="estado">
-            <span
-              aria-hidden="true"
-              className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                s.estado === 'ligado'
-                  ? 'bg-destaque'
-                  : s.estado === 'desligado'
-                    ? 'border-2 border-texto-suave'
-                    : 'bg-aviso'
-              }`}
-            />
-            {estado}
-          </span>
-        </Coluna>
-        <Coluna rotulo={t('telaServidores.ultimoBackup')}>
-          <span data-coluna="backup" className={atrasado ? 'text-aviso' : undefined}>
-            {quandoFoi(s.ultimoBackup, agora)}
-          </span>
-        </Coluna>
-        <Coluna rotulo={t('telaServidores.tamanho')}>
-          <span data-coluna="tamanho">
-            {bytes === undefined ? '…' : bytes === null ? '—' : tamanho(bytes)}
-          </span>
-        </Coluna>
-      </div>
-      <div className="relative z-10 col-start-3 row-start-1 flex items-center gap-2 @min-[56rem]:col-start-4">
-        <span title={outroLigado && !s.ativo ? t('telaServidores.ligarTroca') : undefined}>
+      <span className="truncate text-corpo">
+        {NOMES_TIPOS[s.tipo]} {s.versao}
+      </span>
+      <span className="truncate text-corpo tabular-nums">
+        {s.estado === 'ligado' && s.jogadores
+          ? t('telaServidores.jogadoresDe', { online: s.jogadores.online, max: s.jogadores.max })
+          : '-'}
+      </span>
+      <div className="flex items-center justify-end gap-1.5">
+        <span
+          className="relative z-10"
+          title={outroLigado && !s.ativo ? t('telaServidores.ligarTroca') : undefined}
+        >
           <Botao
+            tamanho="pequeno"
             variante={ligadoOuSaindo ? 'secundario' : 'primario'}
             carregando={transicao}
             disabled={ocupado}
@@ -502,13 +533,26 @@ function LinhaServidor({
             {ligadoOuSaindo ? t('telaServidores.botaoDesligar') : t('telaServidores.botaoLigar')}
           </Botao>
         </span>
-        <Menu
-          rotulo={t('telaServidores.maisAcoesPara', { nome: s.nome })}
-          classeBotao={botaoIcone}
-          itens={menu}
+        <button
+          type="button"
+          onClick={aoAbrir}
+          data-testid="abrir-servidor"
+          data-ativo={s.ativo || undefined}
+          disabled={ocupado}
+          aria-label={t('telaServidores.abrirNome', { nome: s.nome })}
+          className={`${classesBotao('secundario', 'pequeno')} after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-destaque`}
         >
-          <IconeMaisAcoes />
-        </Menu>
+          {t('telaServidores.botaoAbrir')}
+        </button>
+        <span className="relative z-10">
+          <Menu
+            rotulo={t('telaServidores.maisAcoesPara', { nome: s.nome })}
+            classeBotao={botaoIcone}
+            itens={menu}
+          >
+            <IconeMaisAcoes />
+          </Menu>
+        </span>
       </div>
     </li>
   )

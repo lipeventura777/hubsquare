@@ -11,6 +11,7 @@ HubSquare is a desktop app that runs on your PC. It has **no account of its own,
 Everything stays on your computer, in these folders:
 
 - `%APPDATA%\HubSquare` — app settings (language, appearance, app mode, installations index), the downloaded Java, caches, logs (`logs\erros.log`), the phone dashboard settings (the PIN is stored only as a salted scrypt hash) and the downloaded update of the app (in `%LOCALAPPDATA%\hubsquare-updater`, until it is installed).
+- `%APPDATA%\HubSquare\skins`: the skins you keep on the Looks page (the PNGs and the `skins.json` index with name, model, source, date and which skin is on each account). They only leave your PC when you click **Apply to account**. Cape images are never saved.
 - `Documents\HubSquare` — your servers, worlds, backups and game installations.
 - `.minecraft\launcher_profiles.json` — only a `hubsquare-<id>` profile, with a backup made first.
 
@@ -45,6 +46,7 @@ Signing in is optional. It is in Settings › Microsoft account, and it only sta
 - **Where it stays:** only on your PC, in `%APPDATA%\HubSquare\conta`, together with the profile and the skin head, all encrypted with Windows' own protection for your user (DPAPI, through Electron's safeStorage). If Windows does not allow that encryption, nothing is saved and you sign in again next time. Tokens never go to logs, to `erros.log` or to the error report.
 - **Who it goes to:** Microsoft, Xbox and Mojang, to do the sign-in and read the profile. When PLAY opens the game directly, the Minecraft token also goes to the game itself, on your PC, in the arguments that start it (that is how the game knows who you are). The app never writes it to a file. Nothing goes to the HubSquare developer.
 - **Game files:** for the direct PLAY, the game, its libraries, sounds and translations come only from the official Mojang and loader servers (Fabric, Forge and NeoForge), with the hash checked, and stay in `%APPDATA%\HubSquare\minecraft`. The app does not redistribute any of these files.
+- **Looks page (skins and capes):** with your account signed in, **Apply to account** sends the chosen skin PNG and the arm model to Mojang (`api.minecraftservices.com`), with the Minecraft token only in the request header, and then reads the profile to check it. Changing or hiding the cape and **Back to the default skin** also go there. **Copy from a player** sends only the name you typed to `api.mojang.com` and that player's UUID to `sessionserver.mojang.com`, and downloads the skin from `textures.minecraft.net`; this needs no account. None of it happens on its own, and nothing goes to the HubSquare developer.
 - **How to delete it:** click **Sign out**. It deletes the folder with everything in it, including the skin. Uninstalling the app does not delete it, so sign out first if you want it gone.
 
 ## Between you and your friends

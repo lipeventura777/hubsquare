@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  abrirInstalacao,
   area,
   criarServidorPelaTela,
   expect,
@@ -265,19 +266,18 @@ test('a escolha de entrar direto continua depois de trocar de instalação e vol
   expect(outra.ok).toBe(true)
   await area(j, 'PlaySquare')
   const escolha = j.getByTestId('escolha-entrar')
-  const cartaoDoServidor = j.locator(
-    '[data-testid="cartao-jogar"]:not([data-instalacao="Outra Instalação"])'
-  )
-  const cartaoOutra = j.locator('[data-testid="cartao-jogar"][data-instalacao="Outra Instalação"]')
-  await cartaoDoServidor.first().click()
-  await expect(cartaoDoServidor.first()).toHaveAttribute('aria-pressed', 'true')
+  // Passo 74: trocar de instalação é abrir outra pela grade de Instalações.
+  const doServidor = (): Promise<void> => abrirInstalacao(j, NOME_SERVIDOR)
+  const titulo = j.getByTestId('destaque-jogar').getByRole('heading', { level: 2 })
+  await doServidor()
+  await expect(titulo).not.toHaveText('Outra Instalação')
   await escolha.getByRole('combobox', { name: /Ao jogar, entrar em/ }).click()
   await j.getByRole('option', { name: NOME_SERVIDOR, exact: true }).click()
   await expect(escolha).toContainText(NOME_SERVIDOR)
-  await cartaoOutra.click()
-  await expect(cartaoOutra).toHaveAttribute('aria-pressed', 'true')
-  await cartaoDoServidor.first().click()
-  await expect(cartaoDoServidor.first()).toHaveAttribute('aria-pressed', 'true')
+  await abrirInstalacao(j, 'Outra Instalação')
+  await expect(titulo).toHaveText('Outra Instalação')
+  await doServidor()
+  await expect(titulo).not.toHaveText('Outra Instalação')
   await expect(escolha.getByRole('combobox', { name: /Ao jogar, entrar em/ })).toContainText(
     NOME_SERVIDOR
   )

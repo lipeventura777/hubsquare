@@ -64,3 +64,43 @@ export function escolhidosDoLote<T extends { arquivo: string }>(
   const quer = new Set(marcados.filter((m): m is string => typeof m === 'string'))
   return entram.filter((i) => quer.has(i.arquivo))
 }
+
+// Passo 72 (A1): a dependência do lote que não entrou (falhou, ficou pendente ou foi desmarcada).
+// Só conta quem também está no lote: a dependência travada ou sem atualização fica como está.
+type ComDependencias = Pick<CandidatoLote, 'arquivo' | 'projetoId' | 'precisa'>
+
+export function dependenciaQueFicouFora<T extends ComDependencias>(
+  item: T,
+  entram: T[],
+  naoEntraram: Set<string>
+): T | undefined {
+  const porProjeto = new Map(entram.map((i) => [i.projetoId, i]))
+  for (const p of item.precisa) {
+    const dep = porProjeto.get(p)
+    if (dep && dep !== item && naoEntraram.has(p)) return dep
+  }
+  return undefined
+}
+
+// Para a tela: os marcados que ficam de fora porque uma dependência foi desmarcada, em cadeia.
+export function ficamSemDependencia<T extends ComDependencias>(
+  entram: T[],
+  marcados: Set<string>
+): { item: T; dependencia: T }[] {
+  const naoEntram = new Set(entram.filter((i) => !marcados.has(i.arquivo)).map((i) => i.projetoId))
+  const fora: { item: T; dependencia: T }[] = []
+  // Em ciclo não há ordem certa: repete a passada até ninguém novo ficar de fora.
+  let mudou = true
+  while (mudou) {
+    mudou = false
+    for (const item of entram) {
+      if (!marcados.has(item.arquivo) || naoEntram.has(item.projetoId)) continue
+      const dependencia = dependenciaQueFicouFora(item, entram, naoEntram)
+      if (!dependencia) continue
+      fora.push({ item, dependencia })
+      naoEntram.add(item.projetoId)
+      mudou = true
+    }
+  }
+  return fora
+}

@@ -1,6 +1,6 @@
 import { luminancia, misturar, type Rgb } from './contrasteRegras'
 
-// Limites de movimento dos fundos vivos (Fase V6), os mesmos nos doze biomas. Sem DOM: testados em
+// Limites de movimento dos fundos vivos (Fase V6), os mesmos nos treze biomas. Sem DOM: testados em
 // tests/movimentoRegras.test.ts, que também roda cada bioma por alguns minutos e confere tudo.
 
 // Partículas vivas ao mesmo tempo: 60 no modo completo, metade no leve.
@@ -35,3 +35,8 @@ export const mudancaAtrasDoVidro = (a: Rgb, b: Rgb, vidro: Rgb, alfa: number): n
 export const PARTE_DO_MEIO_MAX = 0.25
 export const noMeio = (y: number, altura: number): boolean =>
   y >= altura / 3 && y < (altura * 2) / 3
+
+// Passo 76: as cenas renderizadas têm limite próprio. A imagem
+// já traz as partículas paradas; estas são as que se mexem por cima, num canvas maior.
+export const PARTICULAS_MAX_CENA = 150
+export const limiteDaCena = (fracao: number): number => Math.floor(PARTICULAS_MAX_CENA * fracao)

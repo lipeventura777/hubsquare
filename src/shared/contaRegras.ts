@@ -148,6 +148,7 @@ export interface PerfilMinecraft {
   nome: string
   uuid: string // sem hífens, como a Mojang devolve
   skin: string | null // https://textures.minecraft.net/... da skin ativa
+  modelo: 'normal' | 'fino' // SLIM da Mojang é o braço fino; o resto, normal
 }
 
 // login_with_xbox. 403 = o app saiu da lista de permitidos da Mojang (a mensagem de espera fica
@@ -205,7 +206,7 @@ export function lerPerfil(corpo: unknown): PerfilMinecraft {
     throw new ErroConta('minecraftFalhou', null, 'perfil sem nome')
   const ativa = (Array.isArray(p.skins) ? p.skins : []).find(
     (s) => (s as { state?: unknown } | null)?.state === 'ACTIVE'
-  ) as { url?: unknown } | undefined
+  ) as { url?: unknown; variant?: unknown } | undefined
   let skin: string | null = null
   if (typeof ativa?.url === 'string' && URL.canParse(ativa.url)) {
     const u = new URL(ativa.url)
@@ -214,7 +215,12 @@ export function lerPerfil(corpo: unknown): PerfilMinecraft {
       skin = u.href
     }
   }
-  return { nome: p.name, uuid: p.id.toLowerCase(), skin }
+  return {
+    nome: p.name,
+    uuid: p.id.toLowerCase(),
+    skin,
+    modelo: ativa?.variant === 'SLIM' ? 'fino' : 'normal'
+  }
 }
 
 // Depois do XSTS: token do Minecraft, posse do jogo e perfil. idPedido: um UUID novo por pedido

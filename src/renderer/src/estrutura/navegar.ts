@@ -12,6 +12,11 @@ export function abrirTela(pagina: string, aba?: string): void {
 // Avisa as telas que o ícone do servidor mudou (cartão da barra lateral, tela Servidores).
 export const EVENTO_ICONE = 'servsquare:icone'
 
+// Passo 75: a skin da conta mudou (Visual › Skins). A barra lateral lê a conta de novo para a
+// cabeça acompanhar sem trocar de página.
+export const EVENTO_CONTA = 'hubsquare:conta'
+export const avisarConta = (): void => void window.dispatchEvent(new Event(EVENTO_CONTA))
+
 export function avisarIconeMudou(): void {
   window.dispatchEvent(new Event(EVENTO_ICONE))
 }

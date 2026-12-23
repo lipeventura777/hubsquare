@@ -15,6 +15,8 @@ import type {
   DownloadManual,
   Captura,
   EstadoJogo,
+  EstadoPcFraco,
+  ResultadoPcFraco,
   ErroTela,
   MemoriaJogo,
   StatusServidorJogo,
@@ -27,7 +29,10 @@ import type {
   PedidoInstalacao,
   ResultadoJogar,
   AjustesApp,
+  CapaTela,
   ContaTela,
+  ResultadoMojang,
+  VisualTela,
   AvisoVersao,
   MotivoEspera,
   EstadoModo,
@@ -77,6 +82,7 @@ import type {
   TipoConteudo,
   ArquivoLog,
   ListaArquivos,
+  ModDaInstalacao,
   MundoServidor,
   RelatorioTravamento,
   AcaoJogador,
@@ -126,12 +132,14 @@ import type {
   LinhaConsole,
   PedidoCriacao,
   Progresso,
+  EstadoJava,
   Resultado,
   TipoId,
   UsoServidor
 } from '../shared/tipos'
 import type { Conserto, LinhaDiagnostico } from '../shared/diagnosticoRegras'
 import type { ModoApp } from '../shared/modoRegras'
+import type { MundoJogo } from '../shared/mundosJogoRegras'
 import type { EscolhaFundo, FundoServidor } from '../shared/fundoRegras'
 
 // Assina um aviso do processo principal; devolve a função que cancela a assinatura.
@@ -164,8 +172,10 @@ function apiDoAlvo(id: string | null) {
       c('mods:planejarAtualizarTudo'),
     atualizarTudo: (arquivos: string[]): Promise<Resultado<ResultadoLote>> =>
       c('mods:atualizarTudo', arquivos),
-    desfazerAtualizarTudo: (arquivos: string[]): Promise<Resultado<ResultadoLote>> =>
-      c('mods:desfazerAtualizarTudo', arquivos),
+    desfazerAtualizarTudo: (
+      arquivos: string[],
+      pendentes: { arquivo: string; antigo: string }[] = []
+    ): Promise<Resultado<ResultadoLote>> => c('mods:desfazerAtualizarTudo', arquivos, pendentes),
 
     // Explorar (Fase 23). Mods e plugins do servidor instalam por planejarMod/instalarMods.,
     opcoesExplorar: (tipo: TipoConteudo, fonte: Fonte): Promise<Resultado<OpcoesExplorar>> =>
@@ -266,6 +276,7 @@ const api = {
     historico: LinhaConsole[]
     demorou: boolean
     travou?: MotivoTravou
+    ligadoDesde: number | null // Passo 74b: hora (ms) em que ficou ligado
   }> => ipcRenderer.invoke('servidor:console'),
   reiniciar: (): Promise<Resultado<void>> => ipcRenderer.invoke('servidor:reiniciar'),
   abrirPastaServidor: (): Promise<Resultado<void>> => ipcRenderer.invoke('servidor:abrirPasta'),
@@ -296,6 +307,11 @@ const api = {
   gerarRelatorio: (pedido: PedidoRelatorio): Promise<Resultado<RelatorioGerado>> =>
     ipcRenderer.invoke('relatorio:gerar', pedido),
   abrirPastaDoRelatorio: (): Promise<Resultado<void>> => ipcRenderer.invoke('relatorio:abrirPasta'),
+  // Passo 73: os Java baixados pelo app e a versão mais nova de cada um.
+  estadoJavas: (): Promise<Resultado<EstadoJava[]>> => ipcRenderer.invoke('java:estado'),
+  atualizarJava: (familia: number): Promise<Resultado<void>> =>
+    ipcRenderer.invoke('java:atualizar', familia),
+  aoMudarJavas: (f: () => void) => ouvir('java:mudou', f),
   // Relatar problema (Fase R1): abre o e-mail ou a issue do GitHub; o app não envia nada.
   enviarRelato: (pedido: PedidoRelato): Promise<Resultado<RelatoEnviado>> =>
     ipcRenderer.invoke('relatar:enviar', pedido),
@@ -548,6 +564,9 @@ const api = {
   aoMudarModpackInstalando: (f: (instalando: boolean) => void) =>
     ouvir('fundo:modpackInstalando', f),
   aoMudarEstado: (f: (aviso: AvisoEstado) => void) => ouvir('servidor:estado', f),
+  // Passo 74b: backups e save-all rodando agora (0 = nada salvando).
+  lerSalvando: (): Promise<number> => ipcRenderer.invoke('servidor:salvando'),
+  aoMudarSalvando: (f: (salvando: number) => void) => ouvir('servidor:salvando', f),
   aoReceberConsole: (f: (linhas: LinhaConsole[]) => void) => ouvir('servidor:console', f),
   aoProgredir: (f: (p: Progresso) => void) => ouvir('download:progresso', f),
   lerJogadores: (): Promise<string[]> => ipcRenderer.invoke('jogadores:listar'),
@@ -580,6 +599,28 @@ const api = {
   contaEstado: (): Promise<Resultado<ContaTela>> => ipcRenderer.invoke('conta:estado'),
   contaEntrar: (): Promise<Resultado<ContaTela>> => ipcRenderer.invoke('conta:entrar'),
   contaSair: (): Promise<Resultado<ContaTela>> => ipcRenderer.invoke('conta:sair'),
+  // Passo 75: área Visual › Skins.
+  visualListar: (reler = false): Promise<Resultado<VisualTela>> =>
+    ipcRenderer.invoke('visual:listar', reler),
+  visualGuardarDaConta: (): Promise<Resultado<string>> =>
+    ipcRenderer.invoke('visual:guardarDaConta'),
+  visualAdicionarArquivo: (): Promise<Resultado<string | null>> =>
+    ipcRenderer.invoke('visual:adicionarArquivo'),
+  visualCopiarJogador: (nome: string): Promise<Resultado<string>> =>
+    ipcRenderer.invoke('visual:copiarJogador', nome),
+  visualRenomear: (id: string, nome: string): Promise<Resultado<void>> =>
+    ipcRenderer.invoke('visual:renomear', id, nome),
+  visualModelo: (id: string, modelo: 'normal' | 'fino'): Promise<Resultado<void>> =>
+    ipcRenderer.invoke('visual:modelo', id, modelo),
+  visualApagar: (id: string): Promise<Resultado<void>> => ipcRenderer.invoke('visual:apagar', id),
+  visualAplicar: (id: string): Promise<Resultado<ResultadoMojang<{ conferida: boolean }>>> =>
+    ipcRenderer.invoke('visual:aplicar', id),
+  visualPadrao: (): Promise<Resultado<ResultadoMojang<{ conferida: boolean }>>> =>
+    ipcRenderer.invoke('visual:padrao'),
+  visualCapas: (): Promise<Resultado<ResultadoMojang<CapaTela[]>>> =>
+    ipcRenderer.invoke('visual:capas'),
+  visualCapa: (id: string | null): Promise<Resultado<ResultadoMojang<CapaTela[] | null>>> =>
+    ipcRenderer.invoke('visual:capa', id),
   restaurarBackup: (arquivo: string): Promise<Resultado<void>> =>
     ipcRenderer.invoke('backups:restaurar', arquivo),
   aoMudarBackups: (f: () => void) => ouvir('backups:mudou', f),
@@ -667,8 +708,35 @@ const api = {
     ipcRenderer.invoke('instalacoes:editar', id, edicao),
   duplicarInstalacao: (id: string): Promise<Resultado<void>> =>
     ipcRenderer.invoke('instalacoes:duplicar', id),
+  // Passo 72: PC fraco (Configurações da instalação).
+  estadoPcFraco: (id: string): Promise<Resultado<EstadoPcFraco>> =>
+    ipcRenderer.invoke('pcFraco:estado', id),
+  responderOpcoesPcFraco: (id: string, copiar: boolean): Promise<Resultado<void>> =>
+    ipcRenderer.invoke('pcFraco:responderOpcoes', id, copiar),
+  aplicarPcFraco: (id: string): Promise<Resultado<ResultadoPcFraco>> =>
+    ipcRenderer.invoke('pcFraco:aplicar', id),
+  voltarPcFraco: (id: string): Promise<Resultado<void>> => ipcRenderer.invoke('pcFraco:voltar', id),
+  usarOpenGL: (id: string, ligar: boolean): Promise<Resultado<void>> =>
+    ipcRenderer.invoke('pcFraco:openGL', id, ligar),
+  openGLLigado: (id: string): Promise<Resultado<boolean>> =>
+    ipcRenderer.invoke('pcFraco:openGLLigado', id),
   abrirPastaInstalacao: (id: string): Promise<Resultado<void>> =>
     ipcRenderer.invoke('instalacoes:pasta', id),
+  // Passo 77: mundos do singleplayer da instalação (só leitura).
+  mundosDaInstalacao: (id: string): Promise<Resultado<MundoJogo[]>> =>
+    ipcRenderer.invoke('mundosJogo:listar', id),
+  abrirPastaDoMundo: (id: string, mundo: string): Promise<Resultado<void>> =>
+    ipcRenderer.invoke('mundosJogo:pasta', id, mundo),
+  abrirBackupsDeMundos: (id: string): Promise<Resultado<void>> =>
+    ipcRenderer.invoke('mundosJogo:backups', id),
+  backupDoMundo: (id: string, mundo: string): Promise<Resultado<string>> =>
+    ipcRenderer.invoke('mundosJogo:backup', id, mundo),
+  jogoAbertoNaInstalacao: (id: string): Promise<Resultado<boolean>> =>
+    ipcRenderer.invoke('mundosJogo:jogoAberto', id),
+  modsDaInstalacao: (id: string): Promise<Resultado<ModDaInstalacao[]>> =>
+    ipcRenderer.invoke('mundosJogo:mods', id),
+  analisarModpackDaInstalacao: (id: string): Promise<Resultado<AnaliseModpack>> =>
+    ipcRenderer.invoke('mundosJogo:analisarModpack', id),
   apagarInstalacao: (id: string): Promise<Resultado<void>> =>
     ipcRenderer.invoke('instalacoes:apagar', id),
   escolherImagemInstalacao: (id: string): Promise<Resultado<void>> =>

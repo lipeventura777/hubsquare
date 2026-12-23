@@ -78,7 +78,7 @@ export function Giro({ className = '' }: { className?: string }): React.JSX.Elem
   )
 }
 
-// Caixa de seleção (várias escolhas): quadrada, com ✓ quando marcada. O rádio é redondo.
+// Caixa de seleção (várias escolhas): quadrada e afundada, com ✓ quando marcada. O rádio é redondo.
 export function CaixaSelecao({
   marcada,
   aoMudar,
@@ -110,7 +110,7 @@ export function CaixaSelecao({
       />
       <span
         aria-hidden="true"
-        className="flex h-[1.2rem] w-[1.2rem] shrink-0 items-center justify-center rounded-[0.3rem] border-2 border-borda-campo text-texto-no-destaque transition-colors duration-(--dur-fast) grupo-passar:border-texto-suave peer-checked:border-destaque peer-checked:bg-destaque peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foco peer-active:scale-95 [&>svg]:invisible peer-checked:[&>svg]:visible"
+        className="caixa-95 flex h-[1.2rem] w-[1.2rem] shrink-0 items-center justify-center peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foco [&>svg]:invisible peer-checked:[&>svg]:visible"
       >
         <IconeOk className="h-[0.8rem] w-[0.8rem]" />
       </span>
@@ -119,8 +119,9 @@ export function CaixaSelecao({
   )
 }
 
-// Interruptor: trilho redondo de 44 × 24 px num alvo de 40 px de altura. Desligado: trilho neutro
-// (--interruptor-desligado) com a alça em --texto-suave. Ligado: --destaque. Vermelho nunca.
+// Interruptor: trilho quadrado de 36 × 20 px num alvo de 40 px de altura (Bancada 95). Desligado:
+// trilho neutro (--interruptor-desligado) com a alça em --texto-suave. Ligado: --play, com a alça no
+// tom do poço. Vermelho nunca.
 export function Interruptor({
   ligado,
   aoMudar,
@@ -148,19 +149,19 @@ export function Interruptor({
       title={disabled ? motivo : undefined}
       disabled={disabled}
       onClick={() => aoMudar(!ligado)}
-      className="group inline-flex h-(--alvo) shrink-0 items-center rounded-full disabled:cursor-not-allowed disabled:opacity-55"
+      className="group inline-flex h-(--alvo) shrink-0 items-center disabled:cursor-not-allowed disabled:opacity-55"
     >
       <span
         aria-hidden="true"
-        className={`relative flex h-[1.6rem] w-[2.9333rem] items-center rounded-full border transition-colors duration-(--dur-base) ease-(--ease-entrada) ${
+        className={`relative flex h-[1.3333rem] w-[2.4rem] items-center border transition-colors duration-(--dur-base) ease-(--ease-entrada) ${
           ligado
-            ? 'border-destaque bg-destaque'
+            ? 'border-play bg-play'
             : 'border-borda-campo bg-interruptor-desligado group-enabled:grupo-passar:border-texto-suave'
         }`}
       >
         <span
-          className={`absolute left-[0.2rem] h-[1.0667rem] w-[1.0667rem] rounded-full transition-[transform,background-color] duration-(--dur-base) ease-(--ease-entrada) group-enabled:grupo-apertar:scale-90 ${
-            ligado ? 'translate-x-[1.3333rem] bg-texto-no-destaque' : 'translate-x-0 bg-texto-suave'
+          className={`absolute left-[0.1333rem] h-[0.9333rem] w-[0.9333rem] transition-[transform,background-color] duration-(--dur-base) ease-(--ease-entrada) ${
+            ligado ? 'translate-x-[1.0667rem] bg-(--poco)' : 'translate-x-0 bg-texto-suave'
           }`}
         />
       </span>
@@ -227,9 +228,9 @@ export function OpcaoRadio({
       />
       <span
         aria-hidden="true"
-        className="flex h-[1.2rem] w-[1.2rem] shrink-0 items-center justify-center rounded-full border-2 border-borda-campo transition-colors duration-(--dur-fast) grupo-passar:border-texto-suave peer-checked:border-destaque peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foco [&>span]:scale-0 peer-checked:[&>span]:scale-100"
+        className="radio-95 flex h-[1.2rem] w-[1.2rem] shrink-0 items-center justify-center peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foco [&>span]:invisible peer-checked:[&>span]:visible"
       >
-        <span className="h-[0.6rem] w-[0.6rem] rounded-full bg-destaque transition-transform duration-(--dur-fast) ease-(--ease-entrada)" />
+        <span className="h-[0.5333rem] w-[0.5333rem] rounded-full bg-texto" />
       </span>
       <span>{children}</span>
     </label>
@@ -341,12 +342,14 @@ export function Abas<T extends string>({
   abas,
   ativa,
   aoEscolher,
-  rotulo
+  rotulo,
+  ficha = false
 }: {
   abas: { id: T; nome: string; contador?: number; marca?: React.ReactNode }[]
   ativa: T
   aoEscolher: (t: T) => void
   rotulo: string
+  ficha?: boolean // Passo 74b: abas em ficha da Bancada 95 (a aberta cola na folha embaixo)
 }): React.JSX.Element {
   const lista = useRef<HTMLDivElement>(null)
   function teclas(e: React.KeyboardEvent): void {
@@ -371,7 +374,11 @@ export function Abas<T extends string>({
       role="tablist"
       aria-label={rotulo}
       onKeyDown={teclas}
-      className="flex h-[max(44px,2.9333rem)] shrink-0 items-stretch gap-6 overflow-x-auto border-b border-borda [scrollbar-width:none] *:shrink-0"
+      className={
+        ficha
+          ? 'fichas shrink-0 flex-wrap *:shrink-0'
+          : 'flex h-[max(44px,2.9333rem)] shrink-0 items-stretch gap-6 overflow-x-auto border-b border-borda [scrollbar-width:none] *:shrink-0'
+      }
     >
       {abas.map((a) => {
         const ativo = a.id === ativa
@@ -384,11 +391,15 @@ export function Abas<T extends string>({
             tabIndex={ativo ? 0 : -1}
             data-aba={a.id}
             onClick={() => aoEscolher(a.id)}
-            className={`-mb-px flex items-center gap-2 border-b-2 text-corpo transition-colors duration-(--dur-fast) ${
-              ativo
-                ? 'border-destaque font-semibold text-texto'
-                : 'border-transparent text-texto-suave passar:text-texto'
-            }`}
+            className={
+              ficha
+                ? 'flex items-center gap-2 text-corpo focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-destaque'
+                : `-mb-px flex items-center gap-2 border-b-2 text-corpo transition-colors duration-(--dur-fast) ${
+                    ativo
+                      ? 'border-destaque font-semibold text-texto'
+                      : 'border-transparent text-texto-suave passar:text-texto'
+                  }`
+            }
           >
             {a.nome}
             {a.contador !== undefined && <Selo>{a.contador}</Selo>}
@@ -1249,14 +1260,16 @@ export function PainelLateral({
         aria-modal="true"
         aria-label={rotulo}
         tabIndex={-1}
-        className="anim-painel-lateral absolute inset-y-0 right-0 flex w-[30.6667rem] max-w-full flex-col border-l border-borda bg-flutuante text-texto shadow-[-16px_0_40px_-16px_rgb(0_0_0/0.45)] outline-none"
+        className="janela anim-painel-lateral absolute inset-y-0 right-0 w-[30.6667rem] max-w-full text-texto shadow-[-16px_0_40px_-16px_rgb(0_0_0/0.45)] outline-none"
       >
-        <header className="flex shrink-0 items-start gap-3 border-b border-borda p-5">
-          <div className="min-w-0 flex-1">{cabecalho}</div>
+        {/* Passo 74b (Bancada 95): uma janela, com a barra de título e o Fechar nela. */}
+        <div className="janela-titulo">
+          <span className="min-w-0 flex-1 truncate">{rotulo}</span>
           <BotaoIcone rotulo={t('ui.fecharPainel')} onClick={aoFechar}>
             <IconeFechar />
           </BotaoIcone>
-        </header>
+        </div>
+        <header className="shrink-0 border-b border-borda p-5">{cabecalho}</header>
         <div className="min-h-0 flex-1 overflow-auto p-5">{children}</div>
         {rodape && (
           <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-borda p-4">

@@ -31,7 +31,7 @@ export const AJUSTE_PADRAO: AjusteImagem = {
   particulas: null
 }
 
-export const BIOMAS_CLAROS: Bioma[] = ['diaClaro', 'dia', 'mar', 'cerejeira']
+export const BIOMAS_CLAROS: Bioma[] = ['diaClaro', 'dia', 'porDoSol', 'mar', 'cerejeira']
 export const BIOMAS_ESCUROS: Bioma[] = [
   'noite',
   'nether',

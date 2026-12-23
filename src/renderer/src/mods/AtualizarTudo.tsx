@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ErroTela, LoteAtualizacao, Progresso, ResultadoLote } from '../../../shared/tipos'
-import { MINIMO_ATUALIZAR_TUDO } from '../../../shared/atualizarTudoRegras'
+import { ficamSemDependencia, MINIMO_ATUALIZAR_TUDO } from '../../../shared/atualizarTudoRegras'
 import { useApi } from '../componentes/api'
 import { MensagemErro } from '../componentes/MensagemErro'
 import { BarraProgresso } from '../componentes/movimento'
@@ -80,6 +80,7 @@ function DialogoAtualizarTudo({ aoFechar }: { aoFechar: () => void }): React.JSX
   }, [api])
 
   const ocupado = fase === 'atualizando' || fase === 'desfazendo'
+  const semDependencia = lote ? ficamSemDependencia(lote.itens, marcados) : []
 
   async function atualizar(): Promise<void> {
     if (!lote) return
@@ -102,7 +103,10 @@ function DialogoAtualizarTudo({ aoFechar }: { aoFechar: () => void }): React.JSX
     if (!resultado) return
     setErro(null)
     setFase('desfazendo')
-    const r = await api.desfazerAtualizarTudo(resultado.atualizados.map((a) => a.arquivo))
+    const r = await api.desfazerAtualizarTudo(
+      resultado.atualizados.map((a) => a.arquivo),
+      resultado.pendentes.map(({ arquivo, antigo }) => ({ arquivo, antigo }))
+    )
     if (!r.ok) {
       setErro(r.erro)
       return setFase('pronto')
@@ -135,7 +139,7 @@ function DialogoAtualizarTudo({ aoFechar }: { aoFechar: () => void }): React.JSX
       acao={acao}
       extra={
         (fase === 'pronto' || fase === 'desfazendo') &&
-        !!resultado?.atualizados.length && (
+        !!(resultado?.atualizados.length || resultado?.pendentes.length) && (
           <Botao
             data-testid="desfazer-lote"
             carregando={fase === 'desfazendo'}
@@ -180,6 +184,19 @@ function DialogoAtualizarTudo({ aoFechar }: { aoFechar: () => void }): React.JSX
                     </li>
                   ))}
                 </ul>
+                {semDependencia.length > 0 && (
+                  <section aria-live="polite" data-testid="sem-dependencia" className="text-muted">
+                    <p className="font-semibold text-texto">{t('atualizarTudo.semDependencia')}</p>
+                    <ul className="mt-1 flex flex-col gap-1">
+                      {semDependencia.map(({ item, dependencia }) => (
+                        <li key={item.arquivo}>
+                          <span className="text-texto">{item.titulo}</span>:{' '}
+                          {t('atualizarTudo.dependeDe', { dep: dependencia.titulo })}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
               </>
             ) : (
               <p>{t('atualizarTudo.nada')}</p>
@@ -213,7 +230,10 @@ function DialogoAtualizarTudo({ aoFechar }: { aoFechar: () => void }): React.JSX
             <p className="text-texto">
               {t('atualizarTudo.resumo', {
                 n: resultado.atualizados.length,
-                total: resultado.atualizados.length + resultado.falhas.length
+                total:
+                  resultado.atualizados.length +
+                  resultado.pendentes.length +
+                  resultado.falhas.length
               })}
             </p>
             {resultado.atualizados.length > 0 && (
@@ -227,6 +247,22 @@ function DialogoAtualizarTudo({ aoFechar }: { aoFechar: () => void }): React.JSX
                   </li>
                 ))}
               </ul>
+            )}
+            {resultado.pendentes.length > 0 && (
+              <div data-testid="lote-pendentes">
+                <p className="font-semibold text-texto">{t('atualizarTudo.ficaramNaFila')}</p>
+                <ul className="mt-1 flex flex-col gap-1 text-muted">
+                  {resultado.pendentes.map((a) => (
+                    <li key={a.arquivo}>
+                      <span className="text-texto">{a.titulo}</span>{' '}
+                      <span className="tabular-nums">
+                        {a.de} → {a.para}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-muted">{resultado.quandoEntram}</p>
+              </div>
             )}
             <Falhas titulo={t('atualizarTudo.falharam')} falhas={resultado.falhas} />
           </div>

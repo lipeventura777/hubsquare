@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import {
   existsSync,
   mkdirSync,
@@ -145,4 +146,65 @@ test('Limpar backups antigos: confirma, apaga pela regra nova e deixa o protegid
   await expect.poll(zips).toEqual([nome(1), nome(8), nome(9), nome(10)])
   // Sem mais nada para limpar, o botão some.
   await expect(j.getByTestId('limpar-antigos')).toHaveCount(0)
+})
+
+// Passo 78b: um mundo chamado "--version" ou "@mundo" vira backup e volta como qualquer outro. O
+// nome nunca é lido como opção do tar. O nome comum continua sem "./" no zip: com ele, o Explorer
+// do Windows mostra o arquivo vazio.
+for (const mundo of ['--version', '@mundo', 'world']) {
+  test(`backup e restauração do mundo "${mundo}"`, async ({ abrir }) => {
+    const a = await abrir()
+    const j = a.janela
+    await criarServidorPelaTela(j, 'Servidor Opcao', MC)
+    const servidor = pastaServidor(a.pasta, 'Servidor Opcao')
+    const dat = join(servidor, mundo, 'level.dat')
+    writeFileSync(join(servidor, 'server.properties'), `level-name=${mundo}\nonline-mode=true\n`)
+    mkdirSync(join(servidor, mundo), { recursive: true })
+    writeFileSync(dat, 'original')
+
+    await pagina(j, 'Cópias de segurança')
+    // O mesmo pedido do botão Fazer backup do Início.
+    const r = await j.evaluate(() => window.api.fazerBackup())
+    expect(r).toMatchObject({ ok: true })
+    const restaurar = j.getByRole('button', { name: 'Restaurar', exact: true })
+    await expect(restaurar).toHaveCount(1)
+    const backups = join(a.pasta, 'documents', 'HubSquare', 'backups', basename(servidor))
+    const [zip] = readdirSync(backups).filter((n) => n.endsWith('.zip'))
+    const lista = execFileSync(
+      join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe'),
+      ['-tf', join(backups, zip)],
+      { encoding: 'utf8' }
+    ).split(/\r?\n/)
+    expect(lista).toContain(mundo === 'world' ? 'world/level.dat' : `./${mundo}/level.dat`)
+
+    // Restaurar guarda antes o mundo de agora: a lista ganha mais um.
+    writeFileSync(dat, 'mudou depois do backup')
+    await restaurar.click()
+    await j.getByRole('dialog').getByRole('button', { name: 'Restaurar', exact: true }).click()
+    await expect.poll(() => existsSync(dat) && readFileSync(dat, 'utf8')).toBe('original')
+    await expect(restaurar).toHaveCount(2)
+  })
+}
+
+// Passo 78b: dois backups no mesmo segundo. O segundo ganha -2 no nome, sem perder os segundos, e
+// continua na lista. São três seguidos para que ao menos dois caiam no mesmo segundo.
+test('backups no mesmo segundo aparecem todos na lista', async ({ abrir }) => {
+  const a = await abrir()
+  const j = a.janela
+  await criarServidorPelaTela(j, 'Servidor Rapido', MC)
+  const mundo = join(pastaServidor(a.pasta, 'Servidor Rapido'), 'world')
+  mkdirSync(mundo, { recursive: true })
+  writeFileSync(join(mundo, 'level.dat'), 'original')
+  const nomes = await j.evaluate(async () => {
+    const feitos: string[] = []
+    for (let i = 0; i < 3; i++) {
+      const r = await window.api.fazerBackup()
+      if (r.ok && r.valor) feitos.push(r.valor)
+    }
+    return feitos
+  })
+  expect(nomes).toHaveLength(3)
+  for (const n of nomes) expect(n).toMatch(/^\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d(-\d)?\.zip$/)
+  await pagina(j, 'Cópias de segurança')
+  await expect(j.getByRole('button', { name: 'Restaurar', exact: true })).toHaveCount(3)
 })

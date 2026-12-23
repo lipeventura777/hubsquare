@@ -58,12 +58,10 @@ import { BotaoAtualizarTudo } from './AtualizarTudo'
 import { IconeProjeto } from './TelaMods'
 import {
   BarraDeBusca,
-  CardProjeto,
   EsqueletoDeCards,
   Etiqueta,
   EtiquetasDeFiltro,
   GrupoFiltro,
-  ListaDeCards,
   PainelDeFiltros,
   usePreferencia
 } from './partesExplorar'
@@ -80,6 +78,9 @@ const NOMES_FONTE: Record<FonteInstalado, string> = {
 }
 
 type Ordem = 'nome' | 'data' | 'tamanho'
+
+// Colunas da lista do Conteúdo: Ligado, seleção e ícone, Nome, Versão, Fonte, Atualização e menu.
+const COLUNAS_CONTEUDO = '4.5rem 5.75rem minmax(0,1fr) 8rem 7.5rem 8.5rem 3rem'
 const ORDENS: { valor: Ordem; rotulo: string }[] = [
   { valor: 'nome', rotulo: t('instalados.nome') },
   { valor: 'data', rotulo: t('instalados.dataDeInstalacao') },
@@ -192,7 +193,12 @@ export function Instalados({
   filtroInicial?: FiltroConteudo
   // com a etiqueta Atualizações: versões e "Baixe pelo site"; cada nome abre o painel do mod.
   // `mudancas` cresce a cada ação feita aqui, para a lista se reler.
-  painelAtualizacoes?: (abrir: (arquivo: string) => void, mudancas: number) => React.ReactNode
+  // aoMudar (Passo 72): o que a aba Atualizações fizer relê esta lista também.
+  painelAtualizacoes?: (
+    abrir: (arquivo: string) => void,
+    mudancas: number,
+    aoMudar: () => Promise<void>
+  ) => React.ReactNode
 }): React.JSX.Element {
   const api = useApi()
   const ligado = estado !== 'desligado'
@@ -682,19 +688,6 @@ export function Instalados({
     return c.frase
   }
 
-  const linha = (i: ItemInstalado): string =>
-    [
-      i.versao ??
-        (i.categoria === 'outros'
-          ? t('instalados.instaladoManualmente')
-          : t('instalados.semVersao')),
-      NOMES_FONTE[i.fonte],
-      i.tamanho !== null && tamanho(i.tamanho),
-      i.data && dataHora(i.data)
-    ]
-      .filter(Boolean)
-      .join(' · ')
-
   // ---------- Diálogo de remoção ----------
 
   const alvos = confirmar ?? []
@@ -1115,7 +1108,11 @@ export function Instalados({
           className="flex min-w-0 flex-1 scroll-mt-4 flex-col gap-3 outline-none focus-visible:rounded-(--raio-item) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-destaque"
         >
           {filtro === 'atualizacoes' &&
-            painelAtualizacoes?.((arquivo) => setModAberto(`extras:${arquivo}`), mudancas)}
+            painelAtualizacoes?.(
+              (arquivo) => setModAberto(`extras:${arquivo}`),
+              mudancas,
+              depoisDeMudar
+            )}
           {visiveis.length > 0 && (
             <TopoDaLista
               pagina={pagina}
@@ -1212,47 +1209,114 @@ export function Instalados({
               }
             />
           ) : (
-            <ListaDeCards vista="lista">
-              {naPagina.map((i) => (
-                <CardProjeto
-                  key={i.chave}
-                  icone={i.icone}
-                  titulo={i.titulo}
-                  linha={linha(i)}
-                  descricao={i.nota || fraseNoJogo(i) || detalheDoCard(i)}
-                  vista="lista"
-                  aoAbrir={() =>
+            // Passo 74b (Bancada 95): lista com cabeçalho. Ligado (o interruptor), seleção e ícone,
+            // nome com a descrição numa linha, versão, fonte, atualização e o menu da linha.
+            <div className="poco flex flex-col">
+              <div className="cab-95" style={{ gridTemplateColumns: COLUNAS_CONTEUDO }}>
+                <span>{t('instalados.colunaLigado')}</span>
+                <span aria-hidden="true" />
+                <span>{t('instalados.colunaNome')}</span>
+                <span>{t('instalados.colunaVersao')}</span>
+                <span>{t('instalados.colunaFonte')}</span>
+                <span>{t('instalados.colunaAtualizacao')}</span>
+                <span aria-hidden="true" />
+              </div>
+              <ul aria-label={t('instalados.colunaNome')}>
+                {naPagina.map((i) => {
+                  const abrir = (): void =>
                     i.chave.startsWith('extras:')
                       ? setModAberto(i.chave)
                       : i.projetoId
                         ? abrirItem(i)
                         : undefined
-                  }
-                  etiquetas={etiquetas(i)}
-                  selecao={
-                    podeSelecionar(i)
-                      ? { marcada: selecionados.has(i.chave), aoMudar: (v) => marcar(i, v) }
-                      : undefined
-                  }
-                  acoes={
-                    <>
-                      {situacaoDe(i)}
-                      {i.chave.startsWith('extras:') && i.pendente !== 'instalar' && (
-                        <Interruptor
-                          ligado={i.ativo}
-                          rotulo={`${i.titulo}: ${i.ativo ? t('instalados.ativo') : t('instalados.desativado2')}`}
-                          disabled={
-                            ocupado || i.removerAoDesligar || (i.doServidor && !i.removivel)
-                          }
-                          aoMudar={(v) => alternar(i, v)}
-                        />
-                      )}
-                      {menuDaLinha(i)}
-                    </>
-                  }
-                />
-              ))}
-            </ListaDeCards>
+                  const versao =
+                    i.versao ??
+                    (i.categoria === 'outros'
+                      ? t('instalados.instaladoManualmente')
+                      : t('instalados.semVersao'))
+                  // A linha de antes (versão · fonte · tamanho · data) segue no nome do botão, para
+                  // o leitor de tela ler o item inteiro.
+                  const linha = [
+                    versao,
+                    NOMES_FONTE[i.fonte],
+                    i.tamanho !== null && tamanho(i.tamanho),
+                    i.data && dataHora(i.data)
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                  const detalhe = [
+                    i.nota || fraseNoJogo(i) || detalheDoCard(i),
+                    i.tamanho !== null && tamanho(i.tamanho),
+                    i.data && dataHora(i.data)
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                  return (
+                    <li
+                      key={i.chave}
+                      className={`linha-95 anim-item ${comEstado(i) && !i.ativo ? 'text-texto-suave' : ''}`}
+                      style={{ gridTemplateColumns: COLUNAS_CONTEUDO }}
+                    >
+                      <span className="flex">
+                        {i.chave.startsWith('extras:') && i.pendente !== 'instalar' ? (
+                          <Interruptor
+                            ligado={i.ativo}
+                            rotulo={`${i.titulo}: ${i.ativo ? t('instalados.ativo') : t('instalados.desativado2')}`}
+                            disabled={
+                              ocupado || i.removerAoDesligar || (i.doServidor && !i.removivel)
+                            }
+                            aoMudar={(v) => alternar(i, v)}
+                          />
+                        ) : (
+                          '-'
+                        )}
+                      </span>
+                      <span className="flex items-center gap-2">
+                        {podeSelecionar(i) && (
+                          <CaixaSelecao
+                            marcada={selecionados.has(i.chave)}
+                            aoMudar={(v) => marcar(i, v)}
+                          >
+                            <span className="sr-only">
+                              {t('partesExplorar.selecionar', { titulo: i.titulo })}
+                            </span>
+                          </CaixaSelecao>
+                        )}
+                        <IconeProjeto url={i.icone} titulo={i.titulo} tam={32} />
+                      </span>
+                      <div className="min-w-0 py-1.5">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={abrir}
+                            title={i.titulo}
+                            className="min-w-0 truncate text-left text-corpo font-semibold passar:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque"
+                          >
+                            <span>{i.titulo}</span>
+                            <span className="sr-only"> {linha}</span>
+                          </button>
+                          <span className="flex shrink-0 items-center gap-1">{etiquetas(i)}</span>
+                        </div>
+                        {detalhe && (
+                          <p className="truncate text-meta opacity-85" title={detalhe}>
+                            {detalhe}
+                          </p>
+                        )}
+                      </div>
+                      <span
+                        className="truncate text-corpo tabular-nums"
+                        title={i.versao ?? undefined}
+                      >
+                        {versao}
+                      </span>
+                      <span className="truncate text-corpo">{NOMES_FONTE[i.fonte]}</span>
+                      <span className="flex">{situacaoDe(i)}</span>
+                      <span className="flex justify-end">{menuDaLinha(i)}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
           )}
           <BarraDePaginas
             pagina={pagina}

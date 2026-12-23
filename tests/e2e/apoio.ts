@@ -177,6 +177,12 @@ async function abrirApp(
         setImmediate(() => stdout.end(saida))
         return filho
       }
+      // Passo 73: o "java.exe -version" do Java recém-baixado. O do teste é um arquivo falso.
+      if (/java\.exe$/i.test(cmd) && args.join(' ') === '-version') {
+        const filho = new EventEmitter()
+        setImmediate(() => filho.emit('close', 0))
+        return filho
+      }
       // Instalador de Forge/NeoForge falso (passo 40): só quando o teste pede (instaladorFalso).
       // O java.exe recebe "--installClient <.minecraft>": a versão pronta e o perfil que o
       // instalador de verdade cria no launcher são escritos aqui, e a saída é 0.
@@ -503,7 +509,15 @@ export async function irParaRota(j: Page, rota: Rota): Promise<void> {
     await j.locator('[data-testid="abrir-servidor"][data-ativo]').click()
   }
   if (r.pagina === 'Instalação') {
-    await j.locator('[data-testid="abrir-item"]').first().click()
+    // Passo 74: abre a instalação lembrada, como a antiga página Jogar (a escolhida ou a primeira).
+    const lembrada = await j.evaluate(() => localStorage.getItem('hubsquare:instalacaoEscolhida'))
+    const cartao = j.locator(`[data-testid="cartao-instalacao"][data-id="${lembrada}"]`)
+    await j.locator('[data-testid="abrir-item"]').first().waitFor()
+    await (
+      lembrada && (await cartao.count())
+        ? cartao.getByTestId('abrir-item')
+        : j.locator('[data-testid="abrir-item"]').first()
+    ).click()
   }
   if (r.pagina === 'Explorar') {
     if (r.aba === 'servidor') {
@@ -511,7 +525,8 @@ export async function irParaRota(j: Page, rota: Rota): Promise<void> {
         j.getByTestId('cartao-destino').getByText('Servidor', { exact: true })
       ).toBeVisible()
     }
-  } else if (r.aba) {
+    // Passo 75: o Visual tem uma divisão só (Skins), sem chip no cabeçalho.
+  } else if (r.aba && r.pagina !== 'Visual') {
     await j.getByTestId('cabecalho-pagina').locator(`[data-aba="${r.aba}"]`).click()
   }
   if (r.secao && r.pagina !== 'Explorar') {
@@ -538,11 +553,11 @@ export async function visitarTelas(
     { pagina: 'Início' },
     { pagina: 'Servidores' },
     { pagina: 'Servidor' },
-    { pagina: 'Jogar' },
     { pagina: 'Instalações' },
     { pagina: 'Instalação' },
     { pagina: 'Explorar', aba: 'jogo' },
     { pagina: 'Explorar', aba: 'servidor' },
+    { pagina: 'Visual' },
     { pagina: 'Configurações' }
   ]
   const nomes = (seletor: string, atributo: string): Promise<string[]> =>
@@ -583,7 +598,10 @@ export async function visitarTelas(
 export const area = async (j: Page, nome: 'ServSquare' | 'PlaySquare'): Promise<void> => {
   const a = nome === 'PlaySquare' ? 'play' : 'serv'
   areaDaJanela.set(j, a)
-  await irParaRota(j, a === 'play' ? { pagina: 'Jogar' } : { pagina: 'Servidor' })
+  await irParaRota(
+    j,
+    a === 'play' ? { pagina: 'Instalação', aba: 'Visão geral' } : { pagina: 'Servidor' }
+  )
 }
 // Dono e amigo como duas instâncias no mesmo runner do GitHub: o app do amigo não recebe a resposta
 // do servidor do convite (conexão e fetch funcionam fora do fluxo; causa no runner ainda aberta,
@@ -602,6 +620,19 @@ export const pagina = async (j: Page, nome: string, aba?: string): Promise<void>
   await j.locator('[data-nav="Início"]').waitFor()
   const semItem = !(await j.locator(`[data-nav="${itemAtivo(completarRota(r))}"]`).count())
   return irParaRota(j, r.pagina === 'Início' || semItem ? deAntigo(outra, nome, aba) : r)
+}
+
+// Passo 74: a antiga fileira "Suas instalações" do Jogar virou a grade de Instalações. Abre a
+// instalação pelo cartão e espera a Visão geral com o JOGAR.
+export async function abrirInstalacao(j: Page, nome: string | RegExp): Promise<void> {
+  await j.locator('[data-nav="Instalações"]').click()
+  await j
+    .getByTestId('cartao-instalacao')
+    .filter({ hasText: nome })
+    .first()
+    .getByTestId('abrir-item')
+    .click()
+  await expect(j.getByTestId('destaque-jogar')).toBeVisible()
 }
 
 export const pastaServidor = (raiz: string, nome: string): string =>

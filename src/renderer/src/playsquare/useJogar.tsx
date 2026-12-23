@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- módulo do hook; os diálogos são internos */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type {
   ErroTela,
   EstadoConviteInstalacao,
@@ -33,6 +33,75 @@ export const desatualizada = (i: Instalacao): boolean =>
   (!!i.convite && i.convite.versaoDisponivel > i.convite.versaoAplicada) ||
   (i.instalada && i.atualizar)
 
+// Passo 74: qual instalação tem um JOGAR em curso, fora do componente que o começou. A Visão geral
+// de cada instalação é montada de novo ao trocar de instalação; com isto o andamento continua à
+// vista e o JOGAR das outras fica parado até ele terminar, como na antiga página Jogar.
+let emAndamento: string | null = null
+const ouvintes = new Set<() => void>()
+function marcarAndamento(id: string | null): void {
+  emAndamento = id
+  ouvintes.forEach((f) => f())
+}
+export function useJogoEmAndamento(): string | null {
+  return useSyncExternalStore(
+    (f) => {
+      ouvintes.add(f)
+      return () => ouvintes.delete(f)
+    },
+    () => emAndamento
+  )
+}
+
+// Passo 74b (E3): o diálogo do fim do JOGAR mora fora da tela que o começou. Se a pessoa troca de
+// página no meio do JOGAR, o resultado aparece onde ela estiver; um só diálogo no app inteiro
+// (DialogoDoJogar, montado uma vez no App).
+// erro: a tela que começou já fechou (a pessoa trocou de página), então o erro aparece aqui.
+type FimDoJogar =
+  | { i: Instalacao; r: ResultadoJogar; tentar: (opcoes?: OpcoesJogar) => void }
+  | { i: Instalacao; erro: ErroTela }
+let fim: FimDoJogar | null = null
+const ouvintesDoFim = new Set<() => void>()
+function mostrarFim(novo: FimDoJogar | null): void {
+  fim = novo
+  ouvintesDoFim.forEach((f) => f())
+}
+
+export function DialogoDoJogar(): React.JSX.Element | null {
+  const atual = useSyncExternalStore(
+    (f) => {
+      ouvintesDoFim.add(f)
+      return () => ouvintesDoFim.delete(f)
+    },
+    () => fim
+  )
+  if (!atual) return null
+  if ('erro' in atual)
+    return (
+      <Dialogo
+        aberto
+        titulo={t('useJogar.oJogoNaoAbriu')}
+        aoCancelar={() => mostrarFim(null)}
+        rotuloCancelar={null}
+        acao={{ rotulo: t('useJogar.ok'), aoClicar: () => mostrarFim(null) }}
+      >
+        <MensagemErro erro={atual.erro} />
+      </Dialogo>
+    )
+  return (
+    <DialogoJogar
+      key={atual.i.id}
+      i={atual.i}
+      r={atual.r}
+      aoFechar={() => mostrarFim(null)}
+      aoTentar={(opcoes) => {
+        mostrarFim(null)
+        atual.tentar(opcoes)
+      }}
+      aoAbrirPasta={() => void window.api.abrirPastaInstalacao(atual.i.id)}
+    />
+  )
+}
+
 export function useJogar(aoTerminar: () => Promise<void>): {
   // ligar: "Ligar servidor e jogar" (só o dono); o JOGAR normal nunca liga o servidor.
   // modo: "instalar" só monta a pasta (Correção P1); "ligar" é o Ligar servidor e jogar do dono.
@@ -45,13 +114,14 @@ export function useJogar(aoTerminar: () => Promise<void>): {
   const [ocupado, setOcupado] = useState<string | null>(null)
   const [progresso, setProgresso] = useState<Progresso | null>(null)
   const [erro, setErro] = useState<ErroTela | null>(null)
-  const [aberto, setAberto] = useState<{
-    i: Instalacao
-    r: ResultadoJogar
-    opcoes?: OpcoesJogar
-    modo: ModoJogar
-  } | null>(null)
   useEffect(() => window.api.aoProgredir(setProgresso), [])
+  const montado = useRef(true)
+  useEffect(() => {
+    montado.current = true
+    return () => {
+      montado.current = false
+    }
+  }, [])
 
   async function jogar(
     i: Instalacao,
@@ -59,6 +129,7 @@ export function useJogar(aoTerminar: () => Promise<void>): {
     modo: ModoJogar = 'jogar'
   ): Promise<void> {
     setOcupado(i.id)
+    marcarAndamento(i.id)
     setProgresso(null)
     setErro(null)
     try {
@@ -68,28 +139,25 @@ export function useJogar(aoTerminar: () => Promise<void>): {
           : modo === 'ligar'
             ? await window.api.ligarServidorEJogar(i.id, opcoes)
             : await window.api.jogar(i.id, opcoes)
-      if (!r.ok) setErro(r.erro)
-      else setAberto({ i, r: r.valor, opcoes, modo })
+      if (!r.ok) {
+        if (montado.current) setErro(r.erro)
+        else mostrarFim({ i, erro: r.erro })
+      } else
+        mostrarFim({
+          i,
+          r: r.valor,
+          // As respostas dos diálogos se somam a cada nova tentativa.
+          tentar: (mais) => void jogar(i, { ...opcoes, ...mais }, modo)
+        })
     } finally {
       setOcupado(null)
+      marcarAndamento(null)
       await aoTerminar()
     }
   }
 
-  const dialogo = aberto && (
-    <DialogoJogar
-      i={aberto.i}
-      r={aberto.r}
-      aoFechar={() => setAberto(null)}
-      aoTentar={(opcoes) => {
-        const a = aberto
-        setAberto(null)
-        void jogar(a.i, { ...a.opcoes, ...opcoes }, a.modo)
-      }}
-      aoAbrirPasta={() => void window.api.abrirPastaInstalacao(aberto.i.id)}
-    />
-  )
-  return { jogar, ocupado, progresso, erro, dialogo }
+  // O diálogo do fim é o DialogoDoJogar do App (um só); o campo fica para as telas que o usam.
+  return { jogar, ocupado, progresso, erro, dialogo: null }
 }
 
 function DialogoJogar({

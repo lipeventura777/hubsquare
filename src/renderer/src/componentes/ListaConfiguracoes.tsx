@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { ListaDeSecoes } from '../estrutura/CabecalhoPagina'
 import { IconeOk } from '../icones'
+import type { NomeIcone } from '../icones/formas'
+import { Janela } from './Janela'
 import { t, tNome } from '../../../shared/i18n'
 import { LinhaContexto, SalvoContexto } from './contextosConfiguracoes'
 
@@ -15,6 +17,7 @@ export function PaginaDeConfiguracoes({
   aoEscolher,
   marcas,
   divisoes,
+  janela,
   children
 }: {
   rotulo: string
@@ -23,6 +26,13 @@ export function PaginaDeConfiguracoes({
   aoEscolher: (s: string) => void
   marcas?: Partial<Record<string, React.ReactNode>>
   divisoes?: React.ReactNode // abas de dentro das seções que são fluxos (Conexão, Integrações)
+  // Passo 74 (Bancada 95): numa janela, com "Título / Seção" e o Salvo na barra de título.
+  janela?: {
+    icone: React.ReactNode
+    titulo: string
+    icones?: Partial<Record<string, NomeIcone>>
+    status?: React.ReactNode
+  }
   children: React.ReactNode
 }): React.JSX.Element {
   const titulo = useId()
@@ -36,16 +46,37 @@ export function PaginaDeConfiguracoes({
   }, [ativa])
   useEffect(() => () => clearTimeout(relogio.current), [])
   const salvo = salvoEm !== null && salvoEm === (ativa ?? '')
+  const aviso = (
+    <span
+      role="status"
+      data-testid="salvo"
+      className={`flex items-center gap-1 transition-opacity duration-(--dur-base) ${janela ? 'text-meta font-semibold' : 'text-secundario text-texto-suave'} ${salvo ? 'opacity-100' : 'opacity-0'}`}
+    >
+      {salvo && (
+        <>
+          <IconeOk className={`h-4 w-4 ${janela ? '' : 'text-sucesso'}`} />
+          {t('configuracoes.salvo')}
+        </>
+      )}
+    </span>
+  )
 
-  return (
+  const pagina = (
     <div className="@container/config flex min-h-0 flex-1 flex-col">
-      <div className="coluna-pagina flex min-h-0 flex-1 flex-col gap-4 pt-6 @min-[56rem]/config:flex-row @min-[56rem]/config:gap-8">
+      <div
+        className={`flex min-h-0 flex-1 flex-col gap-4 @min-[56rem]/config:flex-row ${
+          janela
+            ? 'px-1 pt-1 @min-[56rem]/config:gap-[1.4667rem]'
+            : 'coluna-pagina pt-6 @min-[56rem]/config:gap-8'
+        }`}
+      >
         <ListaDeSecoes
           rotulo={rotulo}
           secoes={secoes}
           ativa={ativa}
           aoEscolher={aoEscolher}
           marcas={marcas}
+          icones={janela?.icones}
         />
         <section
           role="tabpanel"
@@ -53,23 +84,24 @@ export function PaginaDeConfiguracoes({
           data-testid="coluna-formulario"
           className="flex min-h-0 min-w-0 flex-1 flex-col [--largura-pagina:var(--largura-formulario)] [--margem-pagina:0px]"
         >
-          <div className="flex max-w-(--largura-formulario) items-baseline gap-4 border-b border-borda pb-3">
-            <h2 id={titulo} className="min-w-0 flex-1 text-secao font-bold">
-              {tNome(ativa ?? '')}
-            </h2>
-            <span
-              role="status"
-              data-testid="salvo"
-              className={`flex items-center gap-1 text-secundario text-texto-suave transition-opacity duration-(--dur-base) ${salvo ? 'opacity-100' : 'opacity-0'}`}
-            >
-              {salvo && (
-                <>
-                  <IconeOk className="h-4 w-4 text-sucesso" />
-                  {t('configuracoes.salvo')}
-                </>
-              )}
-            </span>
-          </div>
+          {janela ? (
+            <div className="flex max-w-(--largura-formulario) flex-col gap-2.5 pb-1">
+              <h2
+                id={titulo}
+                className="font-(family-name:--fonte-titulo) text-titulo leading-none font-normal"
+              >
+                {tNome(ativa ?? '')}
+              </h2>
+              <div className="sulco-95" />
+            </div>
+          ) : (
+            <div className="flex max-w-(--largura-formulario) items-baseline gap-4 border-b border-borda pb-3">
+              <h2 id={titulo} className="min-w-0 flex-1 text-secao font-bold">
+                {tNome(ativa ?? '')}
+              </h2>
+              {aviso}
+            </div>
+          )}
           {divisoes && <div className="pt-4">{divisoes}</div>}
           <SalvoContexto.Provider value={avisar}>
             <div key={ativa} className="flex min-h-0 flex-1 flex-col">
@@ -79,6 +111,19 @@ export function PaginaDeConfiguracoes({
         </section>
       </div>
     </div>
+  )
+  if (!janela) return pagina
+  return (
+    <Janela
+      icone={janela.icone}
+      titulo={janela.titulo}
+      trilha={tNome(ativa ?? '')}
+      canto={aviso}
+      status={janela.status}
+      corpo="flex flex-col px-3.5 py-4"
+    >
+      {pagina}
+    </Janela>
   )
 }
 

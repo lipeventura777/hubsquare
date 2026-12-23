@@ -34,7 +34,7 @@ test('abre e troca entre ServSquare e PlaySquare', async ({ abrir }) => {
   // Na primeira abertura só existe o assistente; as áreas aparecem com um servidor criado.
   await criarServidorPelaTela(j, 'Servidor Teste')
   await area(j, 'PlaySquare')
-  await expect(j.locator('[data-nav="Jogar"]')).toHaveAttribute('aria-current', 'page')
+  await expect(j.locator('[data-nav="Instalações"]')).toHaveAttribute('aria-current', 'page')
   await area(j, 'ServSquare')
   await expect(j.locator('[data-nav="Servidores"]')).toHaveAttribute('aria-current', 'page')
 })

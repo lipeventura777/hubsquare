@@ -8,7 +8,7 @@ import { BIOMAS } from '../../src/shared/tipos'
 // situação, e mede a CPU do processo da tela e da GPU (app.getAppMetrics do Electron).
 // Pausado = janela minimizada (o mesmo caminho da pausa de verdade).
 
-// Os doze biomas (Fase V6: os sete novos também estão vivos).
+// Os treze biomas (Fase V6: os sete novos também estão vivos).
 const SITUACOES = [
   { nome: 'completa', prefs: { animacaoFundo: 'completa', vidroLeve: false } },
   { nome: 'completa + vidro leve', prefs: { animacaoFundo: 'completa', vidroLeve: true } },

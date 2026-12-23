@@ -15,7 +15,7 @@ const TELAS: Rota[] = [
   { pagina: 'Servidor', aba: 'Jogadores' },
   { pagina: 'Servidor', aba: 'Configurações' },
   { pagina: 'Instalações' },
-  { pagina: 'Jogar' },
+  { pagina: 'Instalação', aba: 'Visão geral' },
   { pagina: 'Explorar' },
   { pagina: 'Configurações', secao: 'Aparência' }
 ]

@@ -11,6 +11,7 @@ O HubSquare é um app de desktop que roda no seu PC. Ele **não tem conta própr
 Tudo fica no seu computador, nestas pastas:
 
 - `%APPDATA%\HubSquare` — ajustes do app (idioma, aparência, modo do app, índice das instalações), o Java baixado, caches, logs (`logs\erros.log`), os ajustes do painel do celular (o PIN só como hash scrypt com salt) e a atualização do app já baixada (em `%LOCALAPPDATA%\hubsquare-updater`, até ser instalada).
+- `%APPDATA%\HubSquare\skins`: as skins que você guarda na página Visual (os PNGs e o índice `skins.json` com nome, modelo, origem, data e qual skin está em cada conta). Só sai do PC quando você clica em **Aplicar na conta**. As imagens das capas nunca são gravadas.
 - `Documentos\HubSquare` — seus servidores, mundos, backups e instalações do jogo.
 - `.minecraft\launcher_profiles.json` — só um perfil `hubsquare-<id>`, com backup antes.
 
@@ -45,6 +46,7 @@ O login é opcional. Ele fica em Configurações › Conta Microsoft, e só come
 - **Onde fica:** só no seu PC, em `%APPDATA%\HubSquare\conta`, junto com o perfil e a cabeça da skin, tudo cifrado pela proteção do próprio Windows para o seu usuário (DPAPI, pelo safeStorage do Electron). Se o Windows não deixar cifrar, nada é guardado e você entra de novo na próxima vez. Os tokens nunca vão para logs, para o `erros.log` nem para o relatório de erro.
 - **Para quem vai:** para a Microsoft, o Xbox e a Mojang, para fazer o login e ler o perfil. Quando o JOGAR abre o jogo direto, o token do Minecraft também vai para o próprio jogo, no seu PC, nos argumentos que o abrem (é assim que o jogo sabe quem é você). Ele nunca é gravado em arquivo pelo app. Nada vai para quem desenvolve o HubSquare.
 - **Arquivos do jogo:** no JOGAR direto, o jogo, as bibliotecas, os sons e as traduções vêm só dos servidores oficiais da Mojang e dos loaders (Fabric, Forge e NeoForge), com o hash conferido, e ficam em `%APPDATA%\HubSquare\minecraft`. O app não redistribui nenhum desses arquivos.
+- **Página Visual (skins e capas):** com a conta conectada, **Aplicar na conta** envia o PNG da skin escolhida e o modelo do braço para a Mojang (`api.minecraftservices.com`), com o token do Minecraft só no cabeçalho do pedido, e depois lê o perfil para conferir. Trocar ou esconder a capa e **Voltar para a skin padrão** também vão para lá. **Copiar de um jogador** manda só o nome digitado para `api.mojang.com` e o UUID dele para `sessionserver.mojang.com`, e baixa a skin de `textures.minecraft.net`; isso não precisa de conta. Nada disso acontece sozinho, e nada vai para quem desenvolve o HubSquare.
 - **Como apagar:** clique em **Sair**. Isso apaga a pasta com tudo dentro, inclusive a skin. Desinstalar o app não apaga essa pasta, então saia antes se quiser que ela suma.
 
 ## Entre você e seus amigos

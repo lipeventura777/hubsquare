@@ -138,7 +138,7 @@ test('instalação: trocar a versão e o loader recalcula o outro; a instalaçã
   // Só as versões que o projeto publicou, com a indicada marcada.
   await mc.click()
   await expect(j.getByRole('option')).toHaveCount(2)
-  await expect(j.getByRole('option', { name: /indicada/ })).toHaveCount(1)
+  await expect(j.getByRole('option', { name: /do mod/ })).toHaveCount(1)
   await j.keyboard.press('Escape')
 
   // Forge só existe na versão velha: trocar o loader leva a versão junto.

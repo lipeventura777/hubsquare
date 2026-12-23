@@ -123,6 +123,31 @@ for (const tema of TEMAS) {
         ALVO_TEXTO
       )
     }
+    // Passo 74 (Bancada 95): item aberto e barra de título (--sel-texto sobre --sel), o botão
+    // âmbar (--sobre-prim sobre --prim) e o texto dentro do poço (campos e listas afundados).
+    conferir(
+      '--sel-texto sobre --sel',
+      contraste(solida(t, '--sel-texto'), solida(t, '--sel')),
+      ALVO_TEXTO
+    )
+    conferir(
+      '--sobre-prim sobre --prim',
+      contraste(solida(t, '--sobre-prim'), solida(t, '--prim')),
+      ALVO_TEXTO
+    )
+    {
+      const k = cor(t['--poco'])
+      const pocos = sup.superficie.map((s) => misturar(k.rgb, k.alfa, s))
+      for (const tx of ['--texto', '--texto-suave', '--play', '--sucesso', '--perigo'])
+        conferir(`${tx} sobre --poco`, pior(solida(t, tx), pocos), ALVO_TEXTO)
+      conferir(
+        '--borda-campo sobre --poco',
+        pior(solida(t, '--borda-campo'), pocos),
+        ALVO_NAO_TEXTO
+      )
+      // Interruptor ligado (Passo 74): a alça no tom do poço sobre o trilho em --play.
+      conferir('alça (--poco) sobre --play', pior(solida(t, '--play'), pocos), ALVO_NAO_TEXTO)
+    }
     // Console e editores (sempre escuros): o texto branco e o INFO.
     const consoles = sup.superficie.map((s) => {
       const k = cor(t['--console'])

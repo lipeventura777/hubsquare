@@ -17,12 +17,15 @@ import { MC } from './simulado'
 // caem no lugar novo e o teclado alcança tudo.
 
 const ID = 'c'.repeat(32)
-const ITENS = ['Início', 'Servidores', 'Jogar', 'Instalações', 'Explorar', 'Configurações']
+const ITENS = ['Início', 'Servidores', 'Instalações', 'Explorar', 'Visual', 'Configurações']
 const barra = (j: Page): ReturnType<Page['locator']> => j.getByTestId('barra-lateral')
 const item = (j: Page, nome: string): ReturnType<Page['locator']> =>
   j.locator(`[data-nav="${nome}"]`)
 const titulo = (j: Page): ReturnType<Page['locator']> =>
-  j.getByTestId('cabecalho-pagina').getByRole('heading', { level: 1 })
+  // Passo 74: Início, Instalações e Configurações ficam numa janela, com o nome na barra de título.
+  j
+    .locator('[data-testid="cabecalho-pagina"], [data-testid="janela"]')
+    .getByRole('heading', { level: 1 })
 
 async function tamanho(a: AppDeTeste, w: number, h: number): Promise<void> {
   await a.app.evaluate(
@@ -99,12 +102,7 @@ test('barra lateral nos três tamanhos: recolhe sozinha, abre, recolhe e leva a 
       await item(j, nome).click()
       await expect(item(j, nome)).toHaveAttribute('aria-current', 'page')
       await expect(j.locator('[aria-current="page"][data-nav]')).toHaveCount(1)
-      if (nome === 'Jogar') {
-        // Jogar não tem cabeçalho (mockup "Jogar"): a instalação aparece no lugar.
-        await expect(j.getByRole('heading', { name: 'Minha instalação' }).first()).toBeVisible()
-      } else {
-        await expect(titulo(j)).toHaveText(nome)
-      }
+      await expect(titulo(j)).toHaveText(nome)
       // Sem faixa estreita: a coluna da página ocupa o painel menos as margens, até o máximo.
       const uso = await j.evaluate(() => {
         const main = document.querySelector('main')!.getBoundingClientRect().width
@@ -243,14 +241,14 @@ test('endereços antigos e --jogar=<id> caem na página nova certa', async ({ ab
   await j.reload()
   await expect(item(j, 'Instalações')).toHaveAttribute('aria-current', 'page')
 
-  // --jogar=<id>: o app aberto pelo atalho cai no Jogar da instalação.
+  // --jogar=<id>: o app aberto pelo atalho cai na Visão geral da instalação (Passo 74).
   await a.app.close()
   const b = await abrir(
     'atalho',
     (p) => cpSync(join(a.pasta, 'appData'), join(p, 'appData'), { recursive: true }),
     [`--jogar=${ID}`]
   )
-  await expect(item(b.janela, 'Jogar')).toHaveAttribute('aria-current', 'page')
+  await expect(item(b.janela, 'Instalações')).toHaveAttribute('aria-current', 'page')
   await expect(b.janela.getByRole('heading', { name: 'Minha instalação' }).first()).toBeVisible()
 })
 
@@ -320,8 +318,9 @@ test('teclado: setas nas abas e divisões deixam o foco na que ficou escolhida',
     await expect(j.locator(para)).toBeFocused()
   }
 
-  await irParaRota(j, { pagina: 'Servidor', aba: 'Console' })
-  await seta('[data-secao="Ao vivo"]', '[data-secao="Comandos"]')
+  // Passo 75: em Ao vivo a TV ocupa o lugar dos chips; as divisões com chips são as outras.
+  await irParaRota(j, { pagina: 'Servidor', aba: 'Console', secao: 'Comandos' })
+  await seta('[data-secao="Comandos"]', '[data-secao="Logs"]')
   await seta('[data-aba="Console"]', '[data-aba="Jogadores"]')
   await irParaRota(j, { pagina: 'Servidor', aba: 'Configurações', secao: 'Conexão' })
   await seta('[data-secao="playit.gg"]', '[data-secao="Radmin VPN"]')

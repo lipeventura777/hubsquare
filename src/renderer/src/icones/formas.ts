@@ -58,6 +58,9 @@ export const FORMAS = {
   conteudo: { traco: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
   captura: { traco: 'M3 7h5l2-2h4l2 2h5v13H3zM9 11h6v6H9z' },
 
+  // ---------- Área Visual (Passo 75) ----------
+  visual: { traco: 'M8 3h8l5 5-3 3-2-2v12H8V9l-2 2-3-3z' }, // camiseta: o guarda-roupa de skins
+
   // ---------- Ações ----------
   ligar: { traco: 'M7 3v18l9-9z', detalhe: 'M7 3v18l9-9z' },
   parar: { traco: 'M6 6h12v12H6z', detalhe: 'M6 6h12v12H6z' },

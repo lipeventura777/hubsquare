@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { criarServidorPelaTela, expect, pagina, pastaServidor, test } from './apoio'
@@ -39,4 +40,34 @@ test('mundos: importa um mundo e troca o mundo ativo', async ({ abrir }) => {
   await expect
     .poll(() => /^level-name=mundo-exemplo\s*$/m.test(readFileSync(propriedades, 'utf8')))
     .toBe(true)
+})
+
+// Um mundo com nome de opção do tar ("--version") sai no zip como qualquer outro. Os nomes comuns vão
+// sem "./": com ele, o Explorer do Windows mostra o zip vazio.
+test('mundos: exportar em .zip, também com nome de opção do tar', async ({ abrir }) => {
+  const a = await abrir()
+  const j = a.janela
+  await criarServidorPelaTela(j, 'Servidor Exportar', MC)
+  const servidor = pastaServidor(a.pasta, 'Servidor Exportar')
+  mkdirSync(join(a.pasta, 'saida'), { recursive: true })
+  for (const [mundo, noZip] of [
+    ['mundo-comum', 'mundo-comum/level.dat'],
+    ['--version', './--version/level.dat']
+  ]) {
+    mkdirSync(join(servidor, mundo), { recursive: true })
+    writeFileSync(join(servidor, mundo, 'level.dat'), 'level.dat de exemplo')
+    const destino = join(a.pasta, 'saida', `${mundo}.zip`)
+    await a.salvarEm(destino)
+    // O mesmo pedido do botão Exportar .zip.
+    const r = await j.evaluate((m) => window.api.exportarMundo(m), mundo)
+    expect.soft(r, mundo).toMatchObject({ ok: true, valor: true })
+    expect.soft(existsSync(destino), mundo).toBe(true)
+    if (!existsSync(destino)) continue
+    const lista = execFileSync(
+      join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe'),
+      ['-tf', destino],
+      { encoding: 'utf8' }
+    ).split(/\r?\n/)
+    expect.soft(lista, mundo).toContain(noZip)
+  }
 })

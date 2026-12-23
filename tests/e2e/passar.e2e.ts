@@ -313,3 +313,30 @@ test('passar o servidor leva o fundo: com a imagem e, sem ela, fica igual ao app
 
 const lerJsonDoZip = (zip: string, nome: string): Record<string, unknown> =>
   JSON.parse(execFileSync(TAR, ['-xOf', zip, nome], { encoding: 'utf8' }))
+
+// Nomes de mundo que o tar leria como opção: "-Cworld" sumia do pacote sem erro e "@mundo" impedia
+// de gerar o arquivo. Vão e chegam como qualquer outro.
+test('passar o servidor: mundo com nome de opção do tar vai no pacote e chega', async ({
+  abrir
+}) => {
+  soNoPc()
+  test.setTimeout(5 * 60_000)
+  const dono = await abrir('dono')
+  await criarServidorPelaTela(dono.janela, NOME, MC)
+  const pastaA = pastaServidor(dono.pasta, NOME)
+  for (const mundo of ['-Cworld', '@mundo', 'world']) {
+    mkdirSync(join(pastaA, mundo), { recursive: true })
+    writeFileSync(join(pastaA, mundo, 'level.dat'), `nivel de ${mundo}`)
+  }
+  const ida = join(dono.pasta, 'opcao.hubserver')
+  await passar(dono, 'Bia', ida)
+  const lista = execFileSync(TAR, ['-tf', ida], { encoding: 'utf8' }).split(/\r?\n/)
+  expect(lista).toEqual(
+    expect.arrayContaining(['./-Cworld/level.dat', './@mundo/level.dat', 'world/level.dat'])
+  )
+  const bia = await receberNoAssistente(abrir, 'bia', ida)
+  for (const mundo of ['-Cworld', '@mundo', 'world'])
+    expect(readFileSync(join(pastaServidor(bia.pasta, NOME), mundo, 'level.dat'), 'utf8')).toBe(
+      `nivel de ${mundo}`
+    )
+})

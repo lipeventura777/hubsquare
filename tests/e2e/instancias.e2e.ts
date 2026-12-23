@@ -44,14 +44,24 @@ test('Servidores e Conteúdo do servidor: colunas, abas, ativar, remover e Adici
   copyFileSync(arquivosFalsos().caminhoPlugin, join(plugins, 'PluginDeTeste-1.0.0.jar'))
   copyFileSync(arquivosFalsos().caminhoPlugin, join(plugins, 'OutroPlugin-1.0.0.jar'))
 
-  // A linha rica: o que é, estado, último backup (nenhum, em aviso) e tamanho.
+  // Passo 75: a linha diz o estado e o tempo (nunca ligado); o que é, o último backup (nenhum, em
+  // aviso) e o tamanho ficam no cartão Pasta do servidor, na Visão geral.
   await j.locator('[data-nav="Servidores"]').click()
   const linha = j.locator('[data-testid="linha-servidor"][data-servidor="Servidor Lista"]')
-  await expect(linha).toContainText('Plugins · 2')
-  await expect(linha.locator('[data-coluna="estado"]')).toContainText('Desligado')
-  await expect(linha.locator('[data-coluna="backup"]')).toContainText('Nenhum')
-  await expect(linha.locator('[data-coluna="tamanho"]')).toContainText(/\d.*B/)
+  await expect(linha.locator('[data-coluna="estado"]')).toHaveText(
+    'Desligado. Ainda não foi ligado'
+  )
   await expect(linha.getByRole('button', { name: 'Ligar Servidor Lista' })).toBeVisible()
+  await expect(j.getByTestId('status-servidores')).toHaveText('1 servidor.')
+
+  // Procurar filtra pelo nome (sem diferença de maiúscula); sem resultado, a lista diz isso.
+  const procurar = j.getByRole('searchbox', { name: 'Procurar' })
+  await procurar.fill('nada assim')
+  await expect(linha).toHaveCount(0)
+  await expect(j.getByText('Nenhum servidor com esse nome.')).toBeVisible()
+  await procurar.fill('LISTA')
+  await expect(linha).toBeVisible()
+  await procurar.fill('')
 
   // A página do servidor abre com as abas da ESPEC (e as setas trocam a aba).
   await linha.getByTestId('abrir-servidor').click()
@@ -65,6 +75,15 @@ test('Servidores e Conteúdo do servidor: colunas, abas, ativar, remover e Adici
     'Desempenho',
     'Configurações'
   ])
+  await j
+    .getByRole('tab', { name: /^Visão geral/ })
+    .first()
+    .click()
+  const pastaDoServidor = j.getByTestId('pasta-do-servidor')
+  await expect(pastaDoServidor.locator('[data-coluna="conteudo"]')).toContainText('Plugins · 2')
+  await expect(pastaDoServidor.locator('[data-coluna="backup"] dd')).toHaveText('Nenhum')
+  await expect(pastaDoServidor.locator('[data-coluna="backup"] dd')).toHaveClass(/text-aviso/)
+  await expect(pastaDoServidor.locator('[data-coluna="tamanho"]')).toContainText(/\d.*B/)
 
   // Conteúdo: etiquetas com contagem, interruptor e remover pelo menu, conferidos no disco.
   await pagina(j, 'Mods')
@@ -124,7 +143,8 @@ test('Instalações, página da instalação e Adicionar conteúdo na instalaç�
 
   // A página da instalação: abas da ESPEC e a ação principal no cabeçalho.
   await cartao.getByTestId('abrir-item').click()
-  await expect(j.getByRole('heading', { name: 'Meu Fabric' })).toBeVisible()
+  // Passo 74: a Visão geral repete o nome no destaque; o título da página é o h1.
+  await expect(j.getByRole('heading', { name: 'Meu Fabric', level: 1 })).toBeVisible()
   await conferirAbas(j, ['Visão geral', 'Conteúdo', 'Mundos', 'Capturas', 'Configurações'])
 
   // Conteúdo › Adicionar conteúdo: o Explorar abre com esta instalação de destino.

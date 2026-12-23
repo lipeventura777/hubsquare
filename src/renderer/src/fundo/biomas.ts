@@ -2,7 +2,7 @@ import type { CoresDaCena } from '../../../shared/logoCoresRegras'
 import type { Bioma } from '../../../shared/tipos'
 import { intervaloRaro, onda, velocidadeMaxima } from '../../../shared/movimentoRegras'
 
-// Os doze biomas (DESIGN.md seção 7): cinco animados (Fases V1 e V2) e sete parados (Fase V5,
+// Os treze biomas (DESIGN.md seção 7): cinco animados (Fases V1 e V2) e sete parados (Fase V5,
 // no fim do arquivo). Pixel art original do app,
 // desenhada em código num canvas pequeno (LARGURA × ALTURA) que a tela amplia sem suavizar.
 // Cada bioma = camadas paradas desenhadas uma vez (céu, morros, prédios), camadas que rolam
@@ -2359,7 +2359,26 @@ function pantano(): Arte {
   )
 }
 
-// ---------- Os doze ----------
+// ---------- Os treze ----------
+
+const DIA: PaletaCampo = {
+  ceu: ['#1f4e79', '#3b6a96', '#6a8fae', '#a7aeb0', '#d6b894', '#f3c88b'],
+  sol: '#ffd166',
+  solBorda: '#f4a259',
+  nuvem: '#f6e2c4',
+  nuvemSombra: '#e3c3a0',
+  morroLonge: '#3f7a52',
+  morroLongeCorpo: '#356a46',
+  grama: '#3e8e4a',
+  morro: '#2f6b3a',
+  tronco: '#5b3a1e',
+  folha: '#2e7d32',
+  folhaEscura: '#1f5e26',
+  terra: '#6b4423',
+  terraEscura: '#4a2f18',
+  polen: '#ffe8a3',
+  passaro: '#1b2a3a'
+}
 
 export const ARTE: Record<Bioma, Arte> = {
   diaClaro: campo(
@@ -2384,24 +2403,16 @@ export const ARTE: Record<Bioma, Arte> = {
     { x: 250, y: 14, lado: 26 },
     1
   ),
-  dia: campo(
+  dia: campo(DIA, { x: 226, y: 84, lado: 30 }, 4),
+  // O desenho do Dia com o céu, o sol e as nuvens nas cores da cena renderizada (Passo 78b).
+  porDoSol: campo(
     {
-      ceu: ['#1f4e79', '#3b6a96', '#6a8fae', '#a7aeb0', '#d6b894', '#f3c88b'],
-      sol: '#ffd166',
-      solBorda: '#f4a259',
-      nuvem: '#f6e2c4',
-      nuvemSombra: '#e3c3a0',
-      morroLonge: '#3f7a52',
-      morroLongeCorpo: '#356a46',
-      grama: '#3e8e4a',
-      morro: '#2f6b3a',
-      tronco: '#5b3a1e',
-      folha: '#2e7d32',
-      folhaEscura: '#1f5e26',
-      terra: '#6b4423',
-      terraEscura: '#4a2f18',
-      polen: '#ffe8a3',
-      passaro: '#1b2a3a'
+      ...DIA,
+      ceu: ['#525acd', '#9982d9', '#bc93d6', '#f194b5', '#ffc1af', '#ffe396'],
+      sol: '#fffe86',
+      solBorda: '#fff07a',
+      nuvem: '#ffc1af',
+      nuvemSombra: '#e983aa'
     },
     { x: 226, y: 84, lado: 30 },
     4
@@ -2428,6 +2439,8 @@ export const LOGO: Record<Bioma, CoresDaCena> = {
   diaClaro: { h: '#3e9b45', s: '#8fd0ff', topo: '#fff3b0', contorno: '#16283a' },
   // Pôr do sol: a grama, a borda laranja do sol e a nuvem dourada; contorno no azul do céu alto.
   dia: { h: '#3e8e4a', s: '#f4a259', topo: '#f6e2c4', contorno: '#0f2236' },
+  // As nuvens rosa, o azul do alto do céu e a luz do sol; contorno no azul bem escuro.
+  porDoSol: { h: '#e983aa', s: '#525acd', topo: '#fffe86', contorno: '#14163a' },
   noite: { h: NOITE.estrela, s: NOITE.estrela2, topo: NOITE.lua, contorno: '#0a0a20' },
   mar: { h: MAR.agua[2], s: MAR.peixe, topo: MAR.bolha, contorno: '#06283a' },
   nether: { h: NETHER.ceu[4], s: NETHER.lava, topo: NETHER.lavaBrilho, contorno: '#1f0808' },

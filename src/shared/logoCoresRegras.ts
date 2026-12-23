@@ -23,7 +23,8 @@ export interface PaletaLogo {
   direitaLetraPequena: string // S da pequena
 }
 
-// As cores de build/logo/hubsquare-logo.svg e hubsquare-logo-pequena.svg.
+// As cores da logo antiga (o cubo, até o Passo 74). A logo de hoje (os dois quadrados) não usa
+// esta paleta: as cores dela estão em marcaRegras.ts.
 export const OFICIAIS: PaletaLogo = {
   contorno: '#1e2a2f',
   topo: '#bfe3c9',

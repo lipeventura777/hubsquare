@@ -7,33 +7,37 @@ import { Flutuante } from '../componentes/Flutuante'
 import { corDaLinha, useJogadores } from './comandos'
 import { animacoesReduzidas } from '../componentes/movimento'
 import { t } from '../../../shared/i18n'
+import { useLinhasConsole } from './useLinhasConsole'
 
-const LIMITE = 5000
-
-// Junta linhas novas sem repetir as que já estão na tela (cada linha tem um número).
-function juntar(atuais: LinhaConsole[], novas: LinhaConsole[]): LinhaConsole[] {
-  const ultima = atuais.at(-1)?.n ?? -1
-  return [...atuais, ...novas.filter((l) => l.n > ultima)].slice(-LIMITE)
+// O que o console de TV (Passo 74b) muda na tela: o topo, a letra, o que aparece e o rolar.
+export interface TelaDoConsole {
+  topo: React.ReactNode
+  fonte: number // px
+  linhas: LinhaConsole[] // as que aparecem (sem as limpas e, com Só avisos, só os avisos)
+  rolarSozinho: boolean
+  vazia?: React.ReactNode // o recado quando a tela fica sem linha
 }
 
 // Console ao vivo com o campo de comando ("> ..."). O histórico fica no processo principal,
-// então trocar de aba não perde nada.
+// então trocar de aba não perde nada. Com "tv", vira a tela do console de TV (6.3.1).
 export function Console({
   estado,
-  aoErro
+  aoErro,
+  tv,
+  origem
 }: {
   estado: EstadoServidor
   aoErro: (erro: ErroTela | null) => void
+  tv?: TelaDoConsole
+  origem?: ReturnType<typeof useLinhasConsole>
 }): React.JSX.Element {
-  const [linhas, setLinhas] = useState<LinhaConsole[]>([])
+  const proprias = useLinhasConsole(!origem)
+  const { linhas: todas, ultimaDoHistorico, chegadas } = origem ?? proprias
+  const linhas = tv ? tv.linhas : todas
   const [comando, setComando] = useState('')
-  // Só as linhas que chegam depois do histórico entram com fade (seção 8).
-  const [ultimaDoHistorico, setUltimaDoHistorico] = useState(Infinity)
   const caixa = useRef<HTMLDivElement>(null)
   const noFim = useRef(true)
   const ultimoTopo = useRef(0)
-  // Horários das linhas recebidas no último segundo, para saber se estão chegando rápido demais.
-  const chegadas = useRef<number[]>([])
   // Fase 26: autocompletar (árvore de comandos da versão), histórico e favoritos.
   const jogadores = useJogadores()
   const [arvore, setArvore] = useState<{
@@ -115,30 +119,16 @@ export function Console({
     if (r.ok) setFavoritos(r.valor.favoritos)
   }
 
-  useEffect(() => {
-    const parar = window.api.aoReceberConsole((novas) => {
-      const agora = performance.now()
-      chegadas.current = [
-        ...chegadas.current.filter((t) => agora - t < 1000),
-        ...novas.map(() => agora)
-      ]
-      setLinhas((l) => juntar(l, novas))
-    })
-    window.api.lerConsole().then((c) => {
-      setUltimaDoHistorico(c.historico.at(-1)?.n ?? -1)
-      setLinhas((l) => juntar(c.historico, l))
-    })
-    return parar
-  }, [])
-
   // Rolagem automática, só se o usuário não subiu para ler linhas antigas. É suave, menos
-  // quando chegam mais de 20 linhas por segundo (aí pula direto para não ficar atrasada).
+  // quando chegam mais de 20 linhas por segundo (aí pula direto para não ficar atrasada). No
+  // console de TV, "Rolar sozinho" desligado deixa a tela parada onde está.
+  const rolar = tv?.rolarSozinho ?? true
   useLayoutEffect(() => {
     const el = caixa.current
-    if (!el || !noFim.current) return
+    if (!el || !noFim.current || !rolar) return
     const rapido = chegadas.current.length > 20 || animacoesReduzidas()
     el.scrollTo({ top: el.scrollHeight, behavior: rapido ? 'auto' : 'smooth' })
-  }, [linhas])
+  }, [linhas, rolar, chegadas])
 
   function aoRolar(): void {
     const el = caixa.current
@@ -165,15 +155,24 @@ export function Console({
   const aceita = estado === 'ligando' || estado === 'ligado'
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--raio-pequeno) border border-borda bg-console font-mono text-meta">
+    <div
+      data-console-tv={tv ? '' : undefined}
+      className={
+        tv
+          ? 'crt flex min-h-0 min-w-0 flex-1 flex-col font-mono'
+          : 'flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--raio-pequeno) border border-borda bg-console font-mono text-meta'
+      }
+      style={tv ? { fontSize: tv.fonte } : undefined}
+    >
+      {tv?.topo}
       <div
         ref={caixa}
         onScroll={aoRolar}
         role="log"
         aria-label={t('console.consoleDoServidor')}
-        className="min-h-0 flex-1 overflow-auto p-3 break-all whitespace-pre-wrap"
+        className={`min-h-0 flex-1 overflow-auto break-all whitespace-pre-wrap ${tv ? 'crt-log' : 'p-3'}`}
       >
-        <ArteHubSquare onde="console" />
+        {!tv && <ArteHubSquare onde="console" />}
         {linhas.map((l) => (
           <div
             key={l.n}
@@ -182,11 +181,16 @@ export function Console({
             {l.texto}
           </div>
         ))}
+        {tv && !linhas.length && tv.vazia}
       </div>
       <form
         ref={formulario}
         onSubmit={enviar}
-        className="flex h-10 items-center gap-2 border-t border-linha px-3 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-accent"
+        className={
+          tv
+            ? 'crt-prompt flex items-center gap-2'
+            : 'flex h-10 items-center gap-2 border-t border-linha px-3 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-accent'
+        }
       >
         {/* Sugestões e favoritos abrem na camada flutuante (acima do campo; descem se não couber). */}
         <Flutuante
@@ -294,9 +298,19 @@ export function Console({
               ))}
           </div>
         </Flutuante>
-        <span aria-hidden="true" className="text-console-muted">
+        <span aria-hidden="true" className={tv ? 'crt-ambar' : 'text-console-muted'}>
           &gt;
         </span>
+        {tv && aceita && (
+          // O cursor de bloco do terminal, logo depois do texto (some com o campo em foco).
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-[8px] left-[1.4em] overflow-hidden whitespace-pre"
+          >
+            <span className="invisible">{comando}</span>
+            <span className="crt-cursor" />
+          </span>
+        )}
         <input
           ref={campoComando}
           aria-controls={sugestoes.opcoes.length ? 'sugestoes-console' : undefined}
@@ -313,7 +327,7 @@ export function Console({
             aceita ? t('console.digiteUmComandoEAperte') : t('console.ligueOServidorParaUsar')
           }
           aria-label={t('console.comandoDoServidor')}
-          className="h-full flex-1 bg-transparent text-on-dark outline-none placeholder:text-console-muted disabled:opacity-60"
+          className={`h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-console-muted disabled:opacity-60 ${tv ? 'crt-campo' : 'text-on-dark'}`}
         />
         <button
           type="button"

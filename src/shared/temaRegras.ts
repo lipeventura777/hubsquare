@@ -39,7 +39,7 @@ export const fonteDoTemaNativo = (tema: TemaApp): 'system' | 'dark' | 'light' =>
 
 // Cor da janela antes de a tela desenhar (a mesma do --fundo; no Minecraft, a do céu do Dia).
 export const corDaJanela = (tema: TemaEfetivo): string =>
-  tema === 'claro' ? '#f3f4f6' : tema === 'escuro' ? '#0e1014' : '#6a8fae'
+  tema === 'claro' ? '#e8e6e0' : tema === 'escuro' ? '#16181a' : '#6a8fae'
 
 // ---------- Pares de contraste (conferidos em tests/contrasteTemas.test.ts) ----------
 

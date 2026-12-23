@@ -19,21 +19,22 @@ import {
 } from '../../../shared/inicioRegras'
 import { quandoFoi } from '../../../shared/instanciasRegras'
 import { data, t } from '../../../shared/i18n'
-import { Botao, Cartao, Selo } from '../componentes/ui'
+import { Botao } from '../componentes/ui'
 import { MensagemErro } from '../componentes/MensagemErro'
-import { IconeDoServidor } from '../componentes/IconeDoServidor'
 import { BarraProgresso, Esqueleto } from '../componentes/movimento'
-import { IconeAtencao, IconeCopiar } from '../icones'
+import { Icone, IconeAtencao, IconeCopiar, IconeInstalacoes, IconeServidor } from '../icones'
 import { useEstadoServidor } from '../servidor/comandos'
 import { useEnderecoAtivo } from '../conexao/useEnderecoAtivo'
 import { useJogar } from '../playsquare/useJogar'
 import { precisaInstalar, rotuloInstalar } from '../playsquare/Instalar'
 import { Capa } from '../componentes/CapaInstalacao'
-import { CabecalhoPagina } from './CabecalhoPagina'
+import { Janela } from '../componentes/Janela'
 import { irPara, irParaRota } from './navegar'
 
 // Passo 61: o Início diz o que fazer agora: continuar jogando, o seu servidor, o que precisa de
 // atenção e, na primeira vez, por onde começar. Só dados que as outras telas já calculam.
+// Passo 74 (Bancada 95): numa janela; à esquerda o Continuar jogando com a cena e o JOGAR, à
+// direita os servidores em lista, o que precisa de atenção e o Começar algo novo.
 
 // Uma fonte de dados: carregando (undefined), pronta ou com erro. Erro não é o mesmo que vazio.
 function useFonte<T>(
@@ -153,43 +154,68 @@ export function TelaInicio({
     instalacoes: novidades.instalacoes?.itens ?? [],
     agora
   })
-  // Sem servidor ou sem instalação, começar vem primeiro; faltando só a conta, vai para o fim.
-  const comecoNoTopo = passos.includes('servidor') || passos.includes('instalacao')
   const comeco = passos.length > 0 && <Comece passos={passos} aoCriarServidor={aoCriarServidor} />
   const falhas = [
     { erro: instalacoes.erro, texto: t('inicio.falhaInstalacoes'), de: instalacoes },
     { erro: servidores.erro, texto: t('inicio.falhaServidor'), de: servidores },
     { erro: conta.erro, texto: t('inicio.falhaConta'), de: conta }
   ].filter((f) => f.erro)
+  const ligados = servidores.dado?.filter((s) => s.ativo && estado === 'ligado').length ?? 0
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto">
-      <div className="coluna-pagina flex flex-col gap-8 pb-8">
-        <CabecalhoPagina titulo={t('inicio.titulo')} detalhe={t('inicio.frase')} />
-        {falhas.map((f) => (
-          <Falha key={f.texto} texto={f.texto} erro={f.erro!} aoTentar={f.de.recarregar} />
-        ))}
-        {comecoNoTopo && comeco}
-        {instalacoes.dado === undefined && !instalacoes.erro && <Esqueleto linhas={3} />}
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,26rem),1fr))] gap-6 empty:hidden">
-          {ultima && <Continuar instalacao={ultima} aoMudar={instalacoes.recarregar} />}
-          {ativo && <SeuServidor servidor={ativo} aoAbrir={aoAbrirServidor} />}
+    <Janela
+      icone={<Icone nome="inicio" />}
+      titulo={t('inicio.titulo')}
+      canto={t('inicio.frase')}
+      corpo="flex flex-col gap-3 px-3 py-3.5"
+      status={
+        <>
+          <span className="flex-1">
+            {amigo
+              ? t('inicio.statusInstalacoes', { count: instalacoes.dado?.length ?? 0 })
+              : t(ligados ? 'inicio.status' : 'inicio.statusNenhum', {
+                  count: ligados,
+                  instalacoes: t('inicio.statusInstalacoes', {
+                    count: instalacoes.dado?.length ?? 0
+                  })
+                })}
+          </span>
+          <span>
+            {novidades.versaoDoApp
+              ? t('inicio.versaoNovaDoApp', { versao: novidades.versaoDoApp })
+              : t('inicio.appEmDia')}
+          </span>
+        </>
+      }
+    >
+      {falhas.map((f) => (
+        <Falha key={f.texto} texto={f.texto} erro={f.erro!} aoTentar={f.de.recarregar} />
+      ))}
+      {instalacoes.dado === undefined && !instalacoes.erro && <Esqueleto linhas={3} />}
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-3">
+        <div className="flex min-h-0 flex-col gap-2.5">
+          {ultima ? <Continuar instalacao={ultima} aoMudar={instalacoes.recarregar} /> : comeco}
         </div>
-        {(atencao.length > 0 || novidades.instalacoes?.falhou) && (
-          <Atencao
-            // O aviso de "não deu para conferir" também conta nas 5 linhas.
-            itens={
-              novidades.instalacoes?.falhou ? atencao.slice(0, MAXIMO_DE_ATENCAO - 1) : atencao
-            }
-            agora={agora}
-            estadoDoAtivo={estado}
-            semConferir={!!novidades.instalacoes?.falhou}
-            aoConferir={novidades.conferirDeNovo}
-          />
-        )}
-        {!comecoNoTopo && comeco}
+        <div className="flex min-h-0 flex-col gap-2.5">
+          {!amigo && servidores.dado && servidores.dado.length > 0 && (
+            <SeusServidores lista={servidores.dado} ativo={ativo} aoAbrir={aoAbrirServidor} />
+          )}
+          {(atencao.length > 0 || novidades.instalacoes?.falhou) && (
+            <Atencao
+              // O aviso de "não deu para conferir" também conta nas 5 linhas.
+              itens={
+                novidades.instalacoes?.falhou ? atencao.slice(0, MAXIMO_DE_ATENCAO - 1) : atencao
+              }
+              agora={agora}
+              estadoDoAtivo={estado}
+              semConferir={!!novidades.instalacoes?.falhou}
+              aoConferir={novidades.conferirDeNovo}
+            />
+          )}
+          {ultima && comeco}
+        </div>
       </div>
-    </div>
+    </Janela>
   )
 }
 
@@ -215,17 +241,23 @@ function Bloco({
   titulo,
   testid,
   extra,
+  cheio,
   children
 }: {
   titulo: string
   testid: string
   extra?: React.ReactNode
+  cheio?: boolean // ocupa a altura que sobra na coluna
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <section data-testid={testid} aria-label={titulo} className="flex min-w-0 flex-col gap-3">
+    <section
+      data-testid={testid}
+      aria-label={titulo}
+      className={`flex min-w-0 flex-col gap-2.5 ${cheio ? 'min-h-0 flex-1' : ''}`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-x-4">
-        <h2 className="text-cartao font-bold">{titulo}</h2>
+        <h2 className="text-secundario font-bold text-texto-suave">{titulo}</h2>
         {extra}
       </div>
       {children}
@@ -244,67 +276,69 @@ function Continuar({
   const ocupado = fluxo.ocupado === i.id
   const instalar = precisaInstalar(i)
   return (
-    <Bloco
-      titulo={t('inicio.continuar')}
-      testid="inicio-continuar"
-      extra={
-        <Botao
-          variante="fantasma"
-          tamanho="pequeno"
-          onClick={() => irPara({ area: 'play', pagina: 'Jogar' })}
-        >
-          {t('inicio.trocar')}
-        </Botao>
-      }
-    >
-      <Cartao className="flex flex-1 flex-col gap-5">
-        <div className="flex min-w-0 flex-wrap items-center gap-5">
-          <div className="h-32 w-32 shrink-0 overflow-hidden rounded-(--raio-item)">
-            <Capa i={i} />
-          </div>
-          <div className="min-w-[12rem] flex-1">
-            <h3 title={i.nome} className="line-clamp-2 text-secao font-bold break-words">
-              {i.nome}
-            </h3>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Selo>{`${NOMES_LOADER[i.loader]} ${i.versao}`}</Selo>
+    <Bloco titulo={t('inicio.continuar')} testid="inicio-continuar" cheio>
+      {/* A cena da instalação com o nome e o JOGAR embaixo, sobre um degradê escuro. */}
+      <div className="relative flex min-h-[14rem] flex-1 items-end overflow-hidden shadow-[inset_0_0_0_1px_var(--contorno)]">
+        <div aria-hidden="true" className="absolute inset-0">
+          <Capa i={i} />
+        </div>
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[linear-gradient(180deg,transparent_40%,color-mix(in_srgb,var(--text-on-light)_75%,transparent))]"
+        />
+        <div className="relative flex w-full flex-col gap-3 p-4 text-on-dark">
+          {fluxo.erro && <MensagemErro erro={fluxo.erro} />}
+          {ocupado && fluxo.progresso && (
+            <BarraProgresso
+              rotulo={fluxo.progresso.etapa}
+              valor={fluxo.progresso.recebido}
+              maximo={fluxo.progresso.total}
+            />
+          )}
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-[12rem] flex-1">
+              <p className="text-meta opacity-90">
+                {i.ultimoUso
+                  ? t('inicio.jogadaEm', { data: data(i.ultimoUso) })
+                  : t('inicio.nuncaJogada')}
+                {`. ${NOMES_LOADER[i.loader]} ${i.versao}`}
+              </p>
+              <h3
+                title={i.nome}
+                className="line-clamp-2 font-(family-name:--fonte-titulo) text-[2.6667rem] leading-none font-normal break-words"
+              >
+                {i.nome}
+              </h3>
             </div>
-            <p className="mt-2 text-secundario text-texto-suave">
-              {i.ultimoUso
-                ? t('inicio.jogadaEm', { data: data(i.ultimoUso) })
-                : t('inicio.nuncaJogada')}
-            </p>
+            <Botao onClick={() => irPara({ area: 'play', pagina: 'Instalações' })}>
+              {t('inicio.trocar')}
+            </Botao>
+            <Botao
+              variante="primario"
+              tamanho="grande"
+              disabled={!!fluxo.ocupado && !ocupado}
+              carregando={ocupado}
+              onClick={() => void fluxo.jogar(i, undefined, instalar ? 'instalar' : 'jogar')}
+            >
+              {instalar ? rotuloInstalar(i, ocupado) : t('inicio.jogar')}
+            </Botao>
           </div>
         </div>
-        {fluxo.erro && <MensagemErro erro={fluxo.erro} />}
-        {ocupado && fluxo.progresso && (
-          <BarraProgresso
-            rotulo={fluxo.progresso.etapa}
-            valor={fluxo.progresso.recebido}
-            maximo={fluxo.progresso.total}
-          />
-        )}
-        <Botao
-          variante="primario"
-          tamanho="grande"
-          className="mt-auto w-full font-(family-name:--fonte-titulo) uppercase"
-          disabled={!!fluxo.ocupado && !ocupado}
-          carregando={ocupado}
-          onClick={() => void fluxo.jogar(i, undefined, instalar ? 'instalar' : 'jogar')}
-        >
-          {instalar ? rotuloInstalar(i, ocupado) : t('inicio.jogar')}
-        </Botao>
-      </Cartao>
+      </div>
       {fluxo.dialogo}
     </Bloco>
   )
 }
 
-function SeuServidor({
-  servidor: s,
+// Os servidores em lista (Bancada 95): luz de estado, nome e o que é, jogadores e a ação. O ativo
+// liga e desliga daqui e, ligado, mostra o endereço para os amigos com o Copiar.
+function SeusServidores({
+  lista,
+  ativo,
   aoAbrir
 }: {
-  servidor: ItemServidor
+  lista: ItemServidor[]
+  ativo: ItemServidor | null
   aoAbrir: () => void
 }): React.JSX.Element {
   const { estado } = useEstadoServidor()
@@ -314,6 +348,7 @@ function SeuServidor({
   const { titulo, chip } = estadoNoCartao(estado)
   const ligado = estado === 'ligado'
   const ocupado = estado === 'ligando' || estado === 'desligando'
+  const colunas = 'grid-cols-[1.4667rem_minmax(0,1fr)_6.1333rem_auto]'
 
   async function copiar(): Promise<void> {
     if (!endereco) return
@@ -324,35 +359,81 @@ function SeuServidor({
 
   return (
     <Bloco
-      titulo={titulo}
-      testid="inicio-servidor"
-      extra={
-        <Botao variante="fantasma" tamanho="pequeno" onClick={aoAbrir}>
-          {t('inicio.abrirServidor')}
-        </Botao>
-      }
+      titulo={t('inicio.seusServidores')}
+      testid={ativo ? 'inicio-servidor' : 'inicio-servidores'}
     >
-      <Cartao className="flex flex-1 flex-col gap-4" escolhido={ligado}>
-        <div className="flex min-w-0 flex-wrap items-center gap-4">
-          <IconeDoServidor icone={s.icone} nome={s.nome} tam={64} />
-          <div className="min-w-[10rem] flex-1">
-            <h3 title={s.nome} className="line-clamp-2 text-secao font-bold break-words">
-              {s.nome}
-            </h3>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Selo>{`${NOMES_TIPOS[s.tipo]} ${s.versao}`}</Selo>
-              <span data-testid="inicio-chip">
-                <Selo tom={ligado ? 'destaque' : 'neutro'}>{chip}</Selo>
+      <div className="poco">
+        <div aria-hidden="true" className={`cab-95 ${colunas}`}>
+          <span />
+          <span>{t('inicio.colunaServidor')}</span>
+          <span>{t('inicio.colunaJogadores')}</span>
+          <span />
+        </div>
+        {lista.map((s) => {
+          const este = s.id === ativo?.id
+          const aceso = este && ligado
+          return (
+            <div key={s.id} className={`linha-95 py-1.5 ${colunas}`}>
+              <span>
+                <span
+                  className={`block h-2.5 w-2.5 shadow-[inset_1px_1px_0_rgb(255_255_255/0.35),0_0_0_1px_var(--contorno)] ${aceso ? 'bg-sucesso' : 'bg-borda-campo'}`}
+                />
+              </span>
+              <span className="min-w-0">
+                <b className="block truncate" title={s.nome}>
+                  {s.nome}
+                </b>
+                <span className="block truncate text-meta text-texto-suave">
+                  {`${NOMES_TIPOS[s.tipo]} ${s.versao}, `}
+                  {este ? (
+                    <span data-testid="inicio-chip">{chip}</span>
+                  ) : (
+                    t('inicio.desligadoCurto')
+                  )}
+                </span>
+              </span>
+              <span className="text-secundario">
+                {aceso && s.jogadores
+                  ? t('inicio.jogadoresDe', { online: s.jogadores.online, max: s.jogadores.max })
+                  : '-'}
+              </span>
+              <span className="flex justify-end gap-1.5">
+                {este ? (
+                  <Botao
+                    tamanho="pequeno"
+                    carregando={ocupado}
+                    onClick={async () => {
+                      setErro(null)
+                      const r = await (ligado ? window.api.desligar() : window.api.ligar())
+                      if (!r.ok) setErro(r.erro)
+                    }}
+                  >
+                    {ligado ? t('inicio.desligar') : t('inicio.ligar')}
+                  </Botao>
+                ) : null}
+                <Botao
+                  tamanho="pequeno"
+                  onClick={este ? aoAbrir : () => irParaRota({ pagina: 'Servidores' })}
+                >
+                  {t('inicio.abrir')}
+                </Botao>
               </span>
             </div>
-          </div>
-        </div>
-        <p className="text-secundario text-texto-suave">
-          {ligado && s.jogadores
-            ? t('inicio.jogadoresAgora', { online: s.jogadores.online, max: s.jogadores.max })
-            : t('inicio.ninguemAgora')}
-        </p>
+          )
+        })}
+      </div>
+      {ativo && (
         <div className="flex flex-col gap-1">
+          {/* O estado do servidor em palavras, para o leitor de tela (a luz só mostra a cor). */}
+          <h3 className="sr-only">{titulo}</h3>
+          <p className="text-secundario text-texto-suave">
+            {ligado && ativo.jogadores
+              ? t('inicio.jogadoresAgora', {
+                  online: ativo.jogadores.online,
+                  max: ativo.jogadores.max
+                })
+              : t('inicio.ninguemAgora')}
+          </p>
           <span className="text-secundario font-bold">{t('inicio.endereco')}</span>
           <div className="flex flex-wrap items-center gap-3">
             {endereco ? (
@@ -366,21 +447,8 @@ function SeuServidor({
             </Botao>
           </div>
         </div>
-        {erro && <MensagemErro erro={erro} />}
-        <Botao
-          variante={ligado ? 'secundario' : 'primario'}
-          tamanho="grande"
-          className="mt-auto w-full"
-          carregando={ocupado}
-          onClick={async () => {
-            setErro(null)
-            const r = await (ligado ? window.api.desligar() : window.api.ligar())
-            if (!r.ok) setErro(r.erro)
-          }}
-        >
-          {ligado ? t('inicio.desligar') : t('inicio.ligar')}
-        </Botao>
-      </Cartao>
+      )}
+      {erro && <MensagemErro erro={erro} />}
     </Bloco>
   )
 }
@@ -440,7 +508,7 @@ function Atencao({
   const linha = 'flex flex-wrap items-center gap-3 px-4 py-3'
   return (
     <Bloco titulo={t('inicio.atencao')} testid="inicio-atencao">
-      <Cartao className="p-0">
+      <div className="poco">
         <ul className="divide-y divide-borda">
           {itens.map((i) => (
             <li key={fraseDoItem(i, agora) + i.tipo} data-tipo={i.tipo} className={linha}>
@@ -468,7 +536,7 @@ function Atencao({
             </li>
           )}
         </ul>
-      </Cartao>
+      </div>
       {recado && (
         <p role="status" className="text-secundario">
           {recado}
@@ -476,6 +544,14 @@ function Atencao({
       )}
       {erro && <MensagemErro erro={erro} />}
     </Bloco>
+  )
+}
+
+const ICONE_DO_PASSO: Record<PassoDoComeco, React.ReactNode> = {
+  servidor: <IconeServidor />,
+  instalacao: <IconeInstalacoes />,
+  conta: (
+    <span className="block h-[1.2rem] w-[1.2rem] bg-superficie-2 shadow-[inset_1px_1px_0_var(--luz),inset_-1px_-1px_0_var(--sombra)]" />
   )
 }
 
@@ -511,26 +587,26 @@ function Comece({
   }
   return (
     <Bloco titulo={t('inicio.comece')} testid="inicio-comece">
-      <Cartao className="p-0">
-        <ul className="divide-y divide-borda">
-          {passos.map((p, n) => (
-            <li key={p} data-passo={p} className="flex flex-wrap items-center gap-3 px-4 py-3">
-              <span className="min-w-[12rem] flex-1">
-                <span className="block text-corpo font-bold">{PASSOS[p].titulo}</span>
-                <span className="block text-secundario text-texto-suave">{PASSOS[p].texto}</span>
+      <ul className="poco divide-y divide-borda">
+        {passos.map((p) => (
+          <li key={p} data-passo={p}>
+            <button
+              type="button"
+              aria-label={PASSOS[p].titulo}
+              onClick={PASSOS[p].ir}
+              className="flex w-full items-center gap-3 px-3 py-2.5 text-left passar:bg-superficie-2"
+            >
+              <span aria-hidden="true" className="shrink-0 [&>svg]:h-[1.2rem] [&>svg]:w-[1.2rem]">
+                {ICONE_DO_PASSO[p]}
               </span>
-              <Botao
-                tamanho="pequeno"
-                variante={n === 0 ? 'primario' : 'secundario'}
-                aria-label={PASSOS[p].titulo}
-                onClick={PASSOS[p].ir}
-              >
-                {PASSOS[p].acao}
-              </Botao>
-            </li>
-          ))}
-        </ul>
-      </Cartao>
+              <span className="min-w-0 flex-1">
+                <span className="block text-corpo font-bold">{PASSOS[p].titulo}</span>
+                <span className="block text-meta text-texto-suave">{PASSOS[p].texto}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </Bloco>
   )
 }

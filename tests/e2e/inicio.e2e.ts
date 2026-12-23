@@ -106,7 +106,7 @@ test('início: só de jogo, sem itens de atenção; arquivo estragado vira erro 
   await expect(continuar.getByRole('button', { name: /^(Jogar|Instalar)/i })).toBeVisible()
 
   await continuar.getByRole('button', { name: 'Trocar' }).click()
-  await expect(j.locator('[data-nav="Jogar"]')).toHaveAttribute('aria-current', 'page')
+  await expect(j.locator('[data-nav="Instalações"]')).toHaveAttribute('aria-current', 'page')
 })
 
 test('início: primeira vez no modo só de jogo pede instalação e conta, nunca servidor', async ({

@@ -3,7 +3,12 @@ import { mkdtemp, readFile, readdir, rm, stat } from 'fs/promises'
 import { tmpdir } from 'os'
 import { basename, join, relative } from 'path'
 import { lerClasse, type ClasseLida } from '../shared/classeModRegras'
-import { modSoCliente, type MotivoSoCliente } from '../shared/modsSoClienteRegras'
+import {
+  ladoDoMod,
+  modSoCliente,
+  type MotivoSoCliente,
+  type SinaisDoMod
+} from '../shared/modsSoClienteRegras'
 import { tar } from './importarZip'
 
 // Abre um .jar de mod e diz se ele só serve para o jogador (regras em
@@ -37,6 +42,18 @@ function idsDoMcmod(texto: string | null): string[] {
 }
 
 export async function motivoSoCliente(caminho: string): Promise<MotivoSoCliente | null> {
+  const sinais = await sinaisDoJar(caminho)
+  return sinais ? modSoCliente(sinais) : null
+}
+
+// Passo 77: servidor, só do jogador ou não deu para saber (regra em ladoDoMod).
+export async function ladoDoJar(caminho: string): Promise<'servidor' | 'jogador' | 'incerto'> {
+  const sinais = await sinaisDoJar(caminho)
+  return sinais ? ladoDoMod(sinais) : 'incerto'
+}
+
+// O que o .jar diz de si. null: o .jar não abre.
+async function sinaisDoJar(caminho: string): Promise<SinaisDoMod | null> {
   let temporaria: string | null = null
   try {
     const s = await stat(caminho)
@@ -62,7 +79,7 @@ export async function motivoSoCliente(caminho: string): Promise<MotivoSoCliente 
         }
       }
     }
-    return modSoCliente({
+    return {
       arquivo: basename(caminho),
       fabric: await lerMembro(caminho, entradas, 'fabric.mod.json'),
       quilt: await lerMembro(caminho, entradas, 'quilt.mod.json'),
@@ -71,7 +88,7 @@ export async function motivoSoCliente(caminho: string): Promise<MotivoSoCliente 
         (await lerMembro(caminho, entradas, 'META-INF/mods.toml')),
       idsMcmod: idsDoMcmod(await lerMembro(caminho, entradas, 'mcmod.info')),
       classes: lidas
-    })
+    }
   } catch {
     // .jar quebrado ou que o tar não abre: sem dados, o app trata como "não sei" e copia como antes
     return null

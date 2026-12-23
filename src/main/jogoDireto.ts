@@ -23,7 +23,7 @@ import { ErroApp } from './erros'
 import { rodarFila, limitarProgresso } from './filaDownloads'
 import { hashEmTrabalhador } from './hashTrabalhador'
 import { tar } from './importarZip'
-import { garantirJava } from './java'
+import { garantirJava, reservarJava } from './java'
 import { argumentosJava } from './launcherRegras'
 import { entradaDaVersao } from './mojang'
 import { baixar, buscarBytes, type AoProgredir } from './rede'
@@ -270,14 +270,18 @@ export async function abrirJogoDireto(
   aoProgredir: AoProgredir
 ): Promise<{ processo: ChildProcess; saida: () => string[]; entrou: boolean }> {
   const segredos = [conta.token]
+  // Passo 73: o Java fica reservado até o jogo abrir. Aberto, quem segura a troca é o processo.
+  let soltarJava = (): void => {}
   try {
-    const p = await prepararJogoDireto(j, conta, aoProgredir)
+    const p = await prepararJogoDireto(j, conta, aoProgredir, (v) => (soltarJava = reservarJava(v)))
     aoProgredir({ etapa: t('p.jogoDireto.abrindoOJogo'), recebido: 0, total: 0 })
     await mkdir(j.pasta, { recursive: true })
     const aberto = await iniciar(p.executavel, p.argumentos, j.pasta, segredos, p.arquivoArgs)
     return { ...aberto, entrou: p.entrou }
   } catch (e) {
     throw semSegredos(e, segredos)
+  } finally {
+    soltarJava()
   }
 }
 
@@ -299,7 +303,8 @@ function semSegredos(e: unknown, segredos: string[]): ErroApp {
 export async function prepararJogoDireto(
   j: JogoParaAbrir,
   conta: Conta,
-  aoProgredir: AoProgredir
+  aoProgredir: AoProgredir,
+  aoEscolherJava: (versao: number) => void = () => {}
 ): Promise<{
   executavel: string
   argumentos: string[]
@@ -362,6 +367,7 @@ export async function prepararJogoDireto(
 
     aoProgredir({ etapa: t('p.jogoDireto.preparandoJava'), recebido: 0, total: 0 })
     const versaoJava = javaDoJogo(v)
+    aoEscolherJava(versaoJava)
     const java = await garantirJava(versaoJava, aoProgredir)
     const javaw = join(dirname(java), 'javaw.exe')
     const executavel = existsSync(javaw) ? javaw : java

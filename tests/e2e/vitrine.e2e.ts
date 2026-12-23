@@ -39,18 +39,18 @@ async function tabSoNoVisivel(j: Page): Promise<string[]> {
   return vistos
 }
 
-// O fundo do app (FundoDoApp): o canvas fixo atrás da janela inteira. A vitrine nunca troca,
+// O fundo do app (FundoDoApp): a cena ou o canvas fixo atrás da janela inteira. A vitrine nunca troca,
 // pausa nem remonta ele: guardamos o elemento antes e conferimos que é o mesmo (e continua na
 // página) durante e depois.
 const guardarFundo = (j: Page): Promise<void> =>
   j.evaluate(() => {
-    const c = [...document.querySelectorAll('canvas')].filter((e) => e.classList.contains('fixed'))
+    const c = document.querySelectorAll('canvas.fixed, [data-cena].fixed')
     if (c.length !== 1) throw new Error(`fundos do app: ${c.length}`)
     ;(window as unknown as { __fundo: Element }).__fundo = c[0]
   })
 const mesmoFundo = (j: Page): Promise<boolean> =>
   j.evaluate(() => {
-    const c = [...document.querySelectorAll('canvas')].filter((e) => e.classList.contains('fixed'))
+    const c = document.querySelectorAll('canvas.fixed, [data-cena].fixed')
     const antes = (window as unknown as { __fundo: Element }).__fundo
     return c.length === 1 && c[0] === antes && antes.isConnected
   })
@@ -98,8 +98,8 @@ test('vitrine: barra lateral compactável, olho no bloco, lembra ao reabrir, Esc
   await soOBlocoEABarra(j)
   expect(await mesmoFundo(j)).toBe(true)
   expect(await larguraDaBarra(j)).toBe(larguraAntes) // a barra fica como estava
-  // O resto do Jogar fica fora do Tab e do leitor de tela.
-  expect(await dentroDeInert(j.getByTestId('cartao-jogar').first())).toBe(true)
+  // O resto da Visão geral (Passo 74) fica fora do Tab e do leitor de tela.
+  expect(await dentroDeInert(j.getByRole('button', { name: 'Ajustar' }).first())).toBe(true)
   const vistos = await tabSoNoVisivel(j)
   expect(vistos).toContain('Mostrar painel')
 
@@ -147,7 +147,7 @@ test('vitrine no Jogar: o fundo é a mesma instância, JOGAR no bloco e Esc', as
   await expect(bloco(j).getByRole('heading', { name: 'Servidor Jogo' })).toBeVisible()
   await soOBlocoEABarra(j)
   expect(await mesmoFundo(j)).toBe(true)
-  expect(await dentroDeInert(j.getByTestId('cartao-jogar').first())).toBe(true)
+  expect(await dentroDeInert(j.getByRole('button', { name: 'Ajustar' }).first())).toBe(true)
   await tabSoNoVisivel(j)
 
   // O botão principal (JOGAR, ou INSTALAR/ATUALIZAR com o launcher desligado) funciona pelo bloco.

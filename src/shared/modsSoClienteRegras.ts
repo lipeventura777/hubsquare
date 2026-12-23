@@ -170,3 +170,13 @@ export function modSoCliente(s: SinaisDoMod): MotivoSoCliente | null {
   }
   return null
 }
+
+// Passo 77: de que lado o mod precisa estar. "jogador": só do jogador (modSoCliente). "servidor":
+// o arquivo se descreve (Fabric, Quilt, mods.toml ou mcmod.info) e não diz que é só do jogador; no
+// Fabric e no Quilt, sem o campo vale "*" (os dois lados). "incerto": nada legível no .jar.
+export function ladoDoMod(s: SinaisDoMod): 'servidor' | 'jogador' | 'incerto' {
+  if (modSoCliente(s)) return 'jogador'
+  const descreve =
+    json(s.fabric) !== null || json(s.quilt) !== null || !!s.toml || s.idsMcmod.length > 0
+  return descreve ? 'servidor' : 'incerto'
+}

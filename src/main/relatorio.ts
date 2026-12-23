@@ -180,7 +180,7 @@ async function versaoDoManifesto(caminho: string): Promise<number | null> {
 
 const javasInstalados = async (): Promise<string[]> =>
   (await readdir(join(dados(), 'java'), { withFileTypes: true }).catch(() => []))
-    .filter((d) => d.isDirectory())
+    .filter((d) => d.isDirectory() && /^\d+$/.test(d.name))
     .map((d) => t('p.relatorio.java', { name: d.name }))
 
 // A mesma limpeza do relatório, para o texto que a pessoa escreve em Relatar problema (Fase R1).

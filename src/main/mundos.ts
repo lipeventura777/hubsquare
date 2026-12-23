@@ -4,7 +4,7 @@ import { existsSync } from 'fs'
 import { cp, readFile, readdir, rename, rm, stat } from 'fs/promises'
 import { basename, join } from 'path'
 import type { InfoServidor, MundoServidor } from '../shared/tipos'
-import { compactarMundo, tar } from './backup'
+import { compactarMundo, nomeNoTar, tar } from './backup'
 import { caminhoNoServidor } from './caminhoServidor'
 import { gravarPropriedades } from './config'
 import { ErroApp, detalhar } from './erros'
@@ -152,7 +152,7 @@ export function exportarMundo(
     const destino = /\.zip$/i.test(escolha.filePath) ? escolha.filePath : `${escolha.filePath}.zip`
     const pastas = pastasDoMundo(nome).filter((p) => existsSync(join(info.pasta, p)))
     try {
-      await tar(['-a', '-c', '-f', destino, '-C', info.pasta, ...pastas])
+      await tar(['-a', '-c', '-f', destino, '-C', info.pasta, ...pastas.map(nomeNoTar)])
     } catch (e) {
       throw new ErroApp(t('p.mundos.naoConseguiCriarOZip'), detalhar(e))
     }

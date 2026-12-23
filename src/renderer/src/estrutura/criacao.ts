@@ -76,3 +76,27 @@ export const avisarInstalacaoCriada = (instalacaoId: string): void =>
 // Aviso que sobrevive ao recarregar do app depois de criar o servidor (a configuração, a whitelist
 // ou o mod falhou). Só some quando a pessoa fecha.
 export const CHAVE_AVISO_CRIACAO = 'hubsquare:avisoDeCriacao'
+
+// Passo 77: "Transformar em servidor" de um mundo do singleplayer. A aba Mundos da instalação guarda
+// o mundo aqui e abre a página Criar servidor, que lê e trava tipo e versão nos da instalação.
+export interface MundoATransformar {
+  instalacaoId: string
+  nomeInstalacao: string
+  pasta: string // pasta em saves/
+  nome: string // nome do mundo
+  tipo: TipoId
+  versao: string
+  modpack: string | null // nome do modpack da instalação (o servidor sai dele, na mesma versão)
+}
+
+export const EVENTO_TRANSFORMAR_MUNDO = 'hubsquare:transformarMundo'
+let mundoATransformar: MundoATransformar | null = null
+export const lerMundoATransformar = (): MundoATransformar | null => mundoATransformar
+export const limparMundoATransformar = (): void => {
+  mundoATransformar = null
+}
+export function transformarMundoEmServidor(m: MundoATransformar): void {
+  mundoATransformar = m
+  rascunho = null // começa limpa: nome, tipo e versão vêm do mundo
+  window.dispatchEvent(new CustomEvent(EVENTO_TRANSFORMAR_MUNDO))
+}

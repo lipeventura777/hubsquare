@@ -1,11 +1,20 @@
 import { useEffect, useState } from 'react'
-import type { EstadoServidor, ErroTela, InfoServidor } from '../../../shared/tipos'
+import {
+  EXTRAS_TIPOS,
+  type EstadoServidor,
+  type ErroTela,
+  type InfoServidor,
+  type ItemServidor
+} from '../../../shared/tipos'
+import { backupAtrasado, oQueEServidor, quandoFoi } from '../../../shared/instanciasRegras'
+import { tamanho } from '../componentes/formato'
 import { type Velocidade, velocidadeDoServidor } from '../../../shared/saudeRegras'
 import { idiomaAtual, t } from '../../../shared/i18n'
 import { MensagemErro } from '../componentes/MensagemErro'
 import { CardPainel } from '../componentes/paineis'
 import { Botao, EstadoVazio, Menu } from '../componentes/ui'
 import { classesBotao } from '../componentes/estilos'
+import { AvisoJavaDoServidor } from '../componentes/Javas'
 import { BotaoDiagnostico, consertoDoDono } from '../componentes/Diagnostico'
 import { irPara } from '../estrutura/navegar'
 import { useEnderecoAtivo } from '../conexao/useEnderecoAtivo'
@@ -76,13 +85,73 @@ export function VisaoGeral({
         </CardPainel>
         <div className="flex min-h-0 flex-col gap-5 overflow-auto">
           <ListaJogadores aoErro={setErro} />
-          <Saude ligado={ligado} />
+          <Saude ligado={ligado} familiaJava={info.javaDosMods ?? info.java} />
           <CardPainel titulo={t('visaoGeral.atalhos')}>
             <BotoesAtalhos ligado={ligado} />
           </CardPainel>
+          <PastaDoServidor id={info.id} />
         </div>
       </div>
     </div>
+  )
+}
+
+// Passo 75 (B3): o que era o fim da linha em Servidores (conteúdo, último backup e tamanho) mora
+// aqui; a linha da lista ficou só com o estado e o tempo, como a referência.
+function PastaDoServidor({ id }: { id: string }): React.JSX.Element {
+  const [item, setItem] = useState<ItemServidor | null>(null)
+  const [agora, setAgora] = useState(0)
+  const [bytes, setBytes] = useState<number | null | undefined>(undefined) // undefined: somando
+  useEffect(() => {
+    void window.api.listarServidores().then((r) => {
+      setAgora(Date.now())
+      if (r.ok) setItem(r.valor.find((s) => s.id === id) ?? null)
+    })
+    // A soma espera a página ficar aberta um instante (quem só passa por aqui não paga a soma).
+    // shortcut: soma a pasta de todos os servidores para ler um; trocar por um pedido só deste
+    // se a lista de alguém ficar grande a ponto de demorar.
+    const espera = setTimeout(() => {
+      void window.api
+        .tamanhosDosServidores()
+        .then((r) => setBytes(r.ok ? (r.valor[id] ?? null) : null))
+    }, 600)
+    return () => clearTimeout(espera)
+  }, [id])
+  if (!item) return <></>
+  const atrasado = backupAtrasado(item.ultimoBackup, agora)
+  const linhas = [
+    {
+      coluna: 'conteudo',
+      rotulo: t('visaoGeral.conteudo'),
+      valor: oQueEServidor({
+        modpack: item.modpack,
+        extras: EXTRAS_TIPOS[item.tipo] ?? null,
+        quantos: item.extras
+      })
+    },
+    {
+      coluna: 'backup',
+      rotulo: t('visaoGeral.ultimoBackup'),
+      valor: quandoFoi(item.ultimoBackup, agora),
+      tom: atrasado ? 'text-aviso' : undefined
+    },
+    {
+      coluna: 'tamanho',
+      rotulo: t('visaoGeral.tamanho'),
+      valor: bytes === undefined ? '…' : bytes === null ? '-' : tamanho(bytes)
+    }
+  ]
+  return (
+    <CardPainel titulo={t('visaoGeral.pastaDoServidor')}>
+      <dl data-testid="pasta-do-servidor" className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+        {linhas.map((l) => (
+          <div key={l.coluna} data-coluna={l.coluna} className="contents">
+            <dt className="text-secundario text-texto-suave">{l.rotulo}</dt>
+            <dd className={`text-corpo tabular-nums ${l.tom ?? ''}`}>{l.valor}</dd>
+          </div>
+        ))}
+      </dl>
+    </CardPainel>
   )
 }
 
@@ -96,7 +165,13 @@ const NOTA_VELOCIDADE: Record<Velocidade, string> = {
 const umaCasa = (v: number): string => v.toLocaleString(idiomaAtual(), { maximumFractionDigits: 1 })
 
 // Velocidade (TPS), Processador e Memória, cada um com uma linha que explica o número.
-function Saude({ ligado }: { ligado: boolean }): React.JSX.Element {
+function Saude({
+  ligado,
+  familiaJava
+}: {
+  ligado: boolean
+  familiaJava: number
+}): React.JSX.Element {
   const uso = useUso()
   const [tps, setTps] = useState<number | null>(null)
   useEffect(() => {
@@ -116,6 +191,9 @@ function Saude({ ligado }: { ligado: boolean }): React.JSX.Element {
     return (
       <CardPainel titulo={t('visaoGeral.saude')}>
         <p className="text-secundario text-texto-suave">{t('visaoGeral.aguardandoLigar')}</p>
+        <div className="mt-3 empty:hidden">
+          <AvisoJavaDoServidor familia={familiaJava} />
+        </div>
       </CardPainel>
     )
   }
@@ -154,6 +232,7 @@ function Saude({ ligado }: { ligado: boolean }): React.JSX.Element {
           <span className={`text-meta ${i.tom ?? 'text-texto-suave'}`}>{i.nota}</span>
         </div>
       ))}
+      <AvisoJavaDoServidor familia={familiaJava} />
     </CardPainel>
   )
 }

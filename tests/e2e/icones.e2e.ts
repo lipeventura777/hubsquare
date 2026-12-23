@@ -47,8 +47,9 @@ for (const [tema, bioma] of TEMAS) {
       .evaluateAll((s) =>
         s.map((e) => `${e.getAttribute('viewBox')} ${e.getAttribute('stroke-width')}`)
       )
-    // Passo 54: a barra tem 6 itens e o botão de recolher (antes eram mais de 10 itens).
-    expect(icones.length).toBeGreaterThanOrEqual(7)
+    // Passo 54: itens da barra e o botão de recolher (antes eram mais de 10 itens). Passo 74: o
+    // Jogar saiu, ficam 5 itens.
+    expect(icones.length).toBeGreaterThanOrEqual(6)
     expect([...new Set(icones)]).toEqual(['0 0 24 24 2'])
     await pagina(j, 'Mods', 'Explorar')
     await foto(j, tema, '02-explorar')

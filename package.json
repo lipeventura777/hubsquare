@@ -66,6 +66,7 @@
     "prettier": "^3.9.10",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
+    "skinview3d": "^3.4.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
     "uqr": "^0.1.3",

@@ -1,6 +1,15 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { amigoAceita, donoComConvite, expect, pagina, pastaServidor, test, soNoPc } from './apoio'
+import {
+  abrirInstalacao,
+  amigoAceita,
+  donoComConvite,
+  expect,
+  pagina,
+  pastaServidor,
+  test,
+  soNoPc
+} from './apoio'
 import { MC } from './simulado'
 
 // Fase M4: ao aceitar o convite, o amigo pede para entrar na whitelist; o dono aprova.
@@ -35,12 +44,8 @@ test('pedido: o amigo pede ao aceitar o convite, o dono aprova e o nick entra na
   )
   expect(whitelist).toContainEqual({ uuid: UUID, name: 'AmigoTeste' })
 
-  // O amigo vê a resposta na tela Jogar (a rota de leitura só fala do UUID dele).
-  await pagina(amigo.janela, 'Jogar')
-  await amigo.janela
-    .getByTestId('cartao-jogar')
-    .filter({ hasText: /Servidor Amigos/ })
-    .click()
+  // O amigo vê a resposta na Visão geral da instalação (a rota de leitura só fala do UUID dele).
+  await abrirInstalacao(amigo.janela, /Servidor Amigos/)
   await expect(amigo.janela.getByText('Aprovado: você está na whitelist')).toBeVisible({
     timeout: 30_000
   })

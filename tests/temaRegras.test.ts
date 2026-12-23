@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -51,6 +52,16 @@ test('tema nativo do Electron e cor da janela acompanham o tema', () => {
   assert.equal(fonteDoTemaNativo('claro'), 'light')
   assert.equal(fonteDoTemaNativo('escuro'), 'dark')
   assert.equal(fonteDoTemaNativo('minecraft'), 'dark')
-  assert.equal(corDaJanela('claro'), '#f3f4f6')
-  assert.equal(corDaJanela('escuro'), '#0e1014')
+  assert.equal(corDaJanela('claro'), '#e8e6e0')
+  assert.equal(corDaJanela('escuro'), '#16181a')
+})
+
+// Passo 74: a cor da janela é o --fundo do tema; se o tokens.css mudar, a janela não pisca na antiga.
+test('cor da janela igual ao --fundo do tokens.css no Escuro e no Claro', () => {
+  const css = readFileSync('src/renderer/src/assets/tokens.css', 'utf8')
+  for (const tema of ['escuro', 'claro'] as const) {
+    const bloco = css.split(`[data-tema='${tema}']`)[1].split('}')[0]
+    const fundo = /--fundo:\s*(#[0-9a-f]{6})/i.exec(bloco)?.[1]
+    assert.equal(corDaJanela(tema), fundo, tema)
+  }
 })

@@ -6,18 +6,12 @@ import type { PaginaApp } from './navegacaoRegras'
 export interface ParadaDoTour {
   pagina: PaginaApp
   frase:
-    | 'tour.inicio'
-    | 'tour.servidores'
-    | 'tour.jogar'
-    | 'tour.instalacoes'
-    | 'tour.explorar'
-    | 'tour.configuracoes'
+    'tour.inicio' | 'tour.servidores' | 'tour.instalacoes' | 'tour.explorar' | 'tour.configuracoes'
 }
 
 const PARADAS: readonly ParadaDoTour[] = [
   { pagina: 'Início', frase: 'tour.inicio' },
   { pagina: 'Servidores', frase: 'tour.servidores' },
-  { pagina: 'Jogar', frase: 'tour.jogar' },
   { pagina: 'Instalações', frase: 'tour.instalacoes' },
   { pagina: 'Explorar', frase: 'tour.explorar' },
   { pagina: 'Configurações', frase: 'tour.configuracoes' }

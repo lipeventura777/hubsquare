@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   ABAS_SERVIDOR,
   SECOES_CONFIGURACOES,
+  abasDaPagina,
   areaDaRota,
   barraRecolhida,
   completarRota,
@@ -10,6 +11,7 @@ import {
   itemAtivo,
   itensDaBarra,
   lerEscolhaDaBarra,
+  rotaGuardada,
   telaAntiga,
   type AreaDaRota,
   type Rota
@@ -145,6 +147,8 @@ test('ida e volta: a tela antiga abre de novo a mesma tela (menos Explorar e as 
     if (pagina === 'Mods' && (aba === 'Instalados' || aba === 'Atualizações'))
       esperado.aba = undefined
     if (area === 'play' && pagina === 'Explorar') esperado.aba = undefined
+    // Passo 74: Jogar e Servidores (do jogo) viraram juntos a Visão geral da instalação.
+    if (area === 'play' && pagina === 'Jogar') esperado.pagina = 'Servidores'
     assert.deepEqual(
       { ...volta, aba: volta.aba },
       esperado,
@@ -252,7 +256,7 @@ test('barra: modo amigo sem o grupo ServSquare, e item ativo das páginas de den
 
 test('área segue a página; Início e Configurações mantêm a anterior', () => {
   assert.equal(areaDaRota({ pagina: 'Servidor' }, 'play'), 'serv')
-  assert.equal(areaDaRota({ pagina: 'Jogar' }, 'serv'), 'play')
+  assert.equal(areaDaRota({ pagina: 'Instalação' }, 'serv'), 'play')
   assert.equal(areaDaRota({ pagina: 'Explorar', aba: 'servidor' }, 'play'), 'serv')
   assert.equal(areaDaRota({ pagina: 'Início' }, 'play'), 'play')
   assert.equal(areaDaRota({ pagina: 'Configurações' }, 'serv'), 'serv')
@@ -268,4 +272,58 @@ test('barra recolhe sozinha abaixo de 1180 px e a escolha da pessoa vence', () =
   assert.equal(lerEscolhaDaBarra('0'), false)
   assert.equal(lerEscolhaDaBarra(null), null)
   assert.equal(lerEscolhaDaBarra('x'), null)
+})
+
+// Passo 74: a página Jogar saiu. O atalho --jogar=<id>, o "Testar no meu jogo" e os endereços
+// antigos (Jogar) abrem a Visão geral da instalação; a escolhida é a que o pedido gravou.
+test('Jogar antigo abre a Visão geral da instalação', () => {
+  assert.deepEqual(deAntigo('play', 'Jogar'), { pagina: 'Instalação', aba: 'Visão geral' })
+  assert.deepEqual(deAntigo('serv', 'Jogar'), { pagina: 'Início' })
+})
+
+test('a barra não tem mais o item Jogar', () => {
+  for (const amigo of [false, true])
+    assert.ok(!itensDaBarra(amigo).some((i) => (i.pagina as string) === 'Jogar'))
+  assert.deepEqual(
+    itensDaBarra(false).map((i) => i.pagina),
+    ['Início', 'Servidores', 'Instalações', 'Explorar', 'Visual', 'Configurações']
+  )
+})
+
+// Passo 75: a página Visual (Skins é a primeira divisão), num grupo próprio logo depois do
+// PlaySquare. Fica também no modo amigo: a skin é da pessoa, não do servidor.
+test('Visual: grupo próprio, abre em Skins e vale no modo amigo', () => {
+  for (const amigo of [false, true])
+    assert.deepEqual(
+      itensDaBarra(amigo).filter((i) => i.grupo === 'visual'),
+      [{ pagina: 'Visual', grupo: 'visual' }]
+    )
+  assert.deepEqual(completarRota({ pagina: 'Visual' }), { pagina: 'Visual', aba: 'Skins' })
+  assert.deepEqual(completarRota({ pagina: 'Visual', aba: 'Capas' }), {
+    pagina: 'Visual',
+    aba: 'Skins'
+  })
+  assert.deepEqual(abasDaPagina('Visual'), ['Skins'])
+  assert.equal(itemAtivo({ pagina: 'Visual', aba: 'Skins' }), 'Visual')
+  assert.deepEqual(rotaGuardada({ pagina: 'Visual', aba: 'Skins' }), {
+    pagina: 'Visual',
+    aba: 'Skins'
+  })
+  assert.equal(areaDaRota({ pagina: 'Visual' }, 'serv'), 'serv')
+  assert.equal(telaAntiga({ pagina: 'Visual' }), null)
+})
+
+test('rota guardada antes da atualização: Jogar vira a instalação; o resto fica como estava', () => {
+  assert.deepEqual(rotaGuardada({ pagina: 'Jogar' }), { pagina: 'Instalação', aba: 'Visão geral' })
+  assert.deepEqual(rotaGuardada({ pagina: 'Instalação', aba: 'Conteúdo' }), {
+    pagina: 'Instalação',
+    aba: 'Conteúdo'
+  })
+  assert.deepEqual(rotaGuardada({ pagina: 'Servidor', aba: 'Console', secao: 'Logs' }), {
+    pagina: 'Servidor',
+    aba: 'Console',
+    secao: 'Logs'
+  })
+  for (const lixo of [null, 1, 'Jogar', {}, { pagina: 'Painel' }])
+    assert.deepEqual(rotaGuardada(lixo), { pagina: 'Início' })
 })

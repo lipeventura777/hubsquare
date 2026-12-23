@@ -21,7 +21,7 @@ import {
 import { ARTE, LOGO } from '../src/renderer/src/fundo/biomas.ts'
 import { BIOMAS } from '../src/shared/tipos.ts'
 
-// Logo e nome que acompanham o fundo (DESIGN.md 1.1): cada um dos 12 fundos tem a paleta tirada
+// Logo e nome que acompanham o fundo (DESIGN.md 1.1): cada um dos 13 fundos tem a paleta tirada
 // à mão das cores da própria cena (LOGO em fundo/biomas.ts). Regra 3: o nome ("Hub" na cor da face
 // do H, "Square" na da face do S) com 4,5:1 sobre a barra lateral do tema Minecraft, e as letras H e S com
 // 3:1 sobre a face; regra 7: na versão pequena, as letras continuam brancas e também com 3:1.
@@ -95,10 +95,5 @@ test('fundo sem paleta própria (imagem do usuário) e "Oficiais": as cores orig
   }
 })
 
-test('as cores oficiais são exatamente as dos SVGs de build/logo', () => {
-  const svgs = ['hubsquare-logo.svg', 'hubsquare-logo-pequena.svg']
-    .map((n) => readFileSync(join(RAIZ, 'build', 'logo', n), 'utf8'))
-    .join('')
-  const nosSvgs = new Set([...svgs.matchAll(/#[0-9A-Fa-f]{6}/g)].map((m) => m[0].toLowerCase()))
-  assert.deepEqual(new Set(Object.values(OFICIAIS)), nosSvgs)
-})
+// Passo 74b: o teste "as cores oficiais são exatamente as dos SVGs de build/logo" foi para o
+// tests/marca.test.ts, com as cores da logo nova (os dois quadrados).

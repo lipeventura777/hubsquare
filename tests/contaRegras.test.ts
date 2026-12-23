@@ -130,7 +130,8 @@ test('conta: login na Mojang, posse do jogo e perfil com a skin ativa', async ()
   assert.deepEqual(r.perfil, {
     nome: 'Notch',
     uuid: '069a79f444e94726a5befca90e38aaf5',
-    skin: 'https://textures.minecraft.net/texture/nova'
+    skin: 'https://textures.minecraft.net/texture/nova',
+    modelo: 'normal'
   })
   assert.deepEqual(pedidos[0].corpo, { identityToken: 'XBL3.0 x=uhs-1;token-xsts' })
   // Licenças e perfil são GET (sem corpo) com o token do Minecraft.
@@ -176,6 +177,25 @@ test('conta: skin fora da Mojang ou sem skin ativa fica sem skin', () => {
   assert.equal(lerPerfil(base).skin, null)
   assert.throws(() => lerPerfil({ ...base, id: '../x' }), /minecraftFalhou/)
   assert.throws(() => lerPerfil({ ...base, name: '<b>' }), /minecraftFalhou/)
+})
+
+test('conta: o modelo da skin ativa vem do variant (SLIM é fino, o resto é normal)', () => {
+  const com = (variant?: string): ReturnType<typeof lerPerfil> =>
+    lerPerfil({
+      id: PERFIL.id,
+      name: 'Notch',
+      skins: [
+        {
+          state: 'ACTIVE',
+          url: 'http://textures.minecraft.net/texture/a',
+          ...(variant && { variant })
+        }
+      ]
+    })
+  assert.equal(com('SLIM').modelo, 'fino')
+  assert.equal(com('CLASSIC').modelo, 'normal')
+  assert.equal(com().modelo, 'normal')
+  assert.equal(lerPerfil({ id: PERFIL.id, name: 'Notch' }).modelo, 'normal')
 })
 
 test('conta: 403 da Mojang vira a mensagem de espera, com uma tentativa só', async () => {

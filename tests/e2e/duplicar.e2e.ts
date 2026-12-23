@@ -115,8 +115,8 @@ test('duplicar: cria a cópia desligada, sem backups, logs e caches; o original 
   // O webhook é do servidor de origem: a cópia não ganha arquivo, e o Discord dela começa desligado.
   expect(readdirSync(discord)).toEqual(guardados)
   await j
+    .locator(`[data-testid="linha-servidor"][data-servidor="${NOME} (teste)"]`)
     .getByTestId('abrir-servidor')
-    .filter({ hasText: `${NOME} (teste)` })
     .click()
   const doDiscord = await j.evaluate(() => window.api.lerDiscord())
   expect(doDiscord.ok && doDiscord.valor).toMatchObject({ ligado: false, temLink: false })

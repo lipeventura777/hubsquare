@@ -2,17 +2,30 @@
    Tailwind lê daqui (main.css › @theme) e o teste de contraste também (tests/contrasteTemas.test.ts).
    Três temas em [data-tema]: escuro, claro e minecraft. Os nomes dizem a função, não a cor. */
 
+/* Passo 74 (Bancada 95): Chakra Petch no texto e nos botões; Jersey 15 só em títulos e no nome do
+   app. Arquivos locais com a licença OFL ao lado (fonts/). */
 @font-face {
-  font-family: 'Inter';
-  src: url('./fonts/InterVariable.woff2') format('woff2');
-  font-weight: 100 900;
+  font-family: 'Chakra Petch';
+  src: url('./fonts/ChakraPetch-Regular.ttf') format('truetype');
+  font-weight: 400;
   font-display: block;
 }
-
 @font-face {
-  font-family: 'Pixelify Sans';
-  src: url('./fonts/PixelifySans-latin.woff2') format('woff2');
-  font-weight: 400 700;
+  font-family: 'Chakra Petch';
+  src: url('./fonts/ChakraPetch-SemiBold.ttf') format('truetype');
+  font-weight: 500 600;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  src: url('./fonts/ChakraPetch-Bold.ttf') format('truetype');
+  font-weight: 700 900;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Jersey 15';
+  src: url('./fonts/Jersey15-Regular.ttf') format('truetype');
+  font-weight: 400;
   font-display: block;
 }
 
@@ -26,9 +39,31 @@
   --text-on-light: #0f172a;
   --text-on-dark: #ffffff;
   /* Arte do nome no topo dos consoles (sempre escuros). */
-  --arte-topo: #bfe3c9;
-  --arte-hub: #45a55a;
-  --arte-square: #2f95c8;
+  --arte-teal: #1f8a94; /* os dois quadrados da logo (DESIGN.md 1.1) */
+  --arte-ambar: #e2a93b;
+  --arte-miolo: #0f3138;
+  --arte-hub: #2fb3be; /* o nome: "Hub" no verde-azulado, "Square" no âmbar */
+  --arte-square: #f5b53c;
+  /* Contorno do quadrado âmbar da logo: da cor do próprio âmbar (sem contorno) nos temas escuros;
+     no Claro, escuro (marcaRegras.ts). */
+  --logo-contorno-ambar: #e2a93b;
+  /* Console de TV (Passo 74b): a tela é escura em todos os temas. Texto e luzes com 4,5:1 ou mais
+     sobre a tela (--tv-tela), conferido em tests/contrasteTemas.test.ts. */
+  --tv-tela: #0a1314;
+  --tv-texto: #9fe3e6;
+  --tv-claro: #e6fbfb;
+  --tv-suave: #6f9a9d;
+  --tv-ambar: #f5b53c;
+  --tv-linha: #2c5254;
+  --luz-vermelha: #ff5a4f;
+  --luz-laranja: #ff9d2e;
+  --luz-verde: #5cf07c;
+  --luz-azul: #8fe6ff;
+  --luz-apagada: #2a2f33;
+  --visor-vermelha: #ff6b61;
+  --visor-laranja: #ffab45;
+  --visor-verde: #7ff0a0;
+  --visor-azul: #9eeaff;
   --relevo-brilho: rgba(255, 255, 255, 0.25);
   --sombra-texto: rgba(0, 0, 0, 0.6);
 
@@ -67,59 +102,81 @@
   --ease-entrada: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-saida: cubic-bezier(0.33, 1, 0.68, 1);
 
-  --fonte-texto: 'Inter', 'Segoe UI', sans-serif;
-  --fonte-pixel: 'Pixelify Sans', 'Inter', sans-serif;
+  --fonte-texto: 'Chakra Petch', 'Segoe UI', sans-serif;
+  --fonte-pixel: 'Jersey 15', 'Chakra Petch', sans-serif;
+  --fonte-titulo: var(--fonte-pixel);
   --fonte-mono: 'Cascadia Mono', Consolas, monospace;
 
-  /* Raios (DESIGN.md seção 4). Em rem: crescem com a janela. */
-  --raio-controle-pequeno: 0.5333rem; /* 8 px em 1366 */
-  --raio-pequeno: 0.6667rem; /* 10 px: botões e campos */
-  --raio-item: 0.8667rem; /* 13 px: cartões e linhas */
-  --raio-painel: 1.2rem; /* 18 px: seções e o destaque do Jogar */
+  /* Raios (DESIGN.md seção 4). Passo 74: a Bancada 95 não tem canto redondo nem cortado. Os nomes
+     ficam porque as telas ainda usam rounded-(--raio-*). */
+  --raio-controle-pequeno: 0;
+  --raio-pequeno: 0;
+  --raio-item: 0;
+  --raio-painel: 0;
 
   /* Alvo de clique mínimo (seção 4): nunca menor que 40 px, nem em 1024. */
   --alvo: max(40px, 2.6667rem);
   --alvo-principal: max(44px, 2.9333rem);
 
-  /* Moldura (Passo 54, ESPEC-UI seções 4 e 5). Valores de 1366 em rem: crescem com a janela. */
-  --barra-aberta: 15.4667rem; /* 232 px */
+  /* Moldura (Passo 54, ESPEC-UI seções 4 e 5). Valores de 1366 em rem: crescem com a janela.
+     Passo 74: barra de 220 px e item de 38 px, como na Bancada 95. */
+  --barra-aberta: 14.6667rem; /* 220 px */
   --barra-recolhida: max(64px, 4.8rem); /* 72 px */
-  --item-barra: max(42px, 3.0667rem); /* 46 px */
-  --icone-barra: 1.4667rem; /* 22 px */
+  --item-barra: max(40px, 2.6667rem); /* 40 px: o alvo mínimo de toque */
+  --icone-barra: 1.2rem; /* 18 px */
   --margem-pagina: 2.6667rem; /* 40 px dos lados do conteúdo */
   --largura-trabalho: 106.6667rem; /* 1600 px: listas, grades e telas de trabalho */
   --largura-formulario: 58.6667rem; /* 880 px: coluna de formulário e configurações */
-  --largura-secoes: 14.6667rem; /* 220 px: lista de seções à esquerda */
+  --largura-secoes: 15.3333rem; /* 230 px: lista de seções à esquerda */
 }
 
-/* ---------- Minecraft: o céu do bioma atrás, superfícies quase opacas por cima ---------- */
+/* ---------- Bancada 95 (Passo 74) ----------
+   Fonte: hs2.css e j95.css do canvas "A2 · Bancada 95". Nomes do app e do canvas: --barra = --barra,
+   --superficie = --sup, --superficie-2 = --sup2, --borda = --fio (a divisória fina), --borda-campo =
+   --campo, --play = --teal, --prim = --prim. Os da camada 95: --sel (item aberto e barra de título),
+   --contorno (o --borda do j95: o contorno escuro de 1 px), --poco (campos e listas afundados), --luz
+   e --sombra (o relevo de 1 px). --destaque é o âmbar como cor de texto (no Claro, o --primTexto do
+   canvas); o preenchimento âmbar dos botões é --prim, com --sobre-prim por cima. */
+
+/* ---------- Minecraft: a cena atrás, superfícies quase opacas por cima ---------- */
 :root,
 [data-tema='minecraft'] {
-  /* A Pixelify junta "fi" num glifo que parece um "A" ("ConAgurações"). A propriedade é herdada. */
-  font-variant-ligatures: none;
   color-scheme: dark;
   --fundo: transparent;
-  --painel-conteudo: rgba(11, 14, 19, 0.84);
-  --barra: rgba(14, 17, 23, 0.92);
-  --superficie: rgba(17, 21, 28, 0.93);
-  --superficie-2: rgba(40, 46, 58, 0.95);
-  --flutuante: rgb(19, 23, 30); /* opaco: listas e painéis não deixam ver o que está atrás (Passo 58) */
+  --painel-conteudo: rgba(18, 20, 23, 0.84);
+  --barra: rgba(22, 24, 27, 0.94);
+  --superficie: rgba(28, 31, 35, 0.93);
+  --superficie-2: rgba(46, 51, 57, 0.96);
+  --flutuante: rgb(
+    28,
+    31,
+    35
+  ); /* opaco: listas e painéis não deixam ver o que está atrás (Passo 58) */
   --veu: rgba(5, 6, 8, 0.6);
-  --borda: rgba(255, 255, 255, 0.12);
-  --borda-campo: #858e9b;
-  --texto: #f3f5f8;
-  --texto-suave: #bac2cd;
-  --destaque: #4ade80;
-  --texto-no-destaque: #052e16;
-  --play: #60a5fa;
-  --sucesso: #4ade80;
+  --borda: rgba(255, 255, 255, 0.14);
+  --borda-campo: #80888f;
+  --texto: #f1f3f4;
+  --texto-suave: #bcc4ca;
+  --destaque: #f5b53c;
+  --texto-no-destaque: #1c1408;
+  --prim: #f5b53c;
+  --sobre-prim: #1c1408;
+  --prim-luz: #ffe2a6;
+  --prim-sombra: #a8700f;
+  --play: #7fd4d9;
+  --sucesso: #5cc46a;
   --aviso: #fbbf24;
   --perigo: #ff8a80;
-  --foco: #60a5fa;
-  --interruptor-desligado: rgba(60, 68, 82, 0.95);
-  --console: rgba(6, 8, 11, 0.96);
-  --fonte-titulo: var(--fonte-pixel);
-  --brilho-titulo: 2px 2px 0 var(--sombra-texto);
+  --foco: #7fd4d9;
+  --sel: #1f6f78;
+  --sel-texto: #ffffff;
+  --contorno: rgba(0, 0, 0, 0.55);
+  --poco: rgba(12, 14, 16, 0.9);
+  --luz: rgba(255, 255, 255, 0.13);
+  --sombra: rgba(0, 0, 0, 0.6);
+  --interruptor-desligado: rgba(46, 51, 57, 0.96);
+  --console: rgba(10, 12, 14, 0.96);
+  --brilho-titulo: none;
   --banner-padrao: var(--fundo-base) var(--arte-bioma, none) center / cover no-repeat;
   --banner-desenho: pixelated;
 }
@@ -127,31 +184,40 @@
 /* ---------- Escuro (depois do Minecraft: no <html> ele vence o :root) ---------- */
 [data-tema='escuro'] {
   color-scheme: dark;
-  --fundo: #0e1014;
+  --fundo: #16181a;
   --painel-conteudo: transparent;
-  --barra: #13161b;
-  --superficie: #181b21;
-  --superficie-2: #232831;
-  --flutuante: #1b1f26;
+  --barra: #1d2023;
+  --superficie: #23272b;
+  --superficie-2: #30353a;
+  --flutuante: #23272b;
   --veu: rgba(5, 6, 8, 0.62);
-  --borda: #2b3039;
-  --borda-campo: #737b87;
-  --texto: #eceef1;
-  --texto-suave: #9ba3ae;
-  --destaque: #3ddc84;
-  --texto-no-destaque: #052814;
-  --play: #5aa9ff;
-  --sucesso: #3ddc84;
+  --borda: #363c42;
+  --borda-campo: #77818a;
+  --texto: #eef1f2;
+  --texto-suave: #b0b8be;
+  --destaque: #f5b53c;
+  --texto-no-destaque: #1c1408;
+  --prim: #f5b53c;
+  --sobre-prim: #1c1408;
+  --prim-luz: #ffe2a6;
+  --prim-sombra: #a8700f;
+  --play: #7fd4d9;
+  --sucesso: #5cc46a;
   --aviso: #f5b83d;
-  --perigo: #ff7a70;
-  --foco: #5aa9ff;
-  --interruptor-desligado: #2b3039;
-  --console: #0b0d11;
-  --fonte-titulo: var(--fonte-texto);
+  --perigo: #ff8a80;
+  --foco: #7fd4d9;
+  --sel: #1f6f78;
+  --sel-texto: #ffffff;
+  --contorno: rgba(0, 0, 0, 0.55);
+  --poco: #101214;
+  --luz: #3d444a;
+  --sombra: #0a0b0c;
+  --interruptor-desligado: #30353a;
+  --console: #101214;
   --brilho-titulo: none;
   --banner-padrao: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--destaque) 28%, var(--superficie-2)),
+    color-mix(in srgb, var(--prim) 28%, var(--superficie-2)),
     color-mix(in srgb, var(--play) 28%, var(--superficie-2))
   );
   --banner-desenho: auto;
@@ -160,31 +226,41 @@
 /* ---------- Claro ---------- */
 [data-tema='claro'] {
   color-scheme: light;
-  --fundo: #f3f4f6;
+  --fundo: #e8e6e0;
+  --logo-contorno-ambar: #0f3138; /* o âmbar da logo sozinho dá 1,9:1 na barra (marca.test.ts) */
   --painel-conteudo: transparent;
-  --barra: #ffffff;
-  --superficie: #ffffff;
-  --superficie-2: #eef0f3;
-  --flutuante: #ffffff;
+  --barra: #f5f3ee;
+  --superficie: #fdfcf9;
+  --superficie-2: #eeebe4;
+  --flutuante: #fdfcf9;
   --veu: rgba(20, 23, 28, 0.38);
-  --borda: #dfe2e7;
-  --borda-campo: #7a828e;
-  --texto: #14171c;
-  --texto-suave: #59616e;
-  --destaque: #157a3a;
+  --borda: #d6d1c7;
+  --borda-campo: #7d776b;
+  --texto: #1d1f22;
+  --texto-suave: #51575e;
+  --destaque: #8a5a00;
   --texto-no-destaque: #ffffff;
-  --play: #1d4ed8;
-  --sucesso: #157a3a;
-  --aviso: #9a5b00;
+  --prim: #f2ae2e;
+  --sobre-prim: #1c1408;
+  --prim-luz: #ffe2a6;
+  --prim-sombra: #a8700f;
+  --play: #0f5f69;
+  --sucesso: #1d6b2e;
+  --aviso: #7f4a00;
   --perigo: #b42318;
-  --foco: #1d4ed8;
-  --interruptor-desligado: #e5e8ec;
-  --console: #1a1d23;
-  --fonte-titulo: var(--fonte-texto);
+  --foco: #0f5f69;
+  --sel: #0f5f69;
+  --sel-texto: #ffffff;
+  --contorno: #8f897c;
+  --poco: #ffffff;
+  --luz: #ffffff;
+  --sombra: #b3ad9f;
+  --interruptor-desligado: #eeebe4;
+  --console: #1d2023;
   --brilho-titulo: none;
   --banner-padrao: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--destaque) 28%, var(--superficie-2)),
+    color-mix(in srgb, var(--prim) 28%, var(--superficie-2)),
     color-mix(in srgb, var(--play) 28%, var(--superficie-2))
   );
   --banner-desenho: auto;
@@ -200,6 +276,10 @@
   --superficie-ativa: color-mix(in srgb, var(--texto) 10%, var(--superficie-2));
   --marca-hub: var(--destaque);
   --marca-square: var(--play);
+  /* Relevo de 1 px da Bancada 95: levantado (botões, cartões, janela) e afundado (campos, poço). */
+  --relevo: inset 1px 1px 0 var(--luz), inset -1px -1px 0 var(--sombra), 0 0 0 1px var(--contorno);
+  --afundado:
+    inset 1px 1px 0 var(--sombra), inset -1px -1px 0 var(--luz), 0 0 0 1px var(--contorno);
 
   /* Nomes antigos, que as telas ainda usam (Passos 54 a 58 trocam pelos novos). */
   --bg-app: var(--fundo);
@@ -236,6 +316,9 @@
 }
 [data-bioma='diaClaro'] {
   --fundo-base: #bce5ff;
+}
+[data-bioma='porDoSol'] {
+  --fundo-base: #826a65;
 }
 [data-bioma='noite'] {
   --fundo-base: #1b1a45;
