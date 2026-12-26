@@ -388,7 +388,7 @@ function SeusServidores({
                   {este ? (
                     <span data-testid="inicio-chip">{chip}</span>
                   ) : (
-                    t('inicio.desligadoCurto')
+                    t('barraLateral.desligado')
                   )}
                 </span>
               </span>

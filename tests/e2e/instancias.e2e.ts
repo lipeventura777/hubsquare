@@ -140,6 +140,9 @@ test('Instalações, página da instalação e Adicionar conteúdo na instalaç�
   await expect(cartao.locator('[data-campo="o-que-e"]')).toHaveText('Minecraft puro, sem mods')
   await expect(cartao).toContainText(`Fabric ${MC}`)
   await expect(j.getByTestId('cartao-nova-instalacao')).toBeVisible()
+  // Nenhuma foi jogada: sem o selo no cartão e sem a frase na barra de status.
+  await expect(j.getByText('Última jogada', { exact: true })).toHaveCount(0)
+  await expect(j.getByText(/foi a última jogada/)).toHaveCount(0)
 
   // A página da instalação: abas da ESPEC e a ação principal no cabeçalho.
   await cartao.getByTestId('abrir-item').click()

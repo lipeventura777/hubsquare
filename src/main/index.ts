@@ -413,6 +413,7 @@ import {
   instalarModNaInstalacao,
   opcoesDaCriacao
 } from './criarDeMod'
+import { importarDeFora, listarDeFora } from './importarLauncher'
 import { origemConfiavel, protegerJanelas, recusarOrigem } from './segurancaJanela'
 import { variavelDeTeste } from './ambienteDeTeste'
 
@@ -425,7 +426,7 @@ import { variavelDeTeste } from './ambienteDeTeste'
 // Downloads, Área de Trabalho e a pasta da .minecraft) por subpastas de uma pasta de teste.
 const pastaDeTeste = variavelDeTeste('HUBSQUARE_DADOS')
 if (pastaDeTeste) {
-  for (const nome of ['appData', 'documents', 'downloads', 'desktop'] as const) {
+  for (const nome of ['appData', 'documents', 'downloads', 'desktop', 'home'] as const) {
     mkdirSync(join(pastaDeTeste, nome), { recursive: true })
     app.setPath(nome, join(pastaDeTeste, nome))
   }
@@ -1090,6 +1091,13 @@ app.whenReady().then(async () => {
     tentar(() => versoesDoLoader(loader))
   )
   ipcMain.handle('instalacoes:criar', (_e, pedido: unknown) => tentar(() => criarDoZero(pedido)))
+  // Passo 78: importar de outros launchers (sempre cópia).
+  ipcMain.handle('importarDeFora:listar', (e, escolher: unknown) =>
+    tentar(() => listarDeFora(escolher === true, BrowserWindow.fromWebContents(e.sender)))
+  )
+  ipcMain.handle('importarDeFora:copiar', (_e, ids: unknown) =>
+    tentar(() => instalandoModpack(() => importarDeFora(ids, progresso)))
+  )
   ipcMain.handle('instalacoes:criarModpack', (_e, id: unknown, ajustes: unknown) =>
     tentar(() => instalandoModpack(() => criarInstalacaoDeModpack(id, progresso, ajustes)))
   )

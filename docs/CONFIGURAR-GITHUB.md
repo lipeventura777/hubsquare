@@ -34,7 +34,7 @@ Na mesma janela, deixe marcado **Releases** e desmarque **Packages** e **Deploym
 
 1. Abra **Settings** (aba no topo do repositório) › **General**.
 2. Role até **Social preview** e clique em **Edit › Upload an image…**.
-3. Escolha `docs/assets/social-preview.png` (1280 × 640, já pronto). O GitHub só aceita PNG, JPG ou GIF; o `social-preview.svg` é a fonte para editar depois.
+3. Escolha `docs/marca/social-preview.png` (1280 × 640, já pronto). O `npm run icone` gera esse arquivo.
 4. Confira a prévia e salve. Pode levar alguns minutos para aparecer em outros sites.
 
 ## 3. Outros ajustes

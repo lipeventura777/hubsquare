@@ -113,7 +113,8 @@ function todosOsArquivos(pasta: string): string[] {
   const achados: string[] = []
   for (const nome of readdirSync(pasta)) {
     const caminho = join(pasta, nome)
-    const s = statSync(caminho)
+    const s = statSync(caminho, { throwIfNoEntry: false })
+    if (!s) continue // temporário que o Chromium apagou entre a lista e a leitura
     if (s.isDirectory()) achados.push(...todosOsArquivos(caminho))
     else if (s.size < 20 * 1024 * 1024) achados.push(caminho)
   }

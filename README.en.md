@@ -11,15 +11,15 @@
 <p align="center"><strong>Host a Minecraft Java server on your PC and play with friends, with the same mods for everyone.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/lipeventura777/hubsquare/releases/latest"><img src="https://img.shields.io/github/v/release/lipeventura777/hubsquare?label=version&color=45A55A" alt="Latest version"></a>
-  <a href="https://github.com/lipeventura777/hubsquare/releases"><img src="https://img.shields.io/github/downloads/lipeventura777/hubsquare/total?label=downloads&color=2F95C8" alt="Downloads"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-1E2A2F" alt="GPL-3.0 license"></a>
-  <img src="https://img.shields.io/badge/Windows-10%20and%2011%20(64--bit)-1E2A2F" alt="Windows 10 and 11, 64-bit">
-  <img src="https://img.shields.io/badge/Minecraft-Java%20Edition-45A55A" alt="Minecraft: Java Edition">
+  <a href="https://github.com/lipeventura777/hubsquare/releases/latest"><img src="https://img.shields.io/github/v/release/lipeventura777/hubsquare?label=version&color=1F8A94" alt="Latest version"></a>
+  <a href="https://github.com/lipeventura777/hubsquare/releases"><img src="https://img.shields.io/github/downloads/lipeventura777/hubsquare/total?label=downloads&color=1F8A94" alt="Downloads"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-0F3138" alt="GPL-3.0 license"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20and%2011%20(64--bit)-0F3138" alt="Windows 10 and 11, 64-bit">
+  <img src="https://img.shields.io/badge/Minecraft-Java%20Edition-1F8A94" alt="Minecraft: Java Edition">
 </p>
 
 <p align="center">
-  <a href="https://github.com/lipeventura777/hubsquare/releases/latest"><img src="https://img.shields.io/badge/Download_for_Windows-45A55A?style=for-the-badge" alt="Download for Windows"></a>
+  <a href="https://github.com/lipeventura777/hubsquare/releases/latest"><img src="https://img.shields.io/badge/Download_for_Windows-1F8A94?style=for-the-badge" alt="Download for Windows"></a>
 </p>
 
 <p align="center"><a href="README.md">Português (Brasil)</a> · <strong>English</strong></p>
@@ -29,7 +29,7 @@
 <table>
   <tr>
     <td><img src="docs/assets/en-painel.png" alt="Overview of a stopped server, with the console, who is playing and the shortcuts"></td>
-    <td><img src="docs/assets/en-jogar.png" alt="PlaySquare Play screen, with the PLAY button"></td>
+    <td><img src="docs/assets/en-jogar.png" alt="Overview of an installation, with the PLAY button"></td>
   </tr>
   <tr>
     <td><img src="docs/assets/en-mods.png" alt="Browse, with Modrinth mods to install on the server"></td>
@@ -49,6 +49,10 @@ HubSquare is a free Windows app with two areas. **ServSquare** creates, sets up 
 | Five server types | Paper, Vanilla, Fabric, Forge (1.7.10 and newer) and NeoForge, downloaded only from the official sources. |
 | Automatic Java | Downloads the right Java (Eclipse Temurin) for each Minecraft version. |
 | Mods, plugins and modpacks | Search and install from Modrinth and Hangar, with every download checked by hash; imports `.mrpack` modpacks. |
+| Import from other launchers | Copies installations from Prism Launcher, MultiMC, CurseForge App and Modrinth App, with worlds and mods, without changing the original folder. |
+| Singleplayer worlds | Shows the seed, makes backups and turns a world into a server. |
+| Skins | Stores skins, shows them in 3D and applies them to your Microsoft account. |
+| Low-end PC | Makes the game lighter, shows what changes and can put it back. |
 | Invites for friends | A code or link gets a friend's game ready with the same mods and the server address, and tells them when something changed. |
 | Connecting with friends | playit.gg tunnel, Radmin VPN or local network, with "Copy address" and a test that tells you what is blocking the connection. |
 | Backups | A backup every time the server stops, scheduled backups, and locked backups that are never deleted automatically. |
@@ -65,7 +69,7 @@ HubSquare is a free Windows app with two areas. **ServSquare** creates, sets up 
 1. Open the [latest release](https://github.com/lipeventura777/hubsquare/releases/latest) page.
 2. Under **Assets**, download `HubSquare-Setup-<version>.exe`. To check the file, also download `SHA256SUMS.txt`.
 3. Run the installer, choose the language and the folder (or keep the default) and click **Install**.
-4. Open HubSquare from the shortcut and choose how you'll use it: **I'll host servers** or **I'll just play with friends**.
+4. Open HubSquare from the shortcut. The first time, a short tour shows the sidebar.
 
 ### Check the file
 
@@ -79,19 +83,19 @@ Because of that, Windows may show the blue "Windows protected your PC" screen (S
   Get-FileHash .\HubSquare-Setup-<version>.exe -Algorithm SHA256
   ```
 
-- **With VirusTotal:** each version's release notes link to the VirusTotal scan of the installer. You can also upload the file at [virustotal.com](https://www.virustotal.com) and compare the SHA-256 it shows.
+- **With VirusTotal:** upload the file at [virustotal.com](https://www.virustotal.com) and compare the SHA-256 it shows.
 
 ### Updates
 
-When a new version comes out, the app downloads it in the background and shows "Version X ready" inside the app. It installs when you click **Restart and update** or when you close the app, and never while a server is running, a backup is in progress, a modpack is installing or the game is being prepared. You can skip a version or turn this off in Options › General › Updates.
+When a new version comes out, the app downloads it in the background and shows "Version X ready" inside the app. It installs when you click **Restart and update** or when you close the app, and never while a server is running, a backup is in progress, a modpack is installing or the game is being prepared. You can skip a version or turn this off in Settings › Updates.
 
 ## Getting started
 
 ### Create and start a server
 
 1. In **Servers**, click **Create**. On the page, pick the type, version and name, review the other options if you like, and check the Minecraft EULA box.
-2. On the Dashboard, click **START**. The app downloads what's missing (server and Java) and shows the console.
-3. Open **Connection**, choose how your friends will join and click **Copy address**.
+2. On the server's page, click **START**. The app downloads what's missing (server and Java) and shows the console.
+3. Open the server's **Settings › Connection**, choose how your friends will join and click **Copy address**.
 
 ### Play with friends
 
@@ -114,7 +118,7 @@ To keep everyone's mods the same, use **Connection › Invites › Invite friend
 - The app only talks to the official service behind each feature (Mojang, PaperMC, Modrinth, Adoptium, GitHub and others). The full list is in the [privacy policy](PRIVACY.md).
 - The phone dashboard is off by default, protected by a PIN, and only answers on your local network, Radmin VPN and Tailscale. It is never open to the internet.
 - The error report stays on your Desktop; the app never sends anything on its own.
-- Microsoft account (optional): in Settings › Microsoft account, sign in to see your name and your skin head on the Play screen and to let PLAY open the game directly from HubSquare. The app checks that the account owns Minecraft: Java Edition before each PLAY. Without the account, the game opens through the official Minecraft Launcher.
+- Microsoft account (optional): in Settings › Microsoft account, sign in to see your name and your skin head in the sidebar, change your skin and let PLAY open the game directly from HubSquare. The app checks that the account owns Minecraft: Java Edition before each PLAY. Without the account, the game opens through the official Minecraft Launcher.
 
 ## FAQ
 

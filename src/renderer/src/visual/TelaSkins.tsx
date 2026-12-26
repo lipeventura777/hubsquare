@@ -176,7 +176,7 @@ export function TelaSkins(): React.JSX.Element {
       ? t('visual.statusSemConta', { count: n })
       : emUso
         ? t('visual.statusComConta', { count: n, nome: emUso.nome })
-        : // O cartão da conta conta como a pessoa vê: sem "0 skin" quando só ele está na grade.
+        : // O cartão da conta conta como a pessoa vê: sem "0 skins" quando só ele está na grade.
           daConta
           ? n === 0
             ? t('visual.statusSoDaConta', { conta: conta.nome })
@@ -467,7 +467,11 @@ function CartaoSkin({
         />
         <span className="w-full truncate text-center">{skin.nome}</span>
         <span className="flex min-h-5 items-center text-center">
-          {daConta && <Selo tom="destaque">{t(daConta)}</Selo>}
+          {daConta && (
+            <Selo tom="destaque" className="h-auto! min-h-[1.6rem] py-0.5 leading-tight">
+              {t(daConta)}
+            </Selo>
+          )}
           {naConta && <Selo tom="destaque">{t('visual.naConta')}</Selo>}
         </span>
       </button>

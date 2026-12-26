@@ -42,6 +42,16 @@ test('t troca variáveis e escolhe o plural pelo count', () => {
   definirIdioma('pt-BR')
 })
 
+test('zero usa o plural nos dois idiomas', () => {
+  const textos = (idioma: 'pt-BR' | 'en-US'): string[] => {
+    definirIdioma(idioma)
+    return [0, 1, 2].map((count) => t('inicio.statusInstalacoes', { count }))
+  }
+  assert.deepEqual(textos('pt-BR'), ['0 instalações.', '1 instalação.', '2 instalações.'])
+  assert.deepEqual(textos('en-US'), ['0 installations.', '1 installation.', '2 installations.'])
+  definirIdioma('pt-BR')
+})
+
 test('números, tamanhos e datas no formato de cada idioma', () => {
   const d = new Date(2026, 10, 12, 14, 30)
   definirIdioma('pt-BR')

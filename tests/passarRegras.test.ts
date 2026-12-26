@@ -105,7 +105,7 @@ test('mesmo servidor: pelo id fixo; atualizar só com o mesmo tipo e versão', (
   )
   assert.match(
     motivoSemAtualizar({ tipo: 'fabric', versao: '1.21.4' }, { tipo: 'fabric', versao: '1.21.5' })!,
-    /Software/
+    /Versão e loader/
   )
 })
 

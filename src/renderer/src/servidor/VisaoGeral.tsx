@@ -12,13 +12,10 @@ import { type Velocidade, velocidadeDoServidor } from '../../../shared/saudeRegr
 import { idiomaAtual, t } from '../../../shared/i18n'
 import { MensagemErro } from '../componentes/MensagemErro'
 import { CardPainel } from '../componentes/paineis'
-import { Botao, EstadoVazio, Menu } from '../componentes/ui'
-import { classesBotao } from '../componentes/estilos'
+import { Botao, EstadoVazio } from '../componentes/ui'
 import { AvisoJavaDoServidor } from '../componentes/Javas'
-import { BotaoDiagnostico, consertoDoDono } from '../componentes/Diagnostico'
 import { irPara } from '../estrutura/navegar'
-import { useEnderecoAtivo } from '../conexao/useEnderecoAtivo'
-import { IconeConsole, IconeCopiar } from '../icones'
+import { IconeConsole } from '../icones'
 import { BotoesAtalhos } from '../comandos/Atalhos'
 import { AvisoOnlineMode, CardModsDesativados } from './AvisosDoServidor'
 import { AvisoQueda } from './AvisoQueda'
@@ -234,47 +231,5 @@ function Saude({
       ))}
       <AvisoJavaDoServidor familia={familiaJava} />
     </CardPainel>
-  )
-}
-
-// Convidar amigos (no cabeçalho, com o servidor ligado): o endereço com Copiar e o Testar tudo,
-// que antes ficavam no cartão "Chame seus amigos" do banner.
-export function ConvidarAmigos({ estado }: { estado: EstadoServidor }): React.JSX.Element {
-  const { endereco, aviso } = useEnderecoAtivo(estado === 'ligado')
-  const [copiado, setCopiado] = useState(false)
-
-  async function copiar(): Promise<void> {
-    if (!endereco) return
-    await window.api.copiar(endereco)
-    setCopiado(true)
-    setTimeout(() => setCopiado(false), 2000)
-  }
-
-  return (
-    <Menu
-      rotulo={t('visaoGeral.convidarAmigos')}
-      classeBotao={classesBotao('primario')}
-      painel={
-        <div className="flex w-[22rem] max-w-full flex-col gap-3 p-1">
-          <p className="text-secundario text-texto-suave">
-            {endereco ? t('banner.passeEsteEnderecoParaEles') : aviso}
-          </p>
-          {endereco && <code className="font-mono text-corpo font-bold break-all">{endereco}</code>}
-          <Botao variante="primario" className="self-start" onClick={copiar} disabled={!endereco}>
-            <IconeCopiar className="h-4 w-4" />
-            {copiado ? t('banner.copiado') : t('banner.copiarEndereco')}
-          </Botao>
-          <BotaoDiagnostico
-            rotulo={t('banner.testarTudo')}
-            titulo={t('banner.testarAConexaoDoServidor')}
-            tamanho="pequeno"
-            rodar={window.api.diagnosticarDono}
-            aoConsertar={consertoDoDono}
-          />
-        </div>
-      }
-    >
-      {t('visaoGeral.convidarAmigos')}
-    </Menu>
   )
 }

@@ -116,7 +116,9 @@ test('Visual sem conta: adicionar do PC, conferir a imagem, Aplicar leva para En
   const j = a.janela
   await abrirVisual(j)
   await expect(j.getByText('Nenhuma skin guardada')).toBeVisible()
-  await expect(j.getByTestId('status-visual')).toHaveText('0 skin. Sem conta: guarde e veja em 3D.')
+  await expect(j.getByTestId('status-visual')).toHaveText(
+    '0 skins. Sem conta: guarde e veja em 3D.'
+  )
 
   // Um PNG que não é skin (32 × 18) é recusado e nada entra na biblioteca.
   await adicionar(a, 'paisagem.png', pngDeTeste(32, 18))
@@ -565,7 +567,7 @@ test('Visual: a skin da conta abre escolhida com a biblioteca vazia e dá para g
   await expect(cartao).toHaveAttribute('aria-pressed', 'true')
   await expect(cartao).toContainText(NOME)
   await expect(cartao).toContainText('Skin da conta')
-  // Só o cartão da conta na grade: a barra conta como a pessoa vê, sem "0 skin".
+  // Só o cartão da conta na grade: a barra conta como a pessoa vê, sem "0 skins".
   await expect(j.getByTestId('status-visual')).toHaveText(`Só a skin da conta. Conta: ${NOME}.`)
   await expect(j.getByRole('img', { name: `Prévia da skin ${NOME}, braço Normal` })).toBeVisible()
   await expect(j.getByRole('button', { name: 'Aplicar na conta: já está na conta' })).toBeDisabled()
@@ -608,6 +610,9 @@ test('Visual: conta sem skin própria diz que usa a padrão do jogo', async ({ a
   const { j } = await comConta(abrir, simulado!, { semSkin: true })
   await abrirVisual(j)
   await expect(j.locator('[data-skin-conta]')).toContainText('Skin padrão do jogo')
+  // O texto quebra em duas linhas no cartão e o selo cresce com ele.
+  const selo = j.locator('[data-skin-conta]').getByText('Skin padrão do jogo')
+  expect(await selo.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0)
   await expect(j.getByTestId('skin-padrao')).toHaveText('Skin padrão do jogo')
   await expect(j.getByTestId('previa-skin')).toHaveCount(0)
   await expect(

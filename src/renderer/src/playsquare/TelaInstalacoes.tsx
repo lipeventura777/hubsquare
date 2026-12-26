@@ -35,6 +35,7 @@ import { corDoNome } from '../componentes/paineis'
 import { oQueEInstalacao, quandoJogou } from '../../../shared/instanciasRegras'
 import { t } from '../../../shared/i18n'
 import { useComoAbre } from './useComoAbre'
+import { ComoCriar, DialogoImportar } from './DialogoImportar'
 
 // Tela Instalações do PlaySquare (Fase P1, DESIGN.md seção 6.1.4): cards no padrão "notícias",
 // com Jogar, editar, duplicar, abrir pasta e apagar. Jogar abre o Minecraft Launcher oficial.
@@ -44,6 +45,7 @@ const jogadaHa = (iso: string | null): string => quandoJogou(iso, Date.now())
 
 type Dialogos =
   | { tipo: 'nova' }
+  | { tipo: 'importar' }
   | { tipo: 'editar'; i: Instalacao }
   | { tipo: 'apagar'; i: Instalacao }
   | { tipo: 'convite' }
@@ -113,8 +115,14 @@ export function TelaInstalacoes(): React.JSX.Element {
   const algumOcupado = ocupado ?? fluxo.ocupado
 
   // A jogada por último ganha o selo "Última jogada" e a moldura de escolhida (Bancada 95).
-  const ultimaJogada = lista ? ultimaInstalacao(lista) : null
+  // Sem nenhuma jogada, ultimaInstalacao devolve a mais nova: aí não há selo.
+  const recente = lista ? ultimaInstalacao(lista) : null
+  const ultimaJogada = recente?.ultimoUso ? recente : null
   const comoAbre = useComoAbre()
+  const explorar = (): void => {
+    setDialogo(null)
+    abrirEscolhaDeMod({ alvo: 'jogo', tipoInicial: 'mod' })
+  }
 
   return (
     <>
@@ -348,14 +356,20 @@ export function TelaInstalacoes(): React.JSX.Element {
       {dialogo?.tipo === 'nova' && (
         <DialogoNova
           aoFechar={() => setDialogo(null)}
-          aoExplorar={() => {
-            setDialogo(null)
-            abrirEscolhaDeMod({ alvo: 'jogo', tipoInicial: 'mod' })
-          }}
+          aoExplorar={explorar}
+          aoImportar={() => setDialogo({ tipo: 'importar' })}
           aoCriar={async (acao, id) => {
             setDialogo(null)
             await executar(id, acao)
           }}
+        />
+      )}
+      {dialogo?.tipo === 'importar' && (
+        <DialogoImportar
+          aoFechar={() => setDialogo(null)}
+          aoDoZero={() => setDialogo({ tipo: 'nova' })}
+          aoExplorar={explorar}
+          aoMudar={carregar}
         />
       )}
       {dialogo?.tipo === 'editar' && (
@@ -497,7 +511,8 @@ export function CamposVersao({
 function DialogoNova({
   aoFechar,
   aoCriar,
-  aoExplorar
+  aoExplorar,
+  aoImportar
 }: {
   aoFechar: () => void
   aoCriar: (
@@ -506,6 +521,7 @@ function DialogoNova({
   ) => void
   // De um mod ou modpack: o Explorar normal escolhe o projeto (Passo 71b).
   aoExplorar: () => void
+  aoImportar: () => void
 }): React.JSX.Element {
   const limites = useLimites()
   const [nome, setNome] = useState('')
@@ -541,18 +557,7 @@ function DialogoNova({
           )
       }}
     >
-      <div
-        role="radiogroup"
-        aria-label={t('telaInstalacoes.comoCriar')}
-        className="mb-3 flex gap-2"
-      >
-        <Botao role="radio" aria-checked variante="primario">
-          {t('telaInstalacoes.doZero')}
-        </Botao>
-        <Botao role="radio" aria-checked={false} variante="secundario" onClick={aoExplorar}>
-          {t('criarDeMod.deUmModOuModpackRotulo')}
-        </Botao>
-      </div>
+      <ComoCriar atual="zero" aoExplorar={aoExplorar} aoImportar={aoImportar} />
 
       <div className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-meta">

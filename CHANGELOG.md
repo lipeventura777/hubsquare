@@ -6,6 +6,44 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-25
+
+### Added
+
+- For players: "From another launcher" in New installation copies installations from Prism Launcher, MultiMC, CurseForge App and Modrinth App, with their worlds, mods, screenshots and settings. It only copies: the original folder is never changed. Accounts, tokens, Java settings and logs are not read into HubSquare. Quilt, Forge older than 1.7.10 and unreadable instances show up turned off, with the reason.
+- For players: Worlds tab in each installation, with version, mode, size and the seed (with a Copy button), and a `.zip` backup for each world.
+- For players: Looks › Skins, a skin library with a 3D preview. Add a PNG or copy a player's skin, then apply it to your Microsoft account. Capes your account already has can be switched or hidden.
+- For players: "Low-end PC" in an installation's Settings. "Make the game lighter" shows each video option before and after, adds Sodium on Fabric and NeoForge, and can put everything back. There is also a "Use OpenGL" switch for versions that use Vulkan.
+- For players and hosts: start from a mod. Pick a mod or modpack from Modrinth in Explore, and the new installation or server gets the right Minecraft version and loader.
+- For hosts: "Turn into a server" in an installation's Worlds tab creates a server from a copy of that world. You choose which mods go along.
+- For hosts: a Java update notice in Settings › Updates and in the server's health. The new Java only replaces the old one when nothing is using it.
+- Security group in Settings › Microsoft account, with a link to the apps that can use your account and a warning about sign-in code scams.
+
+### Changed
+
+- New look across the whole app, inspired by old desktop windows: square panels with raised edges, new fonts and a new logo. The three themes stay.
+- The 13 backgrounds are now rendered block scenes with moving particles. "Light" and "Off" still reduce or stop the movement.
+- The server console looks like an old TV, with a status display, lights and text size buttons.
+- Creating a server is now a single page instead of a six-step wizard. You still check the EULA box yourself.
+- The Play page left the sidebar. PLAY is on each installation's page, on its card and on Home.
+- Explore opens as a list. The grid is one click away.
+- The server list shows how long each server has been running, or when it was last used.
+
+### Fixed
+
+- "Update all" leaves out an item when something it depends on was not updated, and says why.
+- "Update all" with the game or server open: items that have to wait are listed separately and go in once it closes. Undo cancels the wait.
+- After "Update all" from the Updates list, the Installed list shows the new versions right away.
+- A world whose name starts with `-` or `@` no longer breaks its backup or export, and two backups made in the same second both show in the list.
+- Duplicating a server with a schedule leaves the schedule off in the copy.
+- Deleting a server also deletes its stored Discord link and schedule data.
+- If the scheduled stop fails, the app tries again up to 3 times.
+- The closed-lid setting tries again when Windows refuses to change a power plan.
+- In Portuguese, a count of zero uses the plural ("0 instalações").
+- Messages that send you to another screen now use the current screen names, in both languages.
+- The "Last played" badge no longer shows on an installation nobody has played.
+- On the Skins page, the "Default game skin" label no longer spills out of its badge.
+
 ## [1.9.0] - 2026-12-11
 
 ### Added

@@ -1,3 +1,4 @@
+import type { ListaDeFora, ResultadoDaImportacao } from '../shared/importarLauncherRegras'
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type {
   OpcoesDaCriacao,
@@ -706,6 +707,11 @@ const api = {
     ipcRenderer.invoke('instalacoes:entrarDireto', id, valor),
   editarInstalacao: (id: string, edicao: EdicaoInstalacao): Promise<Resultado<void>> =>
     ipcRenderer.invoke('instalacoes:editar', id, edicao),
+  // Passo 78: importar de outros launchers. escolher: abre a janela de pasta (null: a pessoa desistiu).
+  listarDeFora: (escolher: boolean): Promise<Resultado<ListaDeFora | null>> =>
+    ipcRenderer.invoke('importarDeFora:listar', escolher),
+  importarDeFora: (ids: string[]): Promise<Resultado<ResultadoDaImportacao>> =>
+    ipcRenderer.invoke('importarDeFora:copiar', ids),
   duplicarInstalacao: (id: string): Promise<Resultado<void>> =>
     ipcRenderer.invoke('instalacoes:duplicar', id),
   // Passo 72: PC fraco (Configurações da instalação).

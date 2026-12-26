@@ -21,15 +21,11 @@ export function definirIdioma(idioma: Idioma): void {
 
 export const idiomaAtual = (): Idioma => atual
 
-// Troca {nome} pelas variáveis; com { one, other }, escolhe pelo plural da variável count.
+// Troca {nome} pelas variáveis; com { one, other }, escolhe pela variável count. Zero é plural nas
+// duas línguas ("0 instalações"); o Intl.PluralRules do pt-BR diria "0 instalação".
 export function t(chave: Chave, vars?: Record<string, unknown>): string {
   const v = TEXTOS[atual][chave] ?? ptBR[chave] ?? chave
-  const s =
-    typeof v === 'string'
-      ? v
-      : new Intl.PluralRules(atual).select(Number(vars?.count ?? 0)) === 'one'
-        ? v.one
-        : v.other
+  const s = typeof v === 'string' ? v : Number(vars?.count ?? 0) === 1 ? v.one : v.other
   return vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : s
 }
 

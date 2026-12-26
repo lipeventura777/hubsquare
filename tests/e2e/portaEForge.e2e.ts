@@ -77,7 +77,7 @@ test('porta 25570 nas Opções vale na Conexão; porta ocupada avisa ao ligar', 
     await expect(
       j.getByText('A porta 25570 já está em uso por outro programa.', { exact: true })
     ).toBeVisible()
-    await j.getByRole('button', { name: 'Trocar a porta nas Opções' }).click()
+    await j.getByRole('button', { name: 'Trocar a porta nas Configurações' }).click()
     await expect(j.getByLabel(/Porta do servidor/)).toHaveValue('25570')
   } finally {
     await new Promise<void>((r) => ocupante.close(() => r()))

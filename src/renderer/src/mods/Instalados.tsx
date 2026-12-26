@@ -930,7 +930,7 @@ export function Instalados({
             aoAlternarPainel={() => setPainel(painel ? 'fechado' : 'aberto')}
             termo={termo}
             aoMudarTermo={setTermo}
-            rotuloBusca={t('instalados.procurarEntre', { count: filtros[0].n })}
+            rotuloBusca={t('instalados.procurarEntre', { count: filtros[0].n || 1 })}
             ordens={ORDENS}
             ordem={ordem}
             aoOrdenar={setOrdem}

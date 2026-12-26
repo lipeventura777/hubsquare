@@ -19,7 +19,7 @@ Abra https://github.com/lipeventura777/hubsquare e confira:
 
 ## 3. Prévia social
 
-- [ ] Settings › General › **Social preview** › Edit › Upload an image › escolha `docs/assets/social-preview.png` (1280 × 640, já pronta). Ela aparece quando alguém compartilha o link do repositório.
+- [ ] Settings › General › **Social preview** › Edit › Upload an image › escolha `docs/marca/social-preview.png` (1280 × 640, já pronta). Ela aparece quando alguém compartilha o link do repositório.
 
 ## 4. Etiquetas e segurança
 

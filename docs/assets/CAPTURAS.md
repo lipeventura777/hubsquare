@@ -12,22 +12,22 @@ As imagens que o README.md (português) e o README.en.md (inglês) usam ficam ne
 
 ## Lista
 
-| Arquivo | Tela | Fundo |
-| --- | --- | --- |
-| `docs/assets/pt-painel.png` | Servidor › Visão geral com o servidor desligado | Dia |
-| `docs/assets/en-painel.png` | O mesmo, em inglês | Dia |
-| `docs/assets/pt-jogar.png` | PlaySquare › Jogar, "Servidor desligado" | Dia |
-| `docs/assets/en-jogar.png` | O mesmo, em inglês | Dia |
-| `docs/assets/pt-mods.png` | Explorar, instalando no servidor | Dia |
-| `docs/assets/en-mods.png` | O mesmo, em inglês | Noite |
-| `docs/assets/pt-convites.png` | Servidor › Configurações › Conexão › Convites, com os endereços cobertos | Dia |
-| `docs/assets/en-convites.png` | O mesmo, em inglês | Aurora Nevada |
-| `docs/assets/pix-qr.png` | Só o QR Code do Pix (o dono gerou no app do banco; nunca redimensionar com suavização nem recomprimir) | — |
-| `docs/assets/pix-apoie-pt.png` | Cartão em português com o QR do Pix, usado na seção "Apoie o projeto" do README | — |
-| `docs/assets/sponsors-apoie-en.png` | Cartão em inglês do GitHub Sponsors (sem QR), usado na seção em inglês quando o Sponsors estiver ativo | — |
+| Arquivo                             | Tela                                                                                                   | Fundo         |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------- |
+| `docs/assets/pt-painel.png`         | Servidor › Visão geral com o servidor desligado                                                        | Dia           |
+| `docs/assets/en-painel.png`         | O mesmo, em inglês                                                                                     | Dia           |
+| `docs/assets/pt-jogar.png`          | Instalação › Visão geral, com o JOGAR                                                               | Dia           |
+| `docs/assets/en-jogar.png`          | O mesmo, em inglês                                                                                     | Dia           |
+| `docs/assets/pt-mods.png`           | Explorar, instalando no servidor                                                                       | Dia           |
+| `docs/assets/en-mods.png`           | O mesmo, em inglês                                                                                     | Dia           |
+| `docs/assets/pt-convites.png`       | Servidor › Configurações › Conexão › Convites, com os endereços cobertos                               | Dia           |
+| `docs/assets/en-convites.png`       | O mesmo, em inglês                                                                                     | Dia           |
+| `docs/assets/pix-qr.png`            | Só o QR Code do Pix (o dono gerou no app do banco; nunca redimensionar com suavização nem recomprimir) | —             |
+| `docs/assets/pix-apoie-pt.png`      | Cartão em português com o QR do Pix, usado na seção "Apoie o projeto" do README                        | —             |
+| `docs/assets/sponsors-apoie-en.png` | Cartão em inglês do GitHub Sponsors (sem QR), usado na seção em inglês quando o Sponsors estiver ativo | —             |
 
 ## Outros arquivos desta pasta
 
-- `logo.svg`: cópia da logo completa (`build/logo/hubsquare-logo.svg`), usada no topo dos READMEs.
-- `social-preview.svg` e `social-preview.png`: prévia social de 1280 × 640 (como subir no GitHub: [docs/CONFIGURAR-GITHUB.md](../CONFIGURAR-GITHUB.md)).
+- `logo.svg`: cópia da logo com contorno (`build/logo/hubsquare-logo-claro.svg`), usada no topo dos READMEs. Ela aparece bem no GitHub claro e no escuro.
+- `docs/marca/social-preview.png`: prévia social de 1280 × 640 (como subir no GitHub: [docs/CONFIGURAR-GITHUB.md](../CONFIGURAR-GITHUB.md)).
 - `docs/marca/wordmark-claro.png` e `docs/marca/wordmark-escuro.png`: o nome HubSquare para tema claro e escuro do GitHub.

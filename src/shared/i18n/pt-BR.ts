@@ -1,5 +1,5 @@
 // Textos do app em português do Brasil (a base). Toda chave nova entra aqui e em en-US.ts.
-// {nome} é uma variável; um objeto { one, other } é um texto com plural (Intl.PluralRules, pela variável count).
+// {nome} é uma variável; um objeto { one, other } é um texto com plural (one só quando a variável count é 1).
 export const ptBR = {
   'telaAparencia.verde': 'Verde',
   'telaAparencia.azul': 'Azul',
@@ -108,7 +108,7 @@ export const ptBR = {
   'telaAutomacao.menosDe1Minuto': 'menos de 1 minuto',
   'telaAutomacao.min': ' {v} min',
   'telaAutomacao.asAutomacoesSoFuncionamCom':
-    'As automações só funcionam com o HubSquare aberto. Ele pode ficar minimizado na bandeja, perto do relógio. Tudo o que elas fazem aparece em Registro de eventos › Ações do app.',
+    'As automações só funcionam com o HubSquare aberto. Ele pode ficar minimizado na bandeja, perto do relógio. Tudo o que elas fazem aparece em Configurações do app › Ajuda e problemas.',
   'telaAutomacao.desligarQuandoVazio': 'Desligar quando vazio',
   'telaAutomacao.desligarQuandoNinguemEstiverJogando': 'Desligar quando ninguém estiver jogando',
   'telaAutomacao.depoisDeQuantoTempoVazio': 'Depois de quanto tempo vazio',
@@ -162,8 +162,8 @@ export const ptBR = {
   'atalhos.novoAtalho': 'Novo atalho',
   'atalhos.nenhumAtalhoAinda': 'Nenhum atalho ainda.',
   'atalhos.tirarDoPainel': 'Tirar do Painel',
-  'atalhos.mostrarNoPainel': 'Mostrar no Painel',
-  'atalhos.apareceNoPainel': 'Aparece no Painel',
+  'atalhos.mostrarNoPainel': 'Mostrar na Visão geral',
+  'atalhos.apareceNoPainel': 'Aparece na Visão geral',
   'atalhos.editar': 'Editar',
   'atalhos.apagar': 'Apagar',
   'atalhos.editar2': 'Editar "{nome}"',
@@ -175,7 +175,7 @@ export const ptBR = {
     'Comandos, um por linha (use {VARIAVEL_JOGADOR} para o jogador escolhido na hora)',
   'atalhos.temComandoQueApagaCoisas':
     'Tem comando que apaga coisas: o app vai pedir confirmação antes de usar.',
-  'atalhos.mostrarNoPainelEstrela': 'Mostrar no Painel (estrela)',
+  'atalhos.mostrarNoPainelEstrela': 'Mostrar na Visão geral (estrela)',
   'atalhos.cancelar': 'Cancelar',
   'atalhos.salvarAtalho': 'Salvar atalho',
   'atalhos.apagarOAtalho': 'Apagar o atalho "{v}"?',
@@ -400,7 +400,7 @@ export const ptBR = {
   'avisos.saiuDoServidor': 'saiu do servidor',
   'avisos.fecharAviso': 'Fechar aviso',
   'avisoMigracao.fechar': 'Fechar',
-  'mensagemErro.trocarAPortaNasOpcoes': 'Trocar a porta nas Opções',
+  'mensagemErro.trocarAPortaNasOpcoes': 'Trocar a porta nas Configurações',
   'camposDoJogo.portaDoServidor': 'Porta do servidor',
   'camposDoJogo.portaPadrao25565':
     'A padrão é 25565. Mude só se outro programa já usa essa porta; vale na próxima vez que ligar.',
@@ -563,15 +563,16 @@ export const ptBR = {
     'O código, o link e os arquivos de convite de agora param de funcionar. Quem já entrou continua com a instalação, mas só recebe as próximas mudanças se você mandar o convite novo.',
   'telaConvites.soRevogarSemGerarOutro': 'Só revogar (sem gerar outro)',
   'useEnderecoAtivo.ligueOServidorParaGerar': 'Ligue o servidor para gerar o endereço.',
-  'useEnderecoAtivo.naoConseguiLerAConexao': 'Não consegui ler a conexão. Abra a tela Conexão.',
-  'useEnderecoAtivo.configureOPlayitGgNa': 'Configure o playit.gg na tela Conexão.',
+  'useEnderecoAtivo.naoConseguiLerAConexao':
+    'Não consegui ler a conexão. Abra Configurações › Conexão do servidor.',
+  'useEnderecoAtivo.configureOPlayitGgNa': 'Configure o playit.gg em Configurações › Conexão.',
   'useEnderecoAtivo.radminVpnFechadoOuDesconectado': 'Radmin VPN fechado ou desconectado.',
   'useEnderecoAtivo.redeLocalNaoEncontrada': 'Rede local não encontrada.',
   'useEnderecoAtivo.naoConseguiDescobrirOIp': 'Não consegui descobrir o IP público.',
   'ajusteAtualizacoes.verificarAtualizacoesAutomaticamente':
     'Verificar atualizações automaticamente',
   'ajusteAtualizacoes.aoAbrirOAppE':
-    'Ao abrir o app e a cada 6 horas, ele só confere se há versão nova do software, do Minecraft, dos mods ou do modpack, e mostra um aviso no Painel. Nada é atualizado sem você clicar.',
+    'Ao abrir o app e a cada 6 horas, ele só confere se há versão nova do software, do Minecraft, dos mods ou do modpack, e mostra um aviso na Visão geral do servidor. Nada é atualizado sem você clicar.',
   'ajusteAtualizacoes.avisarQuandoSairVersaoNova': 'Atualizar o HubSquare automaticamente',
   'ajusteAtualizacoes.aoAbrirOAppE2':
     'Ao abrir o app e a cada 6 horas, ele confere no GitHub se saiu versão nova e baixa em segundo plano. Instala só quando você pede ou ao fechar o app, nunca com o servidor ligado ou o jogo sendo preparado.',
@@ -625,7 +626,7 @@ export const ptBR = {
   'opcoesDoJogo.reiniciando': 'Reiniciando...',
   'opcoesDoJogo.reiniciarAgora': 'Reiniciar agora',
   'telaConfiguracoes.nenhumServidorEncontradoCrieUm':
-    'Nenhum servidor encontrado. Crie um servidor na tela Painel.',
+    'Nenhum servidor encontrado. Crie um em Servidores.',
   'telaConfiguracoes.iconeDoServidor': 'Ícone do servidor',
   'telaConfiguracoes.atualizacoes': 'Atualizações',
   'telaConfiguracoes.ajuda': 'Ajuda',
@@ -685,12 +686,12 @@ export const ptBR = {
   'telaDesempenho.semAqui': 'Sem {nome} aqui',
   'telaDesempenho.precisaDo': 'Precisa do {nome}',
   'telaDesempenho.oAppInstalaODo':
-    'O app instala o {nome} do Modrinth, na versão certa para este servidor. Ele aparece também na tela Mods.',
+    'O app instala o {nome} do Modrinth, na versão certa para este servidor. Ele aparece também na aba Conteúdo.',
   'telaDesempenho.verificando': 'Verificando...',
   'telaDesempenho.instalarO': 'Instalar o {nome}',
   'telaDesempenho.reinicieOServidorParaAtivar': 'Reinicie o servidor para ativar o {nome}.',
   'telaDesempenho.reiniciar': 'Reiniciar',
-  'telaDesempenho.oEstaDesativadoAtiveEle': 'O {nome} está desativado. Ative ele na tela Mods.',
+  'telaDesempenho.oEstaDesativadoAtiveEle': 'O {nome} está desativado. Ative ele na aba Conteúdo.',
   'telaDesempenho.instalarO2': 'Instalar o {nome}?',
   'telaDesempenho.instalando': 'Instalando...',
   'telaDesempenho.instalar': 'Instalar',
@@ -762,7 +763,7 @@ export const ptBR = {
   'telaDesempenho.redeLocal': 'Rede local',
   'telaDesempenho.radminVpn': 'Radmin VPN',
   'telaDesempenho.seusAmigosAbremEssesEnderecos':
-    'Seus amigos abrem esses endereços no navegador. Pela internet (playit.gg ou porta aberta), o mapa não fica acessível nesta versão. Se não abrir em outro PC, crie a regra do firewall na tela Conexão.',
+    'Seus amigos abrem esses endereços no navegador. Pela internet (playit.gg ou porta aberta), o mapa não fica acessível nesta versão. Se não abrir em outro PC, crie a regra do firewall em Configurações › Conexão.',
   'barraLateral.desligado': 'Desligado',
   'barraLateral.ligando': 'Ligando…',
   'barraLateral.online': 'Online',
@@ -1064,7 +1065,7 @@ export const ptBR = {
   'detalhesProjeto.removendo': 'Removendo...',
   'detalhesProjeto.remover2': 'Remover',
   'detalhesProjeto.prontoOArquivoFica7':
-    'Pronto. O arquivo fica 7 dias em Mods › Instalados › Removidos recentemente.',
+    'Pronto. O arquivo fica 7 dias em Conteúdo › Removidos recentemente.',
   'detalhesProjeto.seraRemovidoAoDesligarO': 'Será removido ao desligar o servidor.',
   'detalhesProjeto.oDatapackSaiDaPasta':
     'O datapack sai da pasta datapacks do mundo ativo e fica 7 dias em Removidos recentemente. Coisas que ele já criou no mundo podem continuar lá.',
@@ -1142,10 +1143,10 @@ export const ptBR = {
   'explorar.modsQueRodamNoServidor':
     'Mods que rodam no servidor vão para a pasta mods; os que são só do jogador vão para o Pacote pros amigos.',
   'explorar.oNaoUsaModsPara':
-    'O {v} não usa mods: para instalar, troque para Fabric, Forge ou NeoForge na tela Software.',
+    'O {v} não usa mods: para instalar, troque para Fabric, Forge ou NeoForge em Configurações › Versão e loader.',
   'explorar.pluginsVaoParaAPasta': 'Plugins vão para a pasta plugins do servidor.',
   'explorar.oNaoUsaPluginsPara':
-    'O {v} não usa plugins: para instalar, troque para Paper na tela Software.',
+    'O {v} não usa plugins: para instalar, troque para Paper em Configurações › Versão e loader.',
   'explorar.umModpackCriaUmServidor':
     'Um modpack cria um servidor novo; o servidor atual não muda.',
   'explorar.umResourcePackPodeSer':
@@ -1296,7 +1297,7 @@ export const ptBR = {
   'instalados.modsQueAparecemNoRelatorio':
     'Mods que aparecem no relatório (marque os que quer desativar):',
   'instalados.naoAcheiNenhumModNo':
-    'Não achei nenhum mod no relatório. Veja em Registro de eventos › Relatórios de travamento.',
+    'Não achei nenhum mod no relatório. Veja em Console › Relatórios de travamento.',
   'instalados.desativarETentarDeNovo': 'Desativar e tentar de novo',
   'instalados.modsDesativadosOServidorEsta': 'Mods desativados. O servidor está ligando de novo.',
   'instalados.dispensar': 'Dispensar',
@@ -1583,7 +1584,7 @@ export const ptBR = {
     'Salvo. Os amigos recebem a lista nova da próxima vez que abrirem o PlaySquare.',
   'telaMods.oNaoAceitaModsNem': 'O {v} não aceita mods nem plugins',
   'telaMods.paraUsarModsTroqueO':
-    'Para usar mods, troque o software para Fabric, Forge ou NeoForge. Para usar plugins, troque para Paper. Faça isso na tela Software (o app faz um backup antes).',
+    'Para usar mods, troque o software para Fabric, Forge ou NeoForge. Para usar plugins, troque para Paper. Faça isso em Configurações › Versão e loader (o app faz um backup antes).',
   'telaMods.reinicieOServidorParaAplicar':
     'Reinicie o servidor para aplicar as mudanças nos {extras}.',
   'telaMods.reiniciar': 'Reiniciar',
@@ -1599,7 +1600,7 @@ export const ptBR = {
   'telaMods.baixePeloSite': 'Baixe pelo site',
   'telaMods.atualizar': 'Atualizar',
   'telaMods.querVerComoFicouNo':
-    'Quer ver como ficou no jogo? A instalação deste servidor no PlaySquare recebe os mesmos mods e packs, e a tela Jogar abre com ela escolhida.',
+    'Quer ver como ficou no jogo? A instalação deste servidor no PlaySquare recebe os mesmos mods e packs, e o app abre a página dela.',
   'telaMods.preparando': 'Preparando...',
   'telaMods.testarNoMeuJogo': 'Testar no meu jogo',
   'telaMundos.mundoApagadoOBackupDele':
@@ -1650,7 +1651,7 @@ export const ptBR = {
   'conteudoDoJogo.memoriaDasInstalacoesNovas': 'Memória das instalações novas',
   'conteudoDoJogo.salvarMemoria': 'Salvar memória',
   'conteudoDoJogo.valeParaInstalacoesNovasCada':
-    'Vale para instalações novas. Cada instalação tem a própria memória na tela Jogar.',
+    'Vale para instalações novas. Cada instalação tem a própria memória na Visão geral dela.',
   'conteudoDoJogo.janelaDoJogo': 'Janela do jogo',
   'conteudoDoJogo.deixarOMinecraftLauncherDecidir': 'Deixar o Minecraft Launcher decidir o tamanho',
   'conteudoDoJogo.largura': 'Largura',
@@ -1723,7 +1724,7 @@ export const ptBR = {
   'telaCapturas.copiadoESoColarOnde': 'Copiado: é só colar onde quiser.',
   'telaCapturas.abrirPasta': 'Abrir pasta',
   'telaCapturas.usarComoFundo': 'Usar como fundo',
-  'telaCapturas.agoraEOFundoDa': 'Agora é o fundo da instalação {instalacao} na tela Jogar.',
+  'telaCapturas.agoraEOFundoDa': 'Agora é o fundo da instalação {instalacao}.',
   'telaCapturas.apagar2': 'Apagar…',
   'telaInstalacoes.nuncaJogada': 'Nunca jogada',
   'telaInstalacoes.jogadaHoje': 'Jogada hoje',
@@ -1783,7 +1784,7 @@ export const ptBR = {
   'telaInstalacoes.editar2': 'Editar {nome}',
   'telaInstalacoes.salvar': 'Salvar',
   'telaInstalacoes.aVersaoEOLoader':
-    'A versão e o loader seguem o servidor. Para mudar, use Software no ServSquare.',
+    'A versão e o loader seguem o servidor. Para mudar, abra o servidor em Configurações › Versão e loader.',
   'telaInstalacoes.aVersaoEOLoader2': 'A versão e o loader vêm do modpack.',
   'telaInstalacoes.mundosPrintsEConfiguracoesDa':
     'Mundos, prints e configurações da pasta continuam lá, mesmo trocando a versão.',
@@ -1797,7 +1798,7 @@ export const ptBR = {
   'telaInstalacoes.recadoParaODono': 'Recado para o dono',
   'telaInstalacoes.oiSouOAmigoDo': 'Oi, sou o amigo do Discord!',
   'telaInstalacoes.oAppConfereONick':
-    'O app confere o nick na Mojang e pede ao dono para você entrar na lista de quem pode jogar (whitelist). Você vê a resposta na tela Jogar.',
+    'O app confere o nick na Mojang e pede ao dono para você entrar na lista de quem pode jogar (whitelist). Você vê a resposta na Visão geral da instalação.',
   'telaInstalacoes.abrirArquivoDeConviteHubsquare': 'Abrir arquivo de convite (.hubsquare)',
   'telaJogar.vanilla': 'Vanilla',
   'telaJogar.fabric': 'Fabric',
@@ -1857,7 +1858,7 @@ export const ptBR = {
     ' O servidor roda neste PC com {servidor} GB; sobram {disponivel} GB para o jogo.',
   'telaJogar.usarASugestao': 'Usar a sugestão',
   'telaJogar.comOServidorLigadoNeste':
-    'Com o servidor ligado neste PC, {atual} GB para o jogo não cabe: diminua para {disponivel} GB ou menos, ou tire memória do servidor em Opções › Gerais.',
+    'Com o servidor ligado neste PC, {atual} GB para o jogo não cabe: diminua para {disponivel} GB ou menos, ou tire memória do servidor em Configurações › Geral.',
   'telaJogar.voceJogou': '· você jogou',
   'telaJogar.oJogoFechouComUm': 'O jogo fechou com um travamento',
   'telaJogar.sessaoEncerrada': 'Sessão encerrada',
@@ -1881,7 +1882,7 @@ export const ptBR = {
   'telaJogar.pedidoPor': '— pedido por {pedidoPor}',
   'telaJogar.versao': ' (versão {replace})',
   'telaJogar.oAppNaoAchouEste':
-    'O app não achou este mod no Modrinth para o Minecraft {versao}: procure pelo nome e instale pela tela Mods do servidor.',
+    'O app não achou este mod no Modrinth para o Minecraft {versao}: procure pelo nome e instale pelo Explorar.',
   'telaJogar.abrirPagina': 'Abrir página',
   'telaJogar.procurarNoModrinth': 'Procurar no Modrinth',
   'telaJogar.jaBaixeiEscolherOArquivo': 'Já baixei, escolher o arquivo',
@@ -1921,7 +1922,7 @@ export const ptBR = {
   'useJogar.faltaOMinecraftLauncher': 'Falta o Minecraft Launcher',
   'useJogar.jaInstaleiTentarDeNovo': 'Já instalei, tentar de novo',
   'useJogar.oPlaysquareAbreOJogo':
-    'Sem a conta conectada no HubSquare, o PlaySquare abre o jogo pelo Minecraft Launcher oficial. Instale o launcher pelo site oficial e entre na sua conta uma vez, ou entre com a sua conta em Ajustes do jogo para abrir o jogo direto.',
+    'Sem a conta conectada no HubSquare, o PlaySquare abre o jogo pelo Minecraft Launcher oficial. Instale o launcher pelo site oficial e entre na sua conta uma vez, ou entre com a sua conta em Configurações › Conta Microsoft para abrir o jogo direto.',
   'useJogar.baixarOMinecraftLauncher': 'Baixar o Minecraft Launcher',
   'useJogar.copiarSuasConfiguracoesDoJogo': 'Copiar suas configurações do jogo?',
   'useJogar.copiarEJogar': 'Copiar e jogar',
@@ -2022,11 +2023,8 @@ export const ptBR = {
   'banner.servidor': 'Servidor',
   'banner.solteAImagemParaUsar': 'Solte a imagem para usar como fundo deste servidor',
   'banner.chameSeusAmigos': 'Chame seus amigos!',
-  'banner.passeEsteEnderecoParaEles': 'Passe este endereço para eles entrarem.',
   'banner.copiado': 'Copiado!',
   'banner.copiarEndereco': 'Copiar endereço',
-  'banner.testarTudo': 'Testar tudo',
-  'banner.testarAConexaoDoServidor': 'Testar a conexão do servidor',
   'banner.online': 'Online · {length}{v} {v2}',
   'banner.jogador': 'jogador',
   'banner.jogadores': 'jogadores',
@@ -2056,7 +2054,7 @@ export const ptBR = {
   'cardAtualizacoes.atualizar': 'Atualizar',
   'cardAtualizacoes.oJaTemO': 'O {nome} já tem o',
   'cardAtualizacoes.modsEPluginsPodemAinda':
-    '. Mods e plugins podem ainda não ter sido atualizados para ele: troque pela tela Software quando eles estiverem prontos.',
+    '. Mods e plugins podem ainda não ter sido atualizados para ele: troque em Configurações › Versão e loader quando eles estiverem prontos.',
   'cardAtualizacoes.minecraft': 'Minecraft {minecraft}',
   'cardAtualizacoes.abrirSoftware': 'Abrir Software',
   'cardAtualizacoes.modpack': 'Modpack {nome}: {versaoAtual} →',
@@ -2118,7 +2116,7 @@ export const ptBR = {
   'criarModpack.mods': 'Mods',
   'criarModpack.noServidorArquivosParaBaixar':
     '{mods} no servidor ({arquivos} arquivos, {megas} para baixar)',
-  'criarModpack.daParaMudarDepoisEm': '{explicacao} Dá para mudar depois em Opções.',
+  'criarModpack.daParaMudarDepoisEm': '{explicacao} Dá para mudar depois em Configurações.',
   'criarModpack.osAutoresDestesModsNao':
     'Os autores destes mods não deixam outros apps baixarem. Depois de criar, a janela Downloads necessários abre a página de cada um; baixe pelo navegador e o app põe na pasta mods sozinho:',
   'criarModpack.osAutoresDestesModsNao2':
@@ -2131,7 +2129,7 @@ export const ptBR = {
   'criarModpack.eulaDoMinecraft': 'EULA do Minecraft',
   'criarModpack.tudoPronto': 'Tudo pronto!',
   'criarModpack.oServidorFoiCriadoAgora':
-    'O servidor {nome} ({nome2}, {v} {versao}) foi criado. Agora é só ligar. Para seus amigos entrarem, gere o "Pacote pros amigos" na tela Mods.',
+    'O servidor {nome} ({nome2}, {v} {versao}) foi criado. Agora é só ligar. Para seus amigos entrarem, gere o "Pacote pros amigos" na aba Conteúdo.',
   'criarModpack.faltaBaixarPeloSiteE':
     'Falta baixar pelo site e colocar na pasta mods do servidor (Arquivos › mods) antes de ligar:',
   'criarModpack.cancelar': 'Cancelar',
@@ -2266,7 +2264,7 @@ export const ptBR = {
   'telaServidores.recadoParaOsAmigosDe': 'Recado para os amigos de {nome}',
   'telaServidores.salvar': 'Salvar',
   'telaServidores.quemEntrouPeloConviteVe':
-    'Quem entrou pelo convite vê este recado na tela Jogar do PlaySquare quando o servidor está desligado. Deixe vazio para não mostrar nada.',
+    'Quem entrou pelo convite vê este recado na Visão geral da instalação quando o servidor está desligado. Deixe vazio para não mostrar nada.',
   'telaServidores.exLigoHojeAs20': 'Ex.: Ligo hoje às 20 h',
   'telaSoftware.rapidoEAceitaPlugins': 'Rápido e aceita plugins.',
   'telaSoftware.oServidorOficialSemMudancas': 'O servidor oficial, sem mudanças.',
@@ -2406,7 +2404,7 @@ export const ptBR = {
   'p.capturas.naoConseguiAbrirEssePrint': 'Não consegui abrir esse print.',
   'p.capturas.naoConseguiMandarOPrint': 'Não consegui mandar o print para a Lixeira.',
   'p.causaTravamento.oServidorFicouSemMemoria':
-    'O servidor ficou sem memória (RAM). Aumente a RAM em Opções ou diminua a distância de visão.',
+    'O servidor ficou sem memória (RAM). Aumente a RAM em Configurações › Geral ou diminua a distância de visão.',
   'p.causaTravamento.oDiscoFicouCheioLibere':
     'O disco ficou cheio. Libere espaço no PC e ligue o servidor de novo.',
   'p.causaTravamento.aPortaDoServidorJa':
@@ -2608,9 +2606,9 @@ export const ptBR = {
   'p.dadosComandos.naoConseguiLerOsComandos':
     'Não consegui ler os comandos desta versão do Minecraft.',
   'p.dadosComandos.prepareOsComandosDestaVersao':
-    'Prepare os comandos desta versão primeiro (tela Comandos).',
+    'Prepare os comandos desta versão primeiro (Console › Comandos).',
   'p.desempenho.oNaoAceitaModsNem':
-    'O {v} não aceita mods nem plugins. Troque o software na tela Software.',
+    'O {v} não aceita mods nem plugins. Troque o software em Configurações › Versão e loader.',
   'p.desempenho.escolhaUmRaioEntre16': 'Escolha um raio entre 16 e 50.000 blocos.',
   'p.desempenho.instaleOChunkyEReinicie':
     'Instale o Chunky e reinicie o servidor antes de pré-gerar.',
@@ -2630,12 +2628,12 @@ export const ptBR = {
   'p.desempenho.mapa': 'Mapa',
   'p.desempenho.nemOBluemapNemO': 'Nem o BlueMap nem o Dynmap têm versão para {v} {versao}.',
   'p.desempenho.oNaoAceitaPluginsDe':
-    'O {v} não aceita plugins de mapa. Troque o software na tela Software.',
+    'O {v} não aceita plugins de mapa. Troque o software em Configurações › Versão e loader.',
   'p.desempenho.oBluemapAindaNaoCriou':
     'O BlueMap ainda não criou a configuração. Ligue o servidor uma vez e tente de novo.',
   'p.desempenho.oMapaAindaNaoEsta': 'O mapa ainda não está pronto.',
   'p.desempenhoRegras.ramQuaseCheiaAumentePara':
-    'RAM quase cheia: aumente para {nova} GB em Opções.',
+    'RAM quase cheia: aumente para {nova} GB em Configurações › Geral.',
   'p.desempenhoRegras.ramQuaseCheiaEO':
     'RAM quase cheia, e o PC não tem mais para dar. Tire mods pesados ou feche outros programas.',
   'p.desempenhoRegras.oServidorEstaAtrasandoTps':
@@ -2662,7 +2660,7 @@ export const ptBR = {
   'p.desempenhoRegras.nenhumModOuPluginSe':
     'Nenhum mod ou plugin se destacou. Abra o relatório para ver os detalhes.',
   'p.desempenhoRegras.eOQueMaisPesa':
-    '"{nome}" é o que mais pesa. Se o lag for grande, tente atualizar ou desativar esse mod na tela Mods.',
+    '"{nome}" é o que mais pesa. Se o lag for grande, tente atualizar ou desativar esse mod na aba Conteúdo.',
   'p.diagnostico.radminVpn': 'Radmin VPN',
   'p.diagnostico.crieUmServidorPrimeiro': 'Crie um servidor primeiro.',
   'p.diagnostico.servidorLigado': 'Servidor ligado',
@@ -2713,7 +2711,7 @@ export const ptBR = {
   'p.diagnostico.nenhumAmigoEsperandoAprovacao': 'Nenhum amigo esperando aprovação.',
   'p.diagnostico.vagasNoServidor': 'Vagas no servidor',
   'p.diagnostico.oServidorEstaCheioAumente':
-    'O servidor está cheio ({online}/{max}). Aumente o máximo de jogadores em Opções.',
+    'O servidor está cheio ({online}/{max}). Aumente o máximo de jogadores em Configurações › Geral.',
   'p.diagnostico.deJogadoresOnline': '{online} de {max} jogadores online.',
   'p.diagnostico.esseConsertoNaoExiste': 'Esse conserto não existe.',
   'p.downloadsManuais.esseDownloadNaoEstaMais': 'Esse download não está mais na lista.',
@@ -2796,9 +2794,9 @@ export const ptBR = {
   'p.explorarRegras.modsPrecisamDeFabricForge':
     'Mods precisam de Fabric, Forge ou NeoForge, e esta instalação é Vanilla.',
   'p.explorarRegras.pluginsPrecisamDoPaperTroque':
-    'Plugins precisam do Paper. Troque na tela Software.',
+    'Plugins precisam do Paper. Troque em Configurações › Versão e loader.',
   'p.explorarRegras.modsPrecisamDeFabricForge2':
-    'Mods precisam de Fabric, Forge ou NeoForge. Troque na tela Software.',
+    'Mods precisam de Fabric, Forge ou NeoForge. Troque em Configurações › Versão e loader.',
   'p.filaDownloads.cancelado': 'Cancelado.',
   'p.fontesRegras.oModpackUsaOLoader':
     'O modpack usa o loader "{id}", que o app ainda não instala (só Forge, NeoForge e Fabric).',
@@ -2816,7 +2814,7 @@ export const ptBR = {
   'p.importarZip.esseZipTemArquivosQue':
     'Esse .zip tem arquivos que tentam sair da pasta onde seriam colocados, então ele não foi aberto. Use um zip de fonte confiável.',
   'p.importarZip.esseEOPacoteDo':
-    'Esse é o pacote do CurseForge para o jogo, não o de servidor: a maioria dos mods vem só como uma lista, sem os arquivos. Na página do modpack no CurseForge, baixe o arquivo de servidor ("Server Pack") e importe ele. Ou procure o modpack em Mods › Explorar › Modpacks, na fonte CurseForge, e crie o servidor por lá (o app baixa os mods da lista).',
+    'Esse é o pacote do CurseForge para o jogo, não o de servidor: a maioria dos mods vem só como uma lista, sem os arquivos. Na página do modpack no CurseForge, baixe o arquivo de servidor ("Server Pack") e importe ele. Ou procure o modpack em Explorar › Modpacks, na fonte CurseForge, e crie o servidor por lá (o app baixa os mods da lista).',
   'p.importarZip.naoAcheiUmServidorServer':
     'Não achei um servidor (server.properties) nem um mundo (level.dat) dentro desse .zip. Escolha outro arquivo.',
   'p.importarZip.esseServidorUsaOQuilt':
@@ -3107,7 +3105,7 @@ export const ptBR = {
     'Não consegui fazer o backup antes de atualizar, então nada foi mudado. Tente de novo.',
   'p.modpacks.aplicandoAVersaoNovaDo': 'Aplicando a versão nova do pack',
   'p.modpacks.naoConseguiDescobrirAVersao':
-    'Não consegui descobrir a versão do loader. Reinstale o loader na tela Software e tente de novo.',
+    'Não consegui descobrir a versão do loader. Reinstale o loader em Configurações › Versão e loader e tente de novo.',
   'p.modpacks.noPaperOsPluginsFicam':
     'No Paper, os plugins ficam só no servidor: seus amigos entram com o jogo normal, sem instalar nada. Para mandar shaders ou resource packs, adicione pelo Explorar.',
   'p.modpacks.oVanillaNaoUsaMods':
@@ -3116,7 +3114,7 @@ export const ptBR = {
   'p.modpacks.modsParaEntrarNoServidor':
     'Mods para entrar no servidor {nome}. Gerado pelo ServSquare.',
   'p.mods.oNaoAceitaModsNem':
-    'O {v} não aceita mods nem plugins. Troque o software na tela Software.',
+    'O {v} não aceita mods nem plugins. Troque o software em Configurações › Versão e loader.',
   'p.mods.servsquareNaoConseguiMudar': '[ServSquare] Não consegui mudar {arquivo}: {detalhar}',
   'p.migracao.naoDeuParaMoverAsPastas':
     'Não deu para passar as pastas do {antiga} para o nome {nova}: um arquivo está em uso, o servidor ou o jogo está aberto, ou falta permissão. Nada foi apagado e, por enquanto, o app continua usando as pastas antigas. Feche o servidor e o jogo e abra o HubSquare de novo: ele tenta sozinho.',
@@ -3224,7 +3222,7 @@ export const ptBR = {
   'p.passarRegras.versaoDoLoader': 'versão do loader',
   'p.passarRegras.servidorRecebido': 'Servidor recebido',
   'p.passarRegras.oArquivoEDeE':
-    'O arquivo é de {tipo} {versao} e o seu servidor é {tipo2} {versao2}. Troque a versão na tela Software antes, ou crie uma cópia.',
+    'O arquivo é de {tipo} {versao} e o seu servidor é {tipo2} {versao2}. Troque a versão em Configurações › Versão e loader antes, ou crie uma cópia.',
   'p.passarRegras.com': 'Com {com}{data}',
   'p.passarServidor.naoConseguiConferirOsMods':
     'Não consegui conferir os mods no Modrinth. Confira sua internet e tente de novo.',
@@ -3284,7 +3282,7 @@ export const ptBR = {
   'p.rede.falhaNaoExiste':
     'Não deu para baixar {item}: o arquivo ou a versão não existe nesse site. Escolha outra versão; tentar de novo não resolve.',
   'p.rede.falhaRecusado':
-    'Não deu para baixar {item}: o site recusou o download. Tentar de novo agora não resolve; se continuar, gere um relatório de erro em Opções › Ajuda.',
+    'Não deu para baixar {item}: o site recusou o download. Tentar de novo agora não resolve; se continuar, gere um relatório de erro em Configurações › Ajuda e problemas.',
   'p.rede.falhaSiteComProblema':
     'Não deu para baixar {item}: o site está com problema agora. Tente mais tarde, daqui a alguns minutos.',
   'p.rede.falhaSemConexao':
@@ -3383,7 +3381,7 @@ export const ptBR = {
   'p.servidor.esteServidorEstaEnquantoSeu':
     'Este servidor está {replace}. Enquanto seu amigo hospeda, não ligue este servidor aqui, ou os dois mundos vão se separar. Ligue só se ele parou de hospedar.',
   'p.servidor.aPortaJaEstaEm':
-    'A porta {porta} já está em uso por outro programa. Feche esse programa ou troque a porta deste servidor nas Opções.',
+    'A porta {porta} já está em uso por outro programa. Feche esse programa ou troque a porta deste servidor nas Configurações.',
   'p.servidor.servsquareLigandoComGbDe': '[ServSquare] Ligando {nome} com {ram} GB de RAM{v}...',
   'p.servidor.eAConfiguracaoOtimizadaDo': ' e a configuração otimizada do Java',
   'p.servidor.oJavaNaoIniciouTente': 'O Java não iniciou. Tente ligar de novo ou reinicie o PC.',
@@ -3477,7 +3475,7 @@ export const ptBR = {
     'Não consegui instalar o {nome}. Confira sua internet e tente de novo.',
   'tipos.instalador.oInstaladorSaiuComCodigo': 'O instalador saiu com código {codigo}\n\n{join}',
   'tipos.instalador.naoEncontreiOsArquivosDo':
-    'Não encontrei os arquivos do {nome} na pasta do servidor. Instale de novo pela tela Software.',
+    'Não encontrei os arquivos do {nome} na pasta do servidor. Instale de novo em Configurações › Versão e loader.',
   'tipos.neoforge.oNeoforgeAindaNaoTem':
     'O NeoForge ainda não tem o {versao}. Escolha outra versão.',
   'tipos.paper.oPaperAindaNaoTem': 'O Paper {versao} ainda não tem download. Escolha outra versão.',
@@ -3711,7 +3709,6 @@ export const ptBR = {
   'inicio.seusServidores': 'Seus servidores',
   'inicio.colunaServidor': 'Servidor',
   'inicio.colunaJogadores': 'Jogadores',
-  'inicio.desligadoCurto': 'desligado',
   'inicio.jogadoresDe': '{online} de {max}',
   'inicio.abrir': 'Abrir',
   'telaInstalacoes.ultimaJogada': 'Última jogada',
@@ -3940,7 +3937,7 @@ export const ptBR = {
   'telaAparencia.logo': 'Logo',
   'telaAparencia.mostrarLogoNaBarra': 'Mostrar logo na barra lateral',
   'telaAparencia.mostrarLogoDica':
-    'Desligada, as abas Serv/Play sobem para o topo da barra. Em Sobre a logo aparece sempre.',
+    'Desligada, a barra lateral começa no Início. Em Ajuda e problemas a logo aparece sempre.',
   'telaAparencia.coresDaLogo': 'Cores da logo',
   'telaAparencia.coresDoFundo': 'Acompanhar o fundo',
   'telaAparencia.coresOficiais': 'Oficiais',
@@ -4289,7 +4286,6 @@ export const ptBR = {
   'visaoGeral.deGb': 'de {v} GB',
   'visaoGeral.jogandoAgora': 'Jogando agora',
   'visaoGeral.deMaximo': '{n} de {max}',
-  'visaoGeral.convidarAmigos': 'Convidar amigos',
   'configuracoes.fundoServidorExplicacao':
     'Vale no tema Minecraft, em todas as telas deste servidor. Pode ser igual ao app, um bioma, uma imagem sua ou o fundo da instalação ligada a ele.',
   'destino.voltarPara': 'Voltar para {nome}',
@@ -4871,5 +4867,63 @@ export const ptBR = {
   'criarServidor.modsIncertoDica':
     'Na dúvida, ficam marcados. Se o servidor não ligar, tire os que forem só do jogador.',
   'criarServidor.semMods':
-    'A instalação não tem mods. O servidor vai ser {tipo} {versao}, sem mods.'
+    'A instalação não tem mods. O servidor vai ser {tipo} {versao}, sem mods.',
+
+  // Passo 78: importar de outros launchers
+  'importarDeFora.launchers': 'De outro launcher',
+  'importarDeFora.explica':
+    'O HubSquare copia a instalação. A original continua no outro launcher, igual, e a cópia ocupa mais espaço no disco.',
+  'importarDeFora.naoVem': 'Contas, comandos e ajustes do Java do outro launcher não vêm.',
+  'importarDeFora.escolherPasta': 'Escolher pasta…',
+  'importarDeFora.escolhaAPasta': 'Escolha a pasta do launcher ou de uma instalação',
+  'importarDeFora.procurando': 'Procurando instalações neste PC…',
+  'importarDeFora.nadaAchado': 'Nenhuma instalação de outro launcher encontrada',
+  'importarDeFora.ondeProcurou': 'O HubSquare procurou nestas pastas:',
+  'importarDeFora.multimcSemLugar': 'O MultiMC pode ficar em qualquer lugar. Use Escolher pasta.',
+  'importarDeFora.erro.esquema': 'Esta versão do Modrinth App ainda não é aceita pelo HubSquare.',
+  'importarDeFora.erro.banco':
+    'Não deu para ler a lista do Modrinth App. Feche o Modrinth App e tente de novo.',
+  'importarDeFora.mods': { one: '{count} mod', other: '{count} mods' },
+  'importarDeFora.semMods': 'sem mods',
+  'importarDeFora.jaImportada': 'Já importada',
+  'importarDeFora.total': {
+    one: '{count} marcada, {tamanho}. Livre no disco: {livre}.',
+    other: '{count} marcadas, {tamanho}. Livre no disco: {livre}.'
+  },
+  'importarDeFora.importar': 'Importar',
+  'importarDeFora.importando': 'Importando de outro launcher',
+  'importarDeFora.copiando': 'Copiando {nome}',
+  'importarDeFora.cancelando': 'Cancelando…',
+  'importarDeFora.pronto': 'Importação terminada',
+  'importarDeFora.cancelada': 'Importação cancelada',
+  'importarDeFora.entraram': {
+    one: '{count} instalação importada',
+    other: '{count} instalações importadas'
+  },
+  'importarDeFora.canceladaSemNada': 'Nada foi copiado.',
+  'importarDeFora.canceladaComAlgumas': 'As que já tinham terminado ficaram.',
+  'importarDeFora.ficaramDeFora': 'Não entraram',
+  'importarDeFora.linksFora': {
+    one: '{count} link não foi copiado, para a cópia não apontar para a original:',
+    other: '{count} links não foram copiados, para a cópia não apontar para a original:'
+  },
+  'importarDeFora.abrir': 'Abrir a instalação',
+  'importarDeFora.fechar': 'Fechar',
+  'importarDeFora.pastaSemInstancias':
+    'Não achei instalações nessa pasta. Escolha a pasta do Prism, do MultiMC, do CurseForge App ou do Modrinth App, ou a pasta de uma instalação.',
+  'importarDeFora.listaMudou':
+    'A lista mudou. Abra "De outro launcher" de novo e escolha outra vez.',
+  'importarDeFora.jaImportando': 'Já existe uma importação em andamento. Espere terminar.',
+  'importarDeFora.semEspaco':
+    'Não há espaço no disco para copiar tudo o que foi marcado. Libere espaço ou marque menos instalações.',
+  'importarDeFora.jogoAberto':
+    'O jogo está aberto nesta instalação. Feche o jogo e importe de novo.',
+  'importarDeFora.naoCopiou': 'A cópia falhou e nada ficou pela metade. Tente de novo.',
+  'importarDeFora.motivo.quilt': 'Usa Quilt, que o HubSquare não tem.',
+  'importarDeFora.motivo.loader': 'Usa um loader que o HubSquare não tem.',
+  'importarDeFora.motivo.forgeAntigo': 'Forge antes do 1.7.10 não funciona no HubSquare.',
+  'importarDeFora.motivo.versaoDesconhecida': 'O HubSquare não conhece esta versão do Minecraft.',
+  'importarDeFora.motivo.estragado': 'O arquivo de configuração está faltando ou estragado.',
+  'importarDeFora.motivo.semPasta': 'A pasta do jogo não foi encontrada ou não abre.',
+  'importarDeFora.motivo.link': 'A pasta é um link para outro lugar. Escolha a pasta verdadeira.'
 }

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { contraste, hex, misturar, type Rgb } from '../src/shared/contrasteRegras.ts'
+import { contraste, hex, luminancia, misturar, type Rgb } from '../src/shared/contrasteRegras.ts'
 import {
   ALVO_NAO_TEXTO,
   ALVO_TEXTO,
@@ -160,6 +160,23 @@ for (const tema of TEMAS) {
     assert.deepEqual(falhas, [], `pares abaixo do mínimo no tema ${tema}`)
   })
 }
+
+// As 13 imagens de fundo (Passos 74 a 78) têm qualquer cor. A mistura de cada camada cresce com a
+// cor de trás, canal a canal: todo pixel fica entre o preto e o branco já conferidos acima. Só falta
+// garantir que o texto não cai no meio do caminho, onde o contraste some sem as pontas falharem.
+test('Minecraft: o contraste vale para qualquer pixel das imagens de fundo', () => {
+  const t = tokens('minecraft')
+  const falhas: string[] = []
+  for (const [nome, sobre] of Object.entries(superficies(t, 'minecraft'))) {
+    const claro = Math.max(...sobre.map(luminancia))
+    const escuro = Math.min(...sobre.map(luminancia))
+    for (const c of [...TEXTOS, ...NAO_TEXTO]) {
+      const l = luminancia(solida(t, c))
+      if (l <= claro && l >= escuro) falhas.push(`${c} sobre ${nome}`)
+    }
+  }
+  assert.deepEqual(falhas, [])
+})
 
 test('resumo do contraste (menor par de cada tema)', () => {
   for (const tema of TEMAS) {

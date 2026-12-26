@@ -1,7 +1,18 @@
 import { app, clipboard, dialog, shell, type BrowserWindow } from 'electron'
 import { createHash, randomUUID } from 'crypto'
 import { existsSync } from 'fs'
-import { copyFile, cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'fs/promises'
+import {
+  chmod,
+  copyFile,
+  cp,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile
+} from 'fs/promises'
 import { tmpdir } from 'os'
 import { basename, dirname, extname, join, relative } from 'path'
 import {
@@ -117,6 +128,7 @@ import { migrarPasta, raizDocumentos } from './migracao'
 import { exigirForgeSuportado } from './tipos/forge'
 import { portaDe } from '../shared/redeRegras'
 import { validarEnderecoJogo } from '../shared/jogoDiretoRegras'
+import { nomeLivre } from '../shared/importarLauncherRegras'
 import { t } from '../shared/i18n'
 import { registrarErro } from './registroErros'
 
@@ -138,6 +150,7 @@ type Salva = Omit<
   arquivoFundo?: string | null // antes da V4: imagem do banner na pasta da instalação
   instaladaEm?: string // ISO: a pasta foi montada pelo INSTALAR (Correção P1)
   assinaturaInstalada?: string // o que estava no servidor/instalação quando montou
+  importadaDe?: string // Passo 78: marca (hash) da instância do outro launcher, para o aviso "já importada"
   pcFraco?: PcFracoSalvo // Passo 72: o que o botão Deixar o jogo mais leve mudou, para voltar
 }
 
@@ -552,6 +565,76 @@ export async function instalarPackNoJogo(
       await apagarEmTrabalhador(pasta).catch(
         registrarErro('instalacoes.ts', 'apagar a instalação que não terminou')
       )
+  }
+}
+
+// ---------- Importar de outros launchers (Passo 78) ----------
+
+export const marcasImportadas = async (): Promise<Set<string>> =>
+  new Set((await lerIndice()).instalacoes.flatMap((i) => i.importadaDe ?? []))
+
+// Se o app conhece esta versão do Minecraft neste loader. Sem internet não dá para saber: aceita, e
+// o INSTALAR confere de novo.
+export async function versaoConhecida(versao: string, loader: LoaderCliente): Promise<boolean> {
+  const lista = await versoesDoLoader(loader).catch(() => null)
+  return !lista?.length || lista.includes(versao)
+}
+
+// Uma instalação nova com o que `copiar` puser na pasta. Como no modpack, tudo acontece numa pasta
+// provisória, que só vira a instalação no fim: falhar ou cancelar não deixa nada pela metade.
+export async function receberImportada(
+  dados: Pick<Salva, 'nome' | 'versao' | 'loader' | 'versaoLoader' | 'origem'> & { marca: string },
+  mods: number,
+  copiar: (destino: string) => Promise<void>,
+  capa: string | null, // PNG, JPG ou WEBP, já conferida
+  sinal: AbortSignal
+): Promise<{ id: string; nome: string }> {
+  const { marca, ...resto } = dados
+  const nome = nomeLivre(
+    validarNome(dados.nome),
+    (await lerIndice()).instalacoes.map((i) => i.nome)
+  )
+  let pasta: string | null = await pastaNova(nome)
+  let provisoria: string | null = join(dirname(pasta), `.instalando-${randomUUID()}`)
+  try {
+    await mkdir(provisoria)
+    await copiar(provisoria)
+    let arquivoImagem: string | null = null
+    const ext = capa ? extname(capa).toLowerCase() : ''
+    if (capa && TIPOS_IMAGEM[ext]) {
+      arquivoImagem = `${IMAGEM}${ext}`
+      const destino = join(provisoria, arquivoImagem)
+      // Sem o "somente leitura" do outro launcher, para a pessoa poder trocar a capa depois.
+      await copyFile(capa, destino)
+        .then(() => chmod(destino, 0o666))
+        .catch(() => (arquivoImagem = null))
+    }
+    if (sinal.aborted) throw new Cancelado()
+    await apagarEmTrabalhador(pasta)
+    await rename(provisoria, pasta)
+    provisoria = null
+    const id = randomUUID().replace(/-/g, '')
+    await adicionar({
+      ...resto,
+      id,
+      nome,
+      ram: await memoriaInicial(sugerirRam(mods, limitesRam().max).gb),
+      pasta,
+      criada: new Date().toISOString(),
+      ultimoUso: null,
+      arquivoImagem,
+      fundo: null,
+      importadaDe: marca
+    })
+    pasta = null // deu certo: a pasta fica
+    return { id, nome }
+  } finally {
+    for (const p of [provisoria, pasta]) {
+      if (p)
+        await apagarEmTrabalhador(p).catch(
+          registrarErro('instalacoes.ts', 'apagar a importação que não terminou')
+        )
+    }
   }
 }
 

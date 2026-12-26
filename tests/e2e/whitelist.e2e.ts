@@ -69,6 +69,8 @@ test('whitelist com o servidor desligado: só a linha white-list muda e quem já
   await expect(dialogo.getByRole('checkbox')).toHaveCount(1)
   await expect(dialogo.getByRole('checkbox', { name: 'Novato' })).toBeChecked()
   await dialogo.getByRole('button', { name: 'Adicionar marcados' }).click()
+  // O nome já está no diálogo, que só fecha depois de o app gravar o arquivo.
+  await expect(dialogo).toHaveCount(0)
   await expect(j.getByText('Novato', { exact: true })).toBeVisible()
   expect(JSON.parse(s.ler('whitelist.json'))).toEqual([...LISTA, { uuid: UUID(2), name: 'Novato' }])
 

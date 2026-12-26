@@ -110,7 +110,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'telaAutomacao.menosDe1Minuto': 'less than 1 minute',
   'telaAutomacao.min': ' {v} min',
   'telaAutomacao.asAutomacoesSoFuncionamCom':
-    'Automations only work while HubSquare is open. It can stay minimized in the tray, next to the clock. Everything they do shows up in Event log › App actions.',
+    'Automations only work while HubSquare is open. It can stay minimized in the tray, next to the clock. Everything they do shows up in the app Settings › Help and problems.',
   'telaAutomacao.desligarQuandoVazio': 'Stop when empty',
   'telaAutomacao.desligarQuandoNinguemEstiverJogando': 'Stop when nobody is playing',
   'telaAutomacao.depoisDeQuantoTempoVazio': 'After how long empty',
@@ -164,8 +164,8 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'atalhos.novoAtalho': 'New shortcut',
   'atalhos.nenhumAtalhoAinda': 'No shortcuts yet.',
   'atalhos.tirarDoPainel': 'Remove from Dashboard',
-  'atalhos.mostrarNoPainel': 'Show on Dashboard',
-  'atalhos.apareceNoPainel': 'Shows on Dashboard',
+  'atalhos.mostrarNoPainel': 'Show on Overview',
+  'atalhos.apareceNoPainel': 'Shows on Overview',
   'atalhos.editar': 'Edit',
   'atalhos.apagar': 'Delete',
   'atalhos.editar2': 'Edit "{nome}"',
@@ -177,7 +177,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
     'Commands, one per line (use {VARIAVEL_JOGADOR} for the player picked at the time)',
   'atalhos.temComandoQueApagaCoisas':
     'A command deletes things: the app will ask for confirmation before using it.',
-  'atalhos.mostrarNoPainelEstrela': 'Show on Dashboard (star)',
+  'atalhos.mostrarNoPainelEstrela': 'Show on Overview (star)',
   'atalhos.cancelar': 'Cancel',
   'atalhos.salvarAtalho': 'Save shortcut',
   'atalhos.apagarOAtalho': 'Delete the shortcut "{v}"?',
@@ -401,7 +401,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'avisos.saiuDoServidor': 'left the server',
   'avisos.fecharAviso': 'Close notice',
   'avisoMigracao.fechar': 'Close',
-  'mensagemErro.trocarAPortaNasOpcoes': 'Change the port in Options',
+  'mensagemErro.trocarAPortaNasOpcoes': 'Change the port in Settings',
   'camposDoJogo.portaDoServidor': 'Server port',
   'camposDoJogo.portaPadrao25565':
     'The default is 25565. Only change it if another program already uses that port; it applies the next time the server starts.',
@@ -565,14 +565,14 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'telaConvites.soRevogarSemGerarOutro': "Just revoke (don't create a new one)",
   'useEnderecoAtivo.ligueOServidorParaGerar': 'Start the server to create the address.',
   'useEnderecoAtivo.naoConseguiLerAConexao':
-    "Couldn't read the connection. Open the Connection screen.",
-  'useEnderecoAtivo.configureOPlayitGgNa': 'Set up playit.gg on the Connection screen.',
+    "Couldn't read the connection. Open the server's Settings › Connection.",
+  'useEnderecoAtivo.configureOPlayitGgNa': 'Set up playit.gg in Settings › Connection.',
   'useEnderecoAtivo.radminVpnFechadoOuDesconectado': 'Radmin VPN is closed or disconnected.',
   'useEnderecoAtivo.redeLocalNaoEncontrada': 'Local network not found.',
   'useEnderecoAtivo.naoConseguiDescobrirOIp': "Couldn't find the public IP.",
   'ajusteAtualizacoes.verificarAtualizacoesAutomaticamente': 'Check for updates automatically',
   'ajusteAtualizacoes.aoAbrirOAppE':
-    'When the app opens and every 6 hours, it only checks for new versions of the software, Minecraft, mods or the modpack, and shows a notice on the Dashboard. Nothing updates unless you click.',
+    "When the app opens and every 6 hours, it only checks for new versions of the software, Minecraft, mods or the modpack, and shows a notice on the server's Overview. Nothing updates unless you click.",
   'ajusteAtualizacoes.avisarQuandoSairVersaoNova': 'Update HubSquare automatically',
   'ajusteAtualizacoes.aoAbrirOAppE2':
     'When the app opens and every 6 hours, it checks GitHub for a new version and downloads it in the background. It only installs when you ask or when you close the app, never with the server running or the game getting ready.',
@@ -625,8 +625,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'opcoesDoJogo.asMudancasValemQuandoVoce': 'Changes apply when you restart the server.',
   'opcoesDoJogo.reiniciando': 'Restarting...',
   'opcoesDoJogo.reiniciarAgora': 'Restart now',
-  'telaConfiguracoes.nenhumServidorEncontradoCrieUm':
-    'No server found. Create a server on the Dashboard screen.',
+  'telaConfiguracoes.nenhumServidorEncontradoCrieUm': 'No server found. Create one in Servers.',
   'telaConfiguracoes.iconeDoServidor': 'Server icon',
   'telaConfiguracoes.atualizacoes': 'Updates',
   'telaConfiguracoes.ajuda': 'Help',
@@ -685,12 +684,12 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'telaDesempenho.semAqui': 'No {nome} here',
   'telaDesempenho.precisaDo': 'Needs {nome}',
   'telaDesempenho.oAppInstalaODo':
-    'The app installs {nome} from Modrinth, in the right version for this server. It also shows up on the Mods screen.',
+    'The app installs {nome} from Modrinth, in the right version for this server. It also shows up on the Content tab.',
   'telaDesempenho.verificando': 'Checking...',
   'telaDesempenho.instalarO': 'Install {nome}',
   'telaDesempenho.reinicieOServidorParaAtivar': 'Restart the server to turn on {nome}.',
   'telaDesempenho.reiniciar': 'Restart',
-  'telaDesempenho.oEstaDesativadoAtiveEle': '{nome} is turned off. Turn it on in the Mods screen.',
+  'telaDesempenho.oEstaDesativadoAtiveEle': '{nome} is turned off. Turn it on on the Content tab.',
   'telaDesempenho.instalarO2': 'Install {nome}?',
   'telaDesempenho.instalando': 'Installing...',
   'telaDesempenho.instalar': 'Install',
@@ -761,7 +760,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'telaDesempenho.redeLocal': 'Local network',
   'telaDesempenho.radminVpn': 'Radmin VPN',
   'telaDesempenho.seusAmigosAbremEssesEnderecos':
-    "Your friends open these addresses in their browser. Over the internet (playit.gg or an open port), the map isn't reachable in this version. If it doesn't open on another PC, create the firewall rule on the Connection screen.",
+    "Your friends open these addresses in their browser. Over the internet (playit.gg or an open port), the map isn't reachable in this version. If it doesn't open on another PC, create the firewall rule in Settings › Connection.",
   'barraLateral.desligado': 'Offline',
   'barraLateral.ligando': 'Starting…',
   'barraLateral.online': 'Online',
@@ -1064,7 +1063,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'detalhesProjeto.removendo': 'Removing...',
   'detalhesProjeto.remover2': 'Remove',
   'detalhesProjeto.prontoOArquivoFica7':
-    'Done. The file stays for 7 days in Mods › Installed › Recently removed.',
+    'Done. The file stays for 7 days in Content › Recently removed.',
   'detalhesProjeto.seraRemovidoAoDesligarO': 'It will be removed when the server stops.',
   'detalhesProjeto.oDatapackSaiDaPasta':
     "The datapack leaves the active world's datapacks folder and stays for 7 days in Recently removed. Things it already created in the world may stay there.",
@@ -1144,10 +1143,10 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'explorar.modsQueRodamNoServidor':
     'Mods that run on the server go to the mods folder; client-only ones go to the Friends pack.',
   'explorar.oNaoUsaModsPara':
-    "{v} doesn't use mods: to install them, switch to Fabric, Forge or NeoForge on the Software screen.",
+    "{v} doesn't use mods: to install them, switch to Fabric, Forge or NeoForge in Settings › Version and loader.",
   'explorar.pluginsVaoParaAPasta': "Plugins go to the server's plugins folder.",
   'explorar.oNaoUsaPluginsPara':
-    "{v} doesn't use plugins: to install them, switch to Paper on the Software screen.",
+    "{v} doesn't use plugins: to install them, switch to Paper in Settings › Version and loader.",
   'explorar.umModpackCriaUmServidor':
     "A modpack creates a new server; the current server doesn't change.",
   'explorar.umResourcePackPodeSer':
@@ -1297,7 +1296,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'instalados.modsQueAparecemNoRelatorio':
     'Mods mentioned in the report (check the ones you want to turn off):',
   'instalados.naoAcheiNenhumModNo':
-    "Couldn't find any mod in the report. Check Event log › Crash reports.",
+    "Couldn't find any mod in the report. Check Console › Crash reports.",
   'instalados.desativarETentarDeNovo': 'Turn off and try again',
   'instalados.modsDesativadosOServidorEsta': 'Mods turned off. The server is starting again.',
   'instalados.dispensar': 'Dismiss',
@@ -1589,7 +1588,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
     'Saved. Your friends get the new list the next time they open PlaySquare.',
   'telaMods.oNaoAceitaModsNem': "{v} doesn't support mods or plugins",
   'telaMods.paraUsarModsTroqueO':
-    'To use mods, switch the software to Fabric, Forge or NeoForge. To use plugins, switch to Paper. Do it on the Software screen (the app makes a backup first).',
+    'To use mods, switch the software to Fabric, Forge or NeoForge. To use plugins, switch to Paper. Do it in Settings › Version and loader (the app makes a backup first).',
   'telaMods.reinicieOServidorParaAplicar':
     'Restart the server to apply the changes to the {extras}.',
   'telaMods.reiniciar': 'Restart',
@@ -1605,7 +1604,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'telaMods.baixePeloSite': 'Download from the website',
   'telaMods.atualizar': 'Update',
   'telaMods.querVerComoFicouNo':
-    "Want to see how it looks in the game? This server's installation in PlaySquare gets the same mods and packs, and the Play screen opens with it selected.",
+    "Want to see how it looks in the game? This server's installation in PlaySquare gets the same mods and packs, and the app opens its page.",
   'telaMods.preparando': 'Getting ready...',
   'telaMods.testarNoMeuJogo': 'Test in my game',
   'telaMundos.mundoApagadoOBackupDele': 'World "{alvo}" deleted. Its backup is in Backups.',
@@ -1656,7 +1655,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'conteudoDoJogo.memoriaDasInstalacoesNovas': 'Memory for new installations',
   'conteudoDoJogo.salvarMemoria': 'Save memory',
   'conteudoDoJogo.valeParaInstalacoesNovasCada':
-    'Applies to new installations. Each installation has its own memory on the Play screen.',
+    'Applies to new installations. Each installation has its own memory on its Overview.',
   'conteudoDoJogo.janelaDoJogo': 'Game window',
   'conteudoDoJogo.deixarOMinecraftLauncherDecidir': 'Let the Minecraft Launcher decide the size',
   'conteudoDoJogo.largura': 'Width',
@@ -1729,8 +1728,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'telaCapturas.copiadoESoColarOnde': 'Copied: just paste it wherever you want.',
   'telaCapturas.abrirPasta': 'Open folder',
   'telaCapturas.usarComoFundo': 'Use as background',
-  'telaCapturas.agoraEOFundoDa':
-    "It's now the background of the {instalacao} installation on the Play screen.",
+  'telaCapturas.agoraEOFundoDa': "It's now the background of the {instalacao} installation.",
   'telaCapturas.apagar2': 'Delete…',
   'telaInstalacoes.nuncaJogada': 'Never played',
   'telaInstalacoes.jogadaHoje': 'Played today',
@@ -1790,7 +1788,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'telaInstalacoes.editar2': 'Edit {nome}',
   'telaInstalacoes.salvar': 'Save',
   'telaInstalacoes.aVersaoEOLoader':
-    'The version and loader follow the server. To change them, use Software in ServSquare.',
+    "The version and loader follow the server. To change them, open the server's Settings › Version and loader.",
   'telaInstalacoes.aVersaoEOLoader2': 'The version and loader come from the modpack.',
   'telaInstalacoes.mundosPrintsEConfiguracoesDa':
     'Worlds, screenshots and settings in the folder stay there, even if you change the version.',
@@ -1804,7 +1802,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'telaInstalacoes.recadoParaODono': 'Message to the owner',
   'telaInstalacoes.oiSouOAmigoDo': "Hi, I'm the friend from Discord!",
   'telaInstalacoes.oAppConfereONick':
-    "The app checks your username with Mojang and asks the owner to add you to the list of who can play (whitelist). You'll see the answer on the Play screen.",
+    "The app checks your username with Mojang and asks the owner to add you to the list of who can play (whitelist). You'll see the answer on the installation's Overview.",
   'telaInstalacoes.abrirArquivoDeConviteHubsquare': 'Open invite file (.hubsquare)',
   'telaJogar.vanilla': 'Vanilla',
   'telaJogar.fabric': 'Fabric',
@@ -1865,7 +1863,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
     ' The server runs on this PC with {servidor} GB; that leaves {disponivel} GB for the game.',
   'telaJogar.usarASugestao': 'Use the suggestion',
   'telaJogar.comOServidorLigadoNeste':
-    "With the server running on this PC, {atual} GB for the game doesn't fit: lower it to {disponivel} GB or less, or take memory from the server in Options › General.",
+    "With the server running on this PC, {atual} GB for the game doesn't fit: lower it to {disponivel} GB or less, or take memory from the server in Settings › General.",
   'telaJogar.voceJogou': '· you played',
   'telaJogar.oJogoFechouComUm': 'The game closed with a crash',
   'telaJogar.sessaoEncerrada': 'Session ended',
@@ -1889,7 +1887,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'telaJogar.pedidoPor': '— required by {pedidoPor}',
   'telaJogar.versao': ' (version {replace})',
   'telaJogar.oAppNaoAchouEste':
-    "The app couldn't find this mod on Modrinth for Minecraft {versao}: search for it by name and install it from the server's Mods screen.",
+    "The app couldn't find this mod on Modrinth for Minecraft {versao}: search for it by name and install it from Browse.",
   'telaJogar.abrirPagina': 'Open page',
   'telaJogar.procurarNoModrinth': 'Search on Modrinth',
   'telaJogar.jaBaixeiEscolherOArquivo': 'Already downloaded, choose the file',
@@ -1929,7 +1927,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'useJogar.faltaOMinecraftLauncher': 'Minecraft Launcher is missing',
   'useJogar.jaInstaleiTentarDeNovo': 'Installed it, try again',
   'useJogar.oPlaysquareAbreOJogo':
-    'Without your account signed in to HubSquare, PlaySquare opens the game through the official Minecraft Launcher. Install the launcher from the official website and sign in once, or sign in with your account in Game settings to open the game directly.',
+    'Without your account signed in to HubSquare, PlaySquare opens the game through the official Minecraft Launcher. Install the launcher from the official website and sign in once, or sign in with your account in Settings › Microsoft account to open the game directly.',
   'useJogar.baixarOMinecraftLauncher': 'Download the Minecraft Launcher',
   'useJogar.copiarSuasConfiguracoesDoJogo': 'Copy your game settings?',
   'useJogar.copiarEJogar': 'Copy and play',
@@ -2030,11 +2028,8 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'banner.servidor': 'Server',
   'banner.solteAImagemParaUsar': "Drop the image to use it as this server's background",
   'banner.chameSeusAmigos': 'Call your friends!',
-  'banner.passeEsteEnderecoParaEles': 'Give them this address to join.',
   'banner.copiado': 'Copied!',
   'banner.copiarEndereco': 'Copy address',
-  'banner.testarTudo': 'Test everything',
-  'banner.testarAConexaoDoServidor': 'Test the server connection',
   'banner.online': 'Online · {length}{v} {v2}',
   'banner.jogador': 'player',
   'banner.jogadores': 'players',
@@ -2064,7 +2059,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'cardAtualizacoes.atualizar': 'Update',
   'cardAtualizacoes.oJaTemO': '{nome} already has',
   'cardAtualizacoes.modsEPluginsPodemAinda':
-    ". Mods and plugins may not be updated for it yet: switch on the Software screen when they're ready.",
+    ". Mods and plugins may not be updated for it yet: switch in Settings › Version and loader when they're ready.",
   'cardAtualizacoes.minecraft': 'Minecraft {minecraft}',
   'cardAtualizacoes.abrirSoftware': 'Open Software',
   'cardAtualizacoes.modpack': 'Modpack {nome}: {versaoAtual} →',
@@ -2126,7 +2121,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'criarModpack.mods': 'Mods',
   'criarModpack.noServidorArquivosParaBaixar':
     '{mods} on the server ({arquivos} files, {megas} to download)',
-  'criarModpack.daParaMudarDepoisEm': '{explicacao} You can change it later in Options.',
+  'criarModpack.daParaMudarDepoisEm': '{explicacao} You can change it later in Settings.',
   'criarModpack.osAutoresDestesModsNao':
     "The authors of these mods don't let other apps download them. After creating, the Downloads needed window opens each one's page; download it in your browser and the app puts it in the mods folder by itself:",
   'criarModpack.osAutoresDestesModsNao2':
@@ -2139,7 +2134,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'criarModpack.eulaDoMinecraft': 'Minecraft EULA',
   'criarModpack.tudoPronto': 'All set!',
   'criarModpack.oServidorFoiCriadoAgora':
-    'The server {nome} ({nome2}, {v} {versao}) was created. Now just start it. For your friends to join, build the "Friends pack" on the Mods screen.',
+    'The server {nome} ({nome2}, {v} {versao}) was created. Now just start it. For your friends to join, build the "Friends pack" on the Content tab.',
   'criarModpack.faltaBaixarPeloSiteE':
     "Still need to download from the website and put in the server's mods folder (Files › mods) before starting:",
   'criarModpack.cancelar': 'Cancel',
@@ -2274,7 +2269,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'telaServidores.recadoParaOsAmigosDe': "Message for {nome}'s friends",
   'telaServidores.salvar': 'Save',
   'telaServidores.quemEntrouPeloConviteVe':
-    "People who joined through the invite see this message on PlaySquare's Play screen while the server is offline. Leave it empty to show nothing.",
+    "People who joined through the invite see this message on the installation's Overview while the server is offline. Leave it empty to show nothing.",
   'telaServidores.exLigoHojeAs20': 'E.g.: Starting it today at 8 pm',
   'telaSoftware.rapidoEAceitaPlugins': 'Fast and supports plugins.',
   'telaSoftware.oServidorOficialSemMudancas': 'The official server, unchanged.',
@@ -2413,7 +2408,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'p.capturas.naoConseguiAbrirEssePrint': "Couldn't open that screenshot.",
   'p.capturas.naoConseguiMandarOPrint': "Couldn't send the screenshot to the Recycle Bin.",
   'p.causaTravamento.oServidorFicouSemMemoria':
-    'The server ran out of memory (RAM). Increase RAM in Options or lower the view distance.',
+    'The server ran out of memory (RAM). Increase RAM in Settings › General or lower the view distance.',
   'p.causaTravamento.oDiscoFicouCheioLibere':
     'The disk filled up. Free some space on the PC and start the server again.',
   'p.causaTravamento.aPortaDoServidorJa':
@@ -2610,9 +2605,9 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'p.dadosComandos.naoConseguiLerOsComandos':
     "Couldn't read the commands for this Minecraft version.",
   'p.dadosComandos.prepareOsComandosDestaVersao':
-    "Get this version's commands first (Commands screen).",
+    "Get this version's commands first (Console › Commands).",
   'p.desempenho.oNaoAceitaModsNem':
-    "{v} doesn't support mods or plugins. Switch the software on the Software screen.",
+    "{v} doesn't support mods or plugins. Switch the software in Settings › Version and loader.",
   'p.desempenho.escolhaUmRaioEntre16': 'Pick a radius between 16 and 50,000 blocks.',
   'p.desempenho.instaleOChunkyEReinicie':
     'Install Chunky and restart the server before pre-generating.',
@@ -2632,12 +2627,12 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'p.desempenho.mapa': 'Map',
   'p.desempenho.nemOBluemapNemO': 'Neither BlueMap nor Dynmap has a version for {v} {versao}.',
   'p.desempenho.oNaoAceitaPluginsDe':
-    "{v} doesn't support map plugins. Switch the software on the Software screen.",
+    "{v} doesn't support map plugins. Switch the software in Settings › Version and loader.",
   'p.desempenho.oBluemapAindaNaoCriou':
     "BlueMap hasn't created its config yet. Start the server once and try again.",
   'p.desempenho.oMapaAindaNaoEsta': "The map isn't ready yet.",
   'p.desempenhoRegras.ramQuaseCheiaAumentePara':
-    'RAM almost full: increase it to {nova} GB in Options.',
+    'RAM almost full: increase it to {nova} GB in Settings › General.',
   'p.desempenhoRegras.ramQuaseCheiaEO':
     'RAM almost full, and the PC has no more to give. Remove heavy mods or close other programs.',
   'p.desempenhoRegras.oServidorEstaAtrasandoTps':
@@ -2665,7 +2660,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'p.desempenhoRegras.nenhumModOuPluginSe':
     'No mod or plugin stood out. Open the report to see the details.',
   'p.desempenhoRegras.eOQueMaisPesa':
-    '"{nome}" is the heaviest. If the lag is bad, try updating or disabling that mod on the Mods screen.',
+    '"{nome}" is the heaviest. If the lag is bad, try updating or disabling that mod on the Content tab.',
   'p.diagnostico.radminVpn': 'Radmin VPN',
   'p.diagnostico.crieUmServidorPrimeiro': 'Create a server first.',
   'p.diagnostico.servidorLigado': 'Server running',
@@ -2714,7 +2709,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'p.diagnostico.nenhumAmigoEsperandoAprovacao': 'No friends waiting for approval.',
   'p.diagnostico.vagasNoServidor': 'Server slots',
   'p.diagnostico.oServidorEstaCheioAumente':
-    'The server is full ({online}/{max}). Increase max players in Options.',
+    'The server is full ({online}/{max}). Increase max players in Settings › General.',
   'p.diagnostico.deJogadoresOnline': '{online} of {max} players online.',
   'p.diagnostico.esseConsertoNaoExiste': "That fix doesn't exist.",
   'p.downloadsManuais.esseDownloadNaoEstaMais': 'That download is no longer on the list.',
@@ -2797,9 +2792,9 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'p.explorarRegras.modsPrecisamDeFabricForge':
     'Mods need Fabric, Forge or NeoForge, and this installation is Vanilla.',
   'p.explorarRegras.pluginsPrecisamDoPaperTroque':
-    'Plugins need Paper. Switch on the Software screen.',
+    'Plugins need Paper. Switch in Settings › Version and loader.',
   'p.explorarRegras.modsPrecisamDeFabricForge2':
-    'Mods need Fabric, Forge or NeoForge. Switch on the Software screen.',
+    'Mods need Fabric, Forge or NeoForge. Switch in Settings › Version and loader.',
   'p.filaDownloads.cancelado': 'Canceled.',
   'p.fontesRegras.oModpackUsaOLoader':
     'The modpack uses the "{id}" loader, which the app doesn\'t install yet (only Forge, NeoForge and Fabric).',
@@ -2817,7 +2812,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'p.importarZip.esseZipTemArquivosQue':
     "This .zip has files that try to escape the folder they'd go into, so it wasn't opened. Use a zip from a trusted source.",
   'p.importarZip.esseEOPacoteDo':
-    'This is the CurseForge pack for the game, not the server one: most mods come only as a list, without the files. On the modpack\'s CurseForge page, download the server file ("Server Pack") and import it. Or find the modpack in Mods › Browse › Modpacks, on the CurseForge source, and create the server there (the app downloads the mods on the list).',
+    'This is the CurseForge pack for the game, not the server one: most mods come only as a list, without the files. On the modpack\'s CurseForge page, download the server file ("Server Pack") and import it. Or find the modpack in Browse › Modpacks, on the CurseForge source, and create the server there (the app downloads the mods on the list).',
   'p.importarZip.naoAcheiUmServidorServer':
     "Couldn't find a server (server.properties) or a world (level.dat) in this .zip. Pick another file.",
   'p.importarZip.esseServidorUsaOQuilt':
@@ -3111,7 +3106,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
     "Couldn't make the backup before updating, so nothing was changed. Try again.",
   'p.modpacks.aplicandoAVersaoNovaDo': 'Applying the new pack version',
   'p.modpacks.naoConseguiDescobrirAVersao':
-    "Couldn't figure out the loader version. Reinstall the loader on the Software screen and try again.",
+    "Couldn't figure out the loader version. Reinstall the loader in Settings › Version and loader and try again.",
   'p.modpacks.noPaperOsPluginsFicam':
     'On Paper, plugins stay on the server: your friends join with the regular game, without installing anything. To send shaders or resource packs, add them through Browse.',
   'p.modpacks.oVanillaNaoUsaMods':
@@ -3119,7 +3114,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'p.modpacks.salvarOPacoteProsAmigos': 'Save the Friends pack',
   'p.modpacks.modsParaEntrarNoServidor': 'Mods to join the {nome} server. Made by ServSquare.',
   'p.mods.oNaoAceitaModsNem':
-    "{v} doesn't support mods or plugins. Switch the software on the Software screen.",
+    "{v} doesn't support mods or plugins. Switch the software in Settings › Version and loader.",
   'p.mods.servsquareNaoConseguiMudar': "[ServSquare] Couldn't change {arquivo}: {detalhar}",
   'p.migracao.naoDeuParaMoverAsPastas':
     "Couldn't move the {antiga} folders to the new {nova} name: a file is in use, the server or the game is open, or permission is missing. Nothing was deleted, and for now the app keeps using the old folders. Close the server and the game and open HubSquare again: it will try by itself.",
@@ -3228,7 +3223,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'p.passarRegras.versaoDoLoader': 'loader version',
   'p.passarRegras.servidorRecebido': 'Received server',
   'p.passarRegras.oArquivoEDeE':
-    'The file is {tipo} {versao} and your server is {tipo2} {versao2}. Change the version on the Software screen first, or create a copy.',
+    'The file is {tipo} {versao} and your server is {tipo2} {versao2}. Change the version in Settings › Version and loader first, or create a copy.',
   'p.passarRegras.com': 'With {com}{data}',
   'p.passarServidor.naoConseguiConferirOsMods':
     "Couldn't check the mods on Modrinth. Check your internet and try again.",
@@ -3287,7 +3282,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'p.rede.falhaNaoExiste':
     "Couldn't download {item}: the file or the version doesn't exist on that site. Pick another version; trying again won't help.",
   'p.rede.falhaRecusado':
-    "Couldn't download {item}: the site refused the download. Trying again now won't help; if it keeps happening, create an error report in Options › Help.",
+    "Couldn't download {item}: the site refused the download. Trying again now won't help; if it keeps happening, create an error report in Settings › Help and problems.",
   'p.rede.falhaSiteComProblema':
     "Couldn't download {item}: the site is having trouble right now. Try again later, in a few minutes.",
   'p.rede.falhaSemConexao':
@@ -3383,7 +3378,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'p.servidor.esteServidorEstaEnquantoSeu':
     "This server is {replace}. While your friend is hosting, don't start this server here, or the two worlds will split apart. Only start it if they stopped hosting.",
   'p.servidor.aPortaJaEstaEm':
-    "Port {porta} is already in use by another program. Close that program or change this server's port in Options.",
+    "Port {porta} is already in use by another program. Close that program or change this server's port in Settings.",
   'p.servidor.servsquareLigandoComGbDe': '[ServSquare] Starting {nome} with {ram} GB of RAM{v}...',
   'p.servidor.eAConfiguracaoOtimizadaDo': ' and the optimized Java settings',
   'p.servidor.oJavaNaoIniciouTente': "Java didn't start. Try starting again or restart the PC.",
@@ -3478,7 +3473,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
     "Couldn't install {nome}. Check your internet and try again.",
   'tipos.instalador.oInstaladorSaiuComCodigo': 'The installer exited with code {codigo}\n\n{join}',
   'tipos.instalador.naoEncontreiOsArquivosDo':
-    "Couldn't find {nome}'s files in the server folder. Install it again on the Software screen.",
+    "Couldn't find {nome}'s files in the server folder. Install it again in Settings › Version and loader.",
   'tipos.neoforge.oNeoforgeAindaNaoTem':
     "NeoForge doesn't support {versao} yet. Pick another version.",
   'tipos.paper.oPaperAindaNaoTem': 'Paper {versao} has no download yet. Pick another version.',
@@ -3709,7 +3704,6 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'inicio.seusServidores': 'Your servers',
   'inicio.colunaServidor': 'Server',
   'inicio.colunaJogadores': 'Players',
-  'inicio.desligadoCurto': 'off',
   'inicio.jogadoresDe': '{online} of {max}',
   'inicio.abrir': 'Open',
   'telaInstalacoes.ultimaJogada': 'Last played',
@@ -3938,7 +3932,7 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'telaAparencia.logo': 'Logo',
   'telaAparencia.mostrarLogoNaBarra': 'Show the logo in the sidebar',
   'telaAparencia.mostrarLogoDica':
-    'When off, the Serv/Play tabs move up to the top of the sidebar. About always shows the logo.',
+    'When off, the sidebar starts at Home. Help and problems always shows the logo.',
   'telaAparencia.coresDaLogo': 'Logo colors',
   'telaAparencia.coresDoFundo': 'Match the background',
   'telaAparencia.coresOficiais': 'Official',
@@ -4285,7 +4279,6 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'visaoGeral.deGb': 'of {v} GB',
   'visaoGeral.jogandoAgora': 'Playing now',
   'visaoGeral.deMaximo': '{n} of {max}',
-  'visaoGeral.convidarAmigos': 'Invite friends',
   'configuracoes.fundoServidorExplicacao':
     'Used in the Minecraft theme on every screen of this server. It can match the app, be a biome, an image of yours or the background of the linked installation.',
   'destino.voltarPara': 'Back to {nome}',
@@ -4868,5 +4861,64 @@ export const enUS: Record<keyof typeof ptBR, Texto> = {
   'criarServidor.modsIncertoDica':
     "When in doubt, they stay checked. If the server doesn't start, uncheck the player-only ones.",
   'criarServidor.semMods':
-    'The installation has no mods. The server will be {tipo} {versao}, with no mods.'
+    'The installation has no mods. The server will be {tipo} {versao}, with no mods.',
+
+  // Passo 78: importar de outros launchers
+  'importarDeFora.launchers': 'From another launcher',
+  'importarDeFora.explica':
+    'HubSquare copies the installation. The original stays in the other launcher, unchanged, and the copy uses more disk space.',
+  'importarDeFora.naoVem':
+    'Accounts, commands and Java settings from the other launcher are not copied.',
+  'importarDeFora.escolherPasta': 'Choose folder…',
+  'importarDeFora.escolhaAPasta': 'Choose the folder of the launcher or of one installation',
+  'importarDeFora.procurando': 'Looking for installations on this PC…',
+  'importarDeFora.nadaAchado': 'No installations from other launchers found',
+  'importarDeFora.ondeProcurou': 'HubSquare looked in these folders:',
+  'importarDeFora.multimcSemLugar': 'MultiMC can be anywhere. Use Choose folder.',
+  'importarDeFora.erro.esquema': 'HubSquare does not support this version of Modrinth App yet.',
+  'importarDeFora.erro.banco':
+    'Could not read the Modrinth App list. Close Modrinth App and try again.',
+  'importarDeFora.mods': { one: '{count} mod', other: '{count} mods' },
+  'importarDeFora.semMods': 'no mods',
+  'importarDeFora.jaImportada': 'Already imported',
+  'importarDeFora.total': {
+    one: '{count} selected, {tamanho}. Free on disk: {livre}.',
+    other: '{count} selected, {tamanho}. Free on disk: {livre}.'
+  },
+  'importarDeFora.importar': 'Import',
+  'importarDeFora.importando': 'Importing from another launcher',
+  'importarDeFora.copiando': 'Copying {nome}',
+  'importarDeFora.cancelando': 'Canceling…',
+  'importarDeFora.pronto': 'Import finished',
+  'importarDeFora.cancelada': 'Import canceled',
+  'importarDeFora.entraram': {
+    one: '{count} installation imported',
+    other: '{count} installations imported'
+  },
+  'importarDeFora.canceladaSemNada': 'Nothing was copied.',
+  'importarDeFora.canceladaComAlgumas': 'The ones already finished were kept.',
+  'importarDeFora.ficaramDeFora': 'Not imported',
+  'importarDeFora.linksFora': {
+    one: '{count} link was not copied, so the copy does not point to the original:',
+    other: '{count} links were not copied, so the copy does not point to the original:'
+  },
+  'importarDeFora.abrir': 'Open installation',
+  'importarDeFora.fechar': 'Close',
+  'importarDeFora.pastaSemInstancias':
+    'No installations found in that folder. Choose the folder of Prism, MultiMC, CurseForge App or Modrinth App, or the folder of one installation.',
+  'importarDeFora.listaMudou':
+    'The list changed. Open "From another launcher" again and select once more.',
+  'importarDeFora.jaImportando': 'An import is already running. Wait for it to finish.',
+  'importarDeFora.semEspaco':
+    'There is not enough disk space to copy everything selected. Free up space or select fewer installations.',
+  'importarDeFora.jogoAberto':
+    'The game is open in this installation. Close the game and import again.',
+  'importarDeFora.naoCopiou': 'The copy failed and nothing was left half done. Try again.',
+  'importarDeFora.motivo.quilt': 'Uses Quilt, which HubSquare does not support.',
+  'importarDeFora.motivo.loader': 'Uses a loader HubSquare does not support.',
+  'importarDeFora.motivo.forgeAntigo': 'Forge before 1.7.10 does not work in HubSquare.',
+  'importarDeFora.motivo.versaoDesconhecida': 'HubSquare does not know this Minecraft version.',
+  'importarDeFora.motivo.estragado': 'The configuration file is missing or damaged.',
+  'importarDeFora.motivo.semPasta': 'The game folder was not found or cannot be opened.',
+  'importarDeFora.motivo.link': 'The folder is a link to another place. Choose the real folder.'
 }
